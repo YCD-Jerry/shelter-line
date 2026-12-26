@@ -16,7 +16,7 @@
   const list = own(new URL('files.json', root), { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(begin).catch(() => { marks = marks || new Map(); });
 
   function begin(L) {
-    const mine = (L.parts[part] || []).map(i => [new URL(L.files[i], root).href, (L.marks || [])[i]]), code = mine.filter(([u]) => u.endsWith('.js') && !/work\.js$|bring\.js$/.test(u)), pictures = mine.filter(([u]) => PICTURE.test(u)); marks = new Map(L.files.map((f, i) => [new URL(f, root).href, (L.marks || [])[i]]));
+    const mine = (L.parts[part] || []).map(i => [new URL(L.files[i], root).href, (L.marks || [])[i]]), code = mine.filter(([u]) => u.endsWith('.js') && !/work\.js$|bring\.js$/.test(u)), pictures = mine.filter(([u]) => PICTURE.test(u)); marks = new Map(L.files.map((f, i) => [new URL(f, root).href, (L.marks || [])[i]])); me.code = (L.code || {})[part] || null;      // (code: what the part is made of now: engine/early.js, sure)
     let here = 0, going = false; const line = pictures.slice(), go = () => { if (going) return; going = true; for (let i = 0; i < 8; i++) one(); }, one = () => { const q = line.shift(); if (q) take(q[0]).then(one, one); };
     if (!document.createElement('link').relList.supports('modulepreload')) return go();
     for (const [u] of code) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = u; l.onload = l.onerror = () => { l.remove(); me.k = Math.max(me.k, share * (here + 1) / code.length); if (++here > code.length * 0.85) go(); }; document.head.append(l); } setTimeout(go, 2500);

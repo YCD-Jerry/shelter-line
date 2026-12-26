@@ -132,11 +132,18 @@ export class Stream {
       if (n > this.room) break; this.fit++; }
     this.bytes = n; this.whole = this.fit === this.items.length;
   }
+  worn(L) { const T = new Set(), S = new Set(); for (const m of L) pictures({ material: m }, T, this.renderer.properties); for (const t of T) S.add(t.source); return S; }
+  // What the rehearsal drew, as a list that can be written down (programs.json): all shapes and all pictures in the order they come, so many
+  // left out, so many drawn, so many left out ... told: read back, for the same level; null if it has other shapes or pictures
+  order() { const G = new Set(), S = new Set(); for (const it of this.items) { for (const g of it.geos) G.add(g); for (const t of it.texs) S.add(t.source); } return [[...G], [...S]]; }
+  tell(used, worn) { const L = this.order(), had = [used, this.worn(worn)]; return L.map((A, i) => { const R = [0]; let on = false; for (const g of A) { if (had[i].has(g) !== on) { on = !on; R.push(0); } R[R.length - 1]++; } return R; }); }
+  told(list) { const L = this.order(); return list && L.every((A, i) => A.length === list[i].reduce((a, n) => a + n, 0)) ? L.map((A, i) => { const S = new Set(); let at = 0; list[i].forEach((n, k) => { if (k % 2) for (let j = 0; j < n; j++) S.add(A[at + j]); at += n; }); return S; }) : null; }
   // Where there is no room for all: from now on only what the rehearsal drew (used: shapes, worn: materials), and of each thing also the
   // forms one finer and one lighter, for a view that is a little off or a tree that shoots by between two strides. The rest would lie
   // there from the start to the end and never be seen
-  only(used, worn) {
-    const prop = this.renderer.properties, T = new Set(), src = new Set(); for (const m of worn) pictures({ material: m }, T, prop); for (const t of T) src.add(t.source); this.every = this.items;
+  // (list: the same as it was written down beforehand, told())
+  only(used, worn, list = null) {
+    const [had, src] = list || [used, this.worn(worn)]; used = had; this.every = this.items;
     for (const it of this.items) { it.had = [it.geos, it.texs]; const G = new Set(); for (const F of it.fams) { const a = F.findIndex(g => used.has(g)), z = F.findLastIndex(g => used.has(g)); if (a >= 0) for (const g of F.slice(Math.max(0, a - 1), z + 2)) G.add(g); } it.geos = [...G]; it.texs = it.texs.filter(t => src.has(t.source)); }
     this.items = this.every.filter(it => it.geos.length || it.texs.length); this.at = this.look = 0; this.measure();
   }

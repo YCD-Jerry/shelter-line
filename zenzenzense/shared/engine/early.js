@@ -40,9 +40,10 @@ export function early(gl, url, kind) {
   own.createProgram = P.createProgram; own.isContextLost = P.isContextLost;
   gl.canvas.addEventListener('webglcontextlost', () => { over = true; ready.clear(); });
   // news: the strides of the rehearsal that bring something new (engine/rehearse.js); heard: they are written down
-  const me = { news: null, heard(L) { if (!url) COUNT.news = L; },
+  // sure: nothing at all has been changed since (files.json says what the part is made of now), so the list is complete
+  let code = null; const me = { news: null, heard(L) { if (!url) COUNT.news = L; }, sure: () => !!code && !!window.__bring && window.__bring.code === code,
     // the start: what nobody asked for is thrown away
     end() { over = true; COUNT.left = ready.size; for (const p of ready.values()) own.deleteProgram.call(gl, p); ready.clear(); } };
-  if (!url) COUNT.texts = []; else fetch(url).then(r => r.ok ? r.json() : null).then(D => { if (!D) return; me.news = (D.news || {})[kind() === 'pc' ? 'pc' : 'phone'] || null; return feed(D); }).catch(e => console.warn('programs.json', e));
+  if (!url) COUNT.texts = []; else fetch(url).then(r => r.ok ? r.json() : null).then(D => { if (!D) return; me.news = (D.news || {})[kind() === 'pc' ? 'pc' : 'phone'] || null; code = D.code; return feed(D); }).catch(e => console.warn('programs.json', e));
   return me;
 }

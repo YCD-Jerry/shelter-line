@@ -6,8 +6,8 @@
 // happens as in play, and each draw that is the first of its kind, or of its shape, is made, with one triangle of it and into a tiny
 // target like the real one. All others are left out: a stride costs a few thousandths of a second, whatever stands in it.
 // Few strides bring anything new. Which ones do is written down once (news: a new kind of draw, or only another shape; tools/programs.cjs puts
-// it into programs.json), and the player's device lays out only those, and one at every whole beat besides, in case something has been changed
-// since. A phone with room for the whole part needs the new kinds alone: its shapes are on the card already.
+// it into programs.json), and the player's device lays out only those; and one at every whole beat besides, if anything at all in the part has been
+// changed since (files.json, code). A phone needs the new kinds alone: its shapes are on the card already, or, where there is no room for all of them, which ones will be drawn is written down as well (stream.js, tell).
 import * as THREE from 'three';
 import { rest } from './steps.js';
 
