@@ -1,4 +1,4 @@
-// The long way up to the town hall: flagstones between two rows of golden trees, nobody there, every house below it dark; at the
+// The long way up to the town hall: flagstones between two rows of wine-dark trees, nobody there, every house below it dark; at the
 // end of it the one building that still has light. From the first beat one sees where she is going. At `open` its doors part.
 import { THREE, country, beside, hard, roofs, STONE, once, mesh, glow, smooth, clamp, lerp, wave, rng, PI } from './vista.js';
 import { corners, midline, grass } from 'places/land.js';
@@ -20,7 +20,7 @@ export function* square(W, b0, b1, { seed = 11, open = 1e9, stop = b1, at = null
     wood: [['maple', -16, -22, 40, 8], ['broad', -17, -60, 170, 8], ['cedar', -26, -75, 170, 13], ['cedar', 178, 245, 1000, 11, 0.9], ['cedar', 213, 251, 900, 7, 0.5]] }), { L, H, r } = C;
   C.seen.push(...thicket(W, H, [1140, 1226, 1246, 1306], 6, 8, (x, z) => H(x, z) > 2.5 && L.off(x, z) > 40));      // (the slope over the lower town, bare since the woods leave the view of the hall open)
   yield* tarmac(W, b0 - 3, b1 + 5, { out: 4.2, colour: 0x646872, paint: PAVING, name: 'the square' }); way(W, b0 - 2.5, b1 + 3, { kind: 'stone', glow: 0.18, tint: 0x6c6764 }); yield;
-  // The nearer the end, the closer it gets: old stone walls on both sides, from bar to bar higher and nearer to the way, and the golden
+  // The nearer the end, the closer it gets: old stone walls on both sides, from bar to bar higher and nearer to the way, and the dark red
   // trees behind them lean over it. Only before the door is there room again. (No tree stands before the one lit house)
   { const door = L.mid(stop + 11); const D = (b) => lerp(8.4, 3.9, smooth((b - b0 - 4) / (open - b0 - 10))), T = [[], []], WALLS = [1.3, 2.3, 3.4].map(() => []), st = 0.25;
     for (const s of [-1, 1]) { const A = []; for (let b = b0 - 3; b < open - 0.5; b += st) A.push(beside(W, L, b, s, 2.5, D(b), 20)?.r ?? 20);
@@ -29,7 +29,8 @@ export function* square(W, b0, b1, { seed = 11, open = 1e9, stop = b1, at = null
       for (let i = 1; i < P.length; i++) { const q = P[i], d = Math.hypot(q.x - last.x, q.z - last.z); if (d < 4.5) continue; const b = b0 - 3 + i * st, n = Math.min(2, Math.floor(3 * clamp((b - b0 - 5) / (open - b0 - 8)))), ry = Math.atan2(-(q.z - last.z), q.x - last.x), x = (q.x + last.x) / 2, z = (q.z + last.z) / 2; last = q; if (d > 9) continue;
         if (W.gap(x, z) > 2.7) for (let j = n; j >= 0; j--) if (W.clear(x, z, { hw: 2.4, H: [1.4, 2.4, 3.5][j] })) { WALLS[j].push([x, -0.15, z, ry, 1]); break; }
         tree += d; if (tree < 12.5) continue; const e = L.bank(b, s * (R[i] + 3.3)), k = 1.05 + 0.3 * r(); if (W.gap(e.x, e.z) < 4 || !W.clear(e.x, e.z, { hw: 2.4 * k, H: 10 * k }) || inFront(e.x, e.z, 7, door, 426, 456)) continue; tree = 0; T[T[0].length > T[1].length ? 1 : 0].push([e.x, 0, e.z, r() * 6, k]); } }
-    T.forEach((l, i) => W.many(makeTree({ style: 'wild', seed: 2 + 2 * i, height: 9.5, hue: 0.88, far: true }), l));
+    // (wine-dark: yellow leaves turned to mud under the red piece; these take it as embers along their tops, and violet from the sky below)
+    T.forEach((l, i) => W.many(makeTree({ style: 'wild', seed: 2 + 2 * i, height: 9.5, hue: 0.88, light: [0.58, 0.40, 2.0], far: true }), l));
     // (their shadow is thrown by a plain block inside the stones: it looks the same and costs next to nothing)
     WALLS.forEach((l, i) => { const h = [1.3, 2.3, 3.4][i]; if (!l.length) return; hard(W, W.many(dryWall({ L: 5.0, h, t: 0.8, size: 1.15, round: 0.3, moss: 0.3, grass: 0, seed: 5 + i }), l, { shadow: false })); W.many(mesh(new THREE.BoxGeometry(4.96, h - 0.08, 0.6), new THREE.MeshStandardMaterial({ color: 0x2a2723, roughness: 1 }), 0, h / 2 - 0.06, 0), l); });
     // the flagstones lie in grass: turf up to the walls, and beyond the one on the hill's side it grows knee-high toward the wood
