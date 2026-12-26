@@ -253,7 +253,7 @@ export function* templeLane(W, B0, B1) {
   // ---- a tap: a gust goes through the trees and shakes the nearest one, pigeons go up, the beam swings against the bell
   const air = flurry(W, { wind: [1.0, 0.75], fall: 0.5, seed: 5, n: 520, size: 0.075, box: [46, 13, 46] });
   const flocks = []; corners(B0 + 0.5, B1).forEach((q, i) => { const t = CH.filter((k) => abs(k[1]) < 1).reduce((m, k) => { const d = hypot(k[0] - q.x, k[2] - q.z); return !m || d < m[0] ? [d, k] : m; }, null), p = q.ahead(3.4), fly = i % 5 === 2 && birds(W, p.x, p.z, { seed: i + 1, n: 7 }); if (fly) flocks.push([fly, q.beat]); W.onTap(q.beat, () => { air.gust(0.5); if (t && t[0] < 22) air.burst(t[1][0], 4.6 * t[1][4], t[1][2], { wide: 3.0 * t[1][4], up: -0.5, last: 4 }); air.burst(q.x, 0.3, q.z, { wide: 1.2, up: 1.9 }); if (fly) fly.fly(); if (i % 6 === 3) tween(2.6, (t) => { beam.rotation.x = 0.32 * sin(t * PI * 4) * (1 - t) ** 1.5; }); }); });
-  W.each((b) => { for (const [o, at] of flocks) { o.visible = b < at + 5; o.castShadow = b > at - 8 && b < at + 4; } });      // (flown is gone; and far off nobody sees what shadow a pigeon throws)
+  W.each((b) => { for (const [o, at] of flocks) { o.visible = b < at + 5; o.castShadow = b > at - 8 && b < at; } });      // (flown is gone; far off nobody sees what shadow a pigeon throws, and in the air it would sweep over the way)
   // (what stands by the stairs, a hundred metres off, no pool in the lane has room for: only those of the square show it. reflects() begins nine beats before it is told to)
   { const end = B1 >= END ? 1e9 : B1; reflects(W, [...seen, W.sun, W.sun.target, W.hemi], B0, end); reflects(W, late, B1 - 2, end); }
   return { up, foot: { x: P.x, z: P.z }, HT, air, L, seen: [...seen, ...late] };

@@ -37,10 +37,12 @@ export function underSnow(o, k = 1) { o.traverse((q) => { if (q.isMesh) q.materi
 export function drift(points, { w = 0.4, h = 0.15, seed = 1, worn = 0.25, step = 0.5 } = {}) {
   const at = [0], P = [], N = [], I = [], wave = (d, k) => { const x = d * k, i = Math.floor(x), f = x - i, g = f * f * (3 - 2 * f), v = (j) => { const q = Math.sin((j + seed * 17.3) * 127.1) * 43758.5453; return q - Math.floor(q); }; return v(i) * (1 - g) + v(i + 1) * g; };
   for (let i = 1; i < points.length; i++) at.push(at[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][2] - points[i - 1][2])); const L = at[at.length - 1], n = Math.max(2, Math.round(L / step)), ACROSS = [[-1, 0], [-0.72, 0.7], [0, 1], [0.72, 0.7], [1, 0]];
-  for (let i = 0; i <= n; i++) { const d = L * i / n; let j = 1; while (j < at.length - 1 && at[j] < d) j++; const a = points[j - 1], b = points[j], l = at[j] - at[j - 1], t = (d - at[j - 1]) / l, nx = (b[2] - a[2]) / l, nz = (a[0] - b[0]) / l;
-    const here = Math.min(1, Math.max(0, (wave(d, 0.21) - worn) * 7)) * Math.min(1, d / 0.6, (L - d) / 0.6), H = h * here * (0.65 + 0.6 * wave(d, 0.9)), X = w / 2 * (here ? 0.80 + 0.24 * wave(d, 1.7) : 0.2);
+  const lies = (i) => { const d = L * i / n; return Math.min(1, Math.max(0, (wave(d, 0.21) - worn) * 7)) * Math.min(1, d / 0.6, (L - d) / 0.6); };
+  // (where it is worn away there is nothing to draw)
+  for (let i = 0, was = -2; i <= n; i++) { const here = lies(i); if (!here && !(i && lies(i - 1)) && !(i < n && lies(i + 1))) continue; const d = L * i / n; let j = 1; while (j < at.length - 1 && at[j] < d) j++; const a = points[j - 1], b = points[j], l = at[j] - at[j - 1], t = (d - at[j - 1]) / l, nx = (b[2] - a[2]) / l, nz = (a[0] - b[0]) / l;
+    const H = h * here * (0.65 + 0.6 * wave(d, 0.9)), X = w / 2 * (here ? 0.80 + 0.24 * wave(d, 1.7) : 0.2);
     for (const [x, y] of ACROSS) { P.push(a[0] + (b[0] - a[0]) * t + nx * x * X, a[1] + (b[1] - a[1]) * t + y * H - 0.01, a[2] + (b[2] - a[2]) * t + nz * x * X); const c = Math.abs(x) === 1 ? 0.9 : Math.abs(x) * 0.7, q = Math.hypot(c, 1); N.push(nx * Math.sign(x) * c / q, 1 / q, nz * Math.sign(x) * c / q); }
-    if (i) for (let k = 0; k < 4; k++) { const e = (i - 1) * 5 + k; I.push(e, e + 5, e + 1, e + 1, e + 5, e + 6); } }
+    if (was === i - 1) for (let k = 0; k < 4; k++) { const e = P.length / 3 - 10 + k; I.push(e, e + 5, e + 1, e + 1, e + 5, e + 6); } was = i; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g;
 }
 
