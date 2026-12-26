@@ -225,7 +225,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - 手机的贴图（`engine/smaller.js`）：大于 512×512 的贴图在手机上自动减半，一章省 50 到 170 MB。场景代码不用管；要贴着镜头读的字，给那张贴图写 `texture.userData.whole = true`。自检：网址加 `?whole` 就不减。
 - 加载慢：`tools/load.cjs --url …/ch2/` 列出从打开到标题页每一步的秒数；`--url …/your-name/ --from mid1` 量换幕（从 mid1 换到下一段）；`--net 50` 按 50 Mbps 的网速算，`--top 12` 再列出最花时间的脚本和函数。着色器种类越多加载越久：能用 `craft()` 这类现成材质的，不要再做一种新的。
 - **手机打开更快**（Jerry 2026-12-26：“后面你可以想想怎么处理移动端加载过慢的问题”），四样东西，场景代码都不用管：
-  - 着色器边搭边翻译（`engine/early.js`）：清单是 `chN/programs.json`，由 `node levels/your-name/tools/programs.cjs [--ch 2]` 录，一章一两分钟，**和页面一起发**。清单旧了不会错，只是新的那几个照旧现等；材质改得多了，或 `--check` 说缺得多，就重录。同一份清单还记着彩排里哪些步会带来新画法，其余的步跳过，每拍仍摆一张。
+  - 着色器边搭边翻译（`engine/early.js`）：清单是 `chN/programs.json`，由 `node levels/your-name/tools/programs.cjs [--ch 2]` 录，一章一两分钟，**和页面一起发**。清单旧了不会错，只是新的那几个照旧现等；材质改得多了，或 `--check` 说缺得多，就重录。同一份清单还记着彩排里哪些步会带来新画法。`files.json` 里每一章有一个 `code`（这一章用到的脚本合起来的记号），清单里也记着录的时候的 `code`：两个一样，开场前就只彩排这些步，第二首少等十几秒；不一样，就照旧每拍都摆一张，慢一点，不会错。**所以顺序是：改完代码 → `files.cjs` → `programs.cjs` → 再 `files.cjs` → 发页面。**
   - 一章的文件一次全部要来，图片存在玩家的设备上（`bring.js`，写在每一章的 `index.html` 里）：主机不许浏览器留文件的时候才存，认 `files.json` 里的内容标记，图换了旧的就作废。所以**发页面前一定要重新生成 `files.json`**，不然玩家还看见旧图。
   - 不用碰场景的计算交给手机的其他核心（`engine/beside.js`，最多三个帮手，活写在 `besidework.js` 里）：远处用的简单模型、树叶和草地的贴图、远山的林影。不许开帮手的地方照旧自己算。新画一张树叶用 `places/pictures.js` 的 `cutout` / `sheet`，它们马上给出贴图，数字算好了再填进去；所以搭场景的时候不要去读这张图里的数字。帮手的文件里不能 `import` three。
   - 搭场景占打开时间的八成，每件东西都要问几十次“离路多远”“这里能不能放”。这类函数里不要新建对象和列表，不要用 `Math.hypot`（比平方慢十倍，最后开一次根号就行），能先排除的先排除。

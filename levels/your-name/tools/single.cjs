@@ -1,0 +1,34 @@
+#!/usr/bin/env node
+// One song by itself, as a folder that can be put on any web host: the page (index.html with one part in PARTS), the
+// files that song needs (as files.cjs finds them) and the song. Nothing of the other songs goes with it.
+//   node levels/your-name/tools/single.cjs --part ch2 --song /path/ch2.mp3 --out /path/zenzenzense [--extra folder: icons, cover.jpg, laid beside index.html]
+// The folder is emptied first. Run it on a clean commit: version.json says which one it is.
+const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), root = path.join(__dirname, '..');
+const o = { part: 'ch2' }; process.argv.slice(2).forEach((a, i, L) => { if (a.startsWith('--')) o[a.slice(2)] = L[i + 1]; });
+if (!o.song || !o.out) { console.error('--song and --out are needed'); process.exit(2); }
+const out = path.resolve(o.out), P = o.part, git = (...a) => execFileSync('git', a, { cwd: root, encoding: 'utf8' }).trim(), read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+if (root.startsWith(out)) { console.error('not into the level itself'); process.exit(2); }
+execFileSync(process.execPath, [path.join(__dirname, 'files.cjs'), '--check'], { stdio: 'inherit' });
+fs.rmSync(out, { recursive: true, force: true });
+const write = (f, s) => { fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.writeFileSync(path.join(out, f), s); }, copy = (f) => write(f, fs.readFileSync(path.join(root, f)));
+const swap = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('not once in the page: ' + a); return s.replace(a, () => b); };
+
+const list = JSON.parse(read('files.json')), keep = list.parts[P], own = {}; keep.forEach((k, i) => own[k] = i); keep.forEach(k => copy(list.files[k]));
+// what the page itself brings, and what is asked for only when it is needed (the tune instead of the song, if that cannot be fetched)
+for (const f of ['shared/wait/wait.js', 'shared/wait/comet.js', `${P}/level/music.js`]) copy(f);
+write('files.json', JSON.stringify({ secs: { [P]: list.secs[P] }, parts: { [P]: keep.map(k => own[k]) }, sizes: keep.map(k => list.sizes[k]), marks: keep.map(k => list.marks[k]), files: keep.map(k => list.files[k]) }));
+
+// the song, and the notes to ourselves out of the chart
+const chart = JSON.parse(read(`${P}/level/chart.json`)); chart.audio.file = 'song.mp3'; delete chart.note; delete chart.draft; for (const t of chart.taps) delete t.why;
+write(`${P}/level/chart.json`, JSON.stringify(chart)); write(`${P}/song.mp3`, fs.readFileSync(o.song));
+
+const title = /title: \{ zh: '([^']+)', en: '([^']+)'/.exec(read(`${P}/level/level.js`)), has = (f) => o.extra && fs.existsSync(path.join(o.extra, f)); if (o.extra) for (const f of fs.readdirSync(o.extra)) write(f, fs.readFileSync(path.join(o.extra, f)));
+let page = read('index.html'); page = swap(page, /const PARTS = \[[^\]]*\]/.exec(page)[0], `const PARTS = ['${P}']`);
+page = swap(page, '<title>你的名字</title>', [`<title>${title[1]}</title>`, ...(has('icon-180.png') ? ['<link rel="icon" type="image/png" href="icon-180.png">', '<link rel="apple-touch-icon" href="icon-180.png">', '<link rel="manifest" href="app.webmanifest">'] : []),
+  `<meta property="og:title" content="${title[1]} ${title[2]}">`, ...(has('cover.jpg') && o.url ? [`<meta property="og:image" content="${new URL('cover.jpg', o.url)}">`, '<meta name="twitter:card" content="summary_large_image">'] : [])].join('\n')); write('index.html', page);
+if (has('icon-180.png')) write('app.webmanifest', JSON.stringify({ name: title[1], short_name: title[1], id: './', start_url: './', scope: './', display: 'fullscreen', orientation: 'any', background_color: '#0b1024', theme_color: '#141d38', icons: [180, 512].filter(n => has(`icon-${n}.png`)).map(n => ({ src: `icon-${n}.png`, sizes: `${n}x${n}`, type: 'image/png' })) }, null, 2));
+// (how long the opening took, step by step, is for us)
+write(`${P}/index.html`, swap(read(`${P}/index.html`), '</head>', '<style>#openedRow { display: none; }</style>\n</head>'));
+write('version.json', JSON.stringify({ part: P, commit: git('rev-parse', 'HEAD'), clean: !git('status', '--porcelain', '--', '.') }) + '\n');
+let n = 0, b = 0; const sum = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) sum(f); else { n++; b += fs.statSync(f).size; } } }; sum(out);
+console.log(`${out}: ${n} files, ${(b / 1e6).toFixed(1)} MB`);

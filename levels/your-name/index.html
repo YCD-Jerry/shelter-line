@@ -44,9 +44,9 @@ const WORDS = { zh: { names: ['梦灯笼', '前前前世', '火花', '没什么�
 const store = { get: () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, set: (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private window: only not remembered */ } } };
 const PARTS = ['ch1', 'ch2', 'ch3', 'ch4'],
    song = (i) => +PARTS[i].slice(2), LASTP = PARTS.length - 1,
-   name = (i) => SAY.names[song(i) - 1];
+   name = (i) => SAY.names[song(i) - 1], ONE = PARTS.length === 1;      // (ONE: a single song, put on the web by itself, tools/single.cjs. It ends on its own card, and no other song is named)
 let S = { at: 1, reached: 1, got: {}, ...store.get() }, now = 0, place = null, shown = 0, picture = null, tick = 0, goOn = false; const checks = [];
-const speak = () => { SAY = WORDS[lang()]; document.title = SAY.film; document.documentElement.lang = lang(); $('endName').textContent = SAY.film; $('endAgain').textContent = SAY.again; $('act').lastChild.textContent = SAY.go; $('wait').querySelector('h2').textContent = name(now); if (W) W.words({ left: SAY.left }); };
+const speak = () => { SAY = WORDS[lang()]; document.title = ONE ? name(0) : SAY.film; document.documentElement.lang = lang(); $('endName').textContent = SAY.film; $('endAgain').textContent = SAY.again; $('act').lastChild.textContent = SAY.go; $('wait').querySelector('h2').textContent = name(now); if (W) W.words({ left: SAY.left }); };
 
 // One sound card for the whole film, and a wind that is only heard while one part goes and the next is being built
 let card = null, wind = null;
@@ -141,10 +141,11 @@ window.film = {
     blow(true, 0.5); canvas.toBlob(async (b) => { if (picture) URL.revokeObjectURL(picture); picture = b && URL.createObjectURL(b); const d = $('door'); if (picture) { d.src = picture; await d.decode().catch(() => {}); } document.body.classList.toggle('pale', !shown && !!picture && light(d) > 0.62); d.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => go(now + 1, true))); }, 'image/jpeg', 0.92);
   },
 };
+if (ONE) { delete window.film.next; window.film.chapters = () => ({}); $('chapter').title = name(0); }
 const goOnNow = (e) => { if (!act || e.repeat || e.type === 'keydown' && !['KeyF', 'Space', 'Enter', 'ArrowUp'].includes(e.code)) return; e.preventDefault(); const f = act; act = null; sound().resume().catch(() => {}); f(); };
 for (const e of ['door', 'sum']) $(e).addEventListener('pointerdown', goOnNow); addEventListener('keydown', goOnNow);
 $('endAgain').onclick = () => { document.body.classList.remove('pale'); $('door').removeAttribute('src'); $('door').classList.add('on'); go(0); };
-$('door').classList.add('on'); go(Q.has('part') && PARTS.includes(Q.get('part')) ? PARTS.indexOf(Q.get('part')) : PARTS.indexOf('ch' + Math.min(4, Math.max(1, +Q.get('ch') || S.at))));
+$('door').classList.add('on'); go(Q.has('part') && PARTS.includes(Q.get('part')) ? PARTS.indexOf(Q.get('part')) : Math.max(0, PARTS.indexOf('ch' + Math.min(4, Math.max(1, +Q.get('ch') || S.at)))));
 </script>
 </body>
 </html>
