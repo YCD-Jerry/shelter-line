@@ -88,10 +88,10 @@ function light(g) {
   if (g.boundingSphere === null) g.computeBoundingSphere(); h.boundingSphere = g.boundingSphere; h.boundingBox = g.boundingBox;
   return h;
 }
-// every mesh under root gets its light shape; a generator, so that the page can breathe in between
-export function* pack(root) {
+// every mesh under root gets its light shape; a generator, so that the page can breathe in between. each(was, is): for every shape
+export function* pack(root, each = null) {
   KEPT = new Map(); const L = []; root.traverse(o => { const g = o.geometry; if (o.isMesh && g && g.attributes.position && !g.isInstancedBufferGeometry && !Object.keys(g.morphAttributes).length && g.attributes.position.isBufferAttribute) L.push(o); });
-  let n = 0; for (const o of L) { n += DONE.has(o.geometry) ? 0 : o.geometry.attributes.position.count; o.geometry = light(o.geometry); if (n > 30000) { n = 0; yield; } }
+  let n = 0; for (const o of L) { n += DONE.has(o.geometry) ? 0 : o.geometry.attributes.position.count; const was = o.geometry; o.geometry = light(was); if (each) each(was, o.geometry); if (n > 30000) { n = 0; yield; } }
   KEPT = null;
 }
 // what no program reads is not kept. (each: calls back with every object that draws, the strips of cull.js too)

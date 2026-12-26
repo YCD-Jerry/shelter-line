@@ -1,0 +1,49 @@
+// Everything a chapter is made of is asked for at once, in its page before main.js:   <script src="../shared/bring.js"></script>
+// Left to itself the browser finds out five times over: a script asks for scripts, those ask for more, and only then for their pictures. What
+// is needed stands in files.json (made by tools/files.cjs): the scripts first, the pictures as soon as most of those are here, the song after them.
+// The scenes need to know nothing of it: a picture somebody asks for (fetch, or an <img>) is the one that is on its way already, never fetched twice.
+//   - what the film page has fetched beforehand, while the part before was played, is taken from there (../index.html, handed);
+//   - where the page's host forbids the browser to keep files (no-store), or has it ask again every time, the pictures are laid by on the device
+//     here, each with its mark from files.json: a picture that has been changed has another mark, and the old one is thrown away.
+// Whatever fails (no files.json, no room on the device, a private window): then it is fetched as ever, and nobody notices.
+// ?one: without all this, for comparing. ?times: how long the opening took and how much was really downloaded, on the title.
+(() => {
+  const Q = new URLSearchParams(location.search), root = new URL('..', document.baseURI), part = document.baseURI.split(/[?#]/)[0].split('/').slice(-2)[0], own = window.fetch.bind(window), PICTURE = /\.(?:webp|jpe?g|png)$/;
+  const me = window.__bring = { kept: 0, handed: 0, laid: 0, bytes: 0, end() { got.clear(); done = true; tidy(); }, sum, show }, got = new Map(); let done = false, marks = null, shelf = null;
+  try { performance.setResourceTimingBufferSize(2000); } catch { /* counted as far as it goes */ }
+  if (Q.has('one')) return; me.on = true;
+  const film = (() => { try { return parent !== window && parent.film && parent.film.handed ? parent.film : null; } catch { return null; } })();       // (null: somebody else's page around this one)
+  const list = own(new URL('files.json', root), { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(begin).catch(() => { marks = marks || new Map(); });
+
+  function begin(L) {
+    const mine = (L.parts[part] || []).map(i => [new URL(L.files[i], root).href, (L.marks || [])[i]]), code = mine.filter(([u]) => u.endsWith('.js') && !/work\.js$|bring\.js$/.test(u)), pictures = mine.filter(([u]) => PICTURE.test(u)); marks = new Map(L.files.map((f, i) => [new URL(f, root).href, (L.marks || [])[i]]));
+    let here = 0, going = false; const line = pictures.slice(), go = () => { if (going) return; going = true; for (let i = 0; i < 8; i++) one(); }, one = () => { const q = line.shift(); if (q) take(q[0]).then(one, one); };
+    if (!document.createElement('link').relList.supports('modulepreload')) return go();
+    for (const [u] of code) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = u; l.onload = l.onerror = () => { l.remove(); if (++here > code.length * 0.85) go(); }; document.head.append(l); } setTimeout(go, 2500);
+  }
+  // a picture: on its way already, or it sets out now
+  const take = (u) => { let p = got.get(u); if (!p) { p = find(u, marks && marks.get(u)); if (!done) got.set(u, p); p.catch(() => got.delete(u)); } return p; };
+  async function find(u, mark) {
+    const given = film && film.handed(u); if (given) { me.handed++; lay(u, mark, given); return given; }
+    const s = mark && await place(), r = s && await s.match(`${u}?${mark}`).catch(() => null); if (r) { const b = await r.blob(); if (b.size) { me.kept++; me.bytes += b.size; return b; } }
+    const f = await own(u, { priority: 'low' }); if (!f.ok) throw new Error(f.status); const b = await f.blob(), how = f.headers.get('cache-control') || '', age = /max-age=(\d+)/.exec(how); if (/no-store|no-cache/.test(how) || age && +age[1] < 3600) lay(u, mark, b); return b;
+  }
+  const place = () => shelf || (shelf = 'caches' in window ? Promise.race([caches.open('your-name'), new Promise(r => setTimeout(r, 1000, null))]).catch(() => null) : Promise.resolve(null));
+  const lay = async (u, mark, b) => { try { const s = mark && await place(); if (!s) return; await s.put(`${u}?${mark}`, new Response(b, { headers: { 'content-type': b.type } })); me.laid++; } catch { shelf = Promise.resolve(null); } };
+  // what has another mark by now, or belongs to nothing any more
+  async function tidy() { try { const s = marks && marks.size && await place(); if (s) for (const q of await s.keys()) { const [u, m] = q.url.split('?'); if (marks.get(u) !== m) await s.delete(q); } } catch { /* next time */ } }
+
+  // the two ways a scene asks for a picture
+  const known = async (u) => { await list; return marks.has(u) || film && film.handed(u) ? take(u) : null; }, full = (u) => { try { return new URL(u, document.baseURI).href; } catch { return ''; } };
+  window.fetch = (what, how) => { const u = typeof what === 'string' || what instanceof URL ? full(what) : ''; if (!PICTURE.test(u)) { const b = u && film ? film.handed(u) : null; return b ? Promise.resolve(new Response(b)) : own(what, how); } return known(u).then(b => b ? new Response(b) : own(what, how), () => own(what, how)); };
+  const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+  Object.defineProperty(HTMLImageElement.prototype, 'src', { ...src, set(v) { const u = full(v); if (!PICTURE.test(u) || !u.startsWith(root.href)) { src.set.call(this, v); return; } const plain = () => src.set.call(this, v);
+    known(u).then(b => { if (!b) return plain(); const a = URL.createObjectURL(b), off = () => { URL.revokeObjectURL(a); this.removeEventListener('load', off); this.removeEventListener('error', off); }; this.addEventListener('load', off); this.addEventListener('error', off); src.set.call(this, a); }, plain); } });
+
+  // what this opening took: files asked for, megabytes really downloaded (a file the browser had itself counts nothing), megabytes that lay on the device
+  function sum() { const R = performance.getEntriesByType('resource'); return { files: R.length, down: R.reduce((a, r) => a + r.transferSize, 0) / 1e6, had: (me.bytes + R.reduce((a, r) => a + (r.transferSize ? 0 : r.encodedBodySize), 0)) / 1e6, laid: me.laid, handed: me.handed }; }
+  function show() {
+    const M = performance.getEntriesByType('mark').filter(m => m.name.startsWith('load ')), s = sum(), box = document.createElement('div'); let t = 0; const L = [`${s.files} files, downloaded ${s.down.toFixed(1)} MB, from the device ${s.had.toFixed(1)} MB, laid by ${s.laid}, handed ${s.handed}`]; M.forEach((m, i) => { L.push(`${(i ? M[i - 1].name.slice(5) : 'files').padEnd(9)} ${((m.startTime - t) / 1000).toFixed(1)}`); t = m.startTime; }); L.push(`${'all'.padEnd(9)} ${(t / 1000).toFixed(1)} s`);
+    box.id = 'times'; box.textContent = L.join('\n'); box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;white-space:pre-wrap;font:12px/1.35 monospace;color:#fff;background:rgba(0,0,0,.6);padding:8px;pointer-events:none;max-width:92vw'; document.body.append(box); console.log(L.join('\n')); addEventListener('pointerdown', () => box.remove(), { once: true });
+  }
+})();

@@ -2,7 +2,7 @@
 // chapter is made of is in its own level/ folder (its index.html says where), how a level is put together in engine/world.js.
 //
 // For checking (scripts/README.md): ?mute no sound, ?auto plays itself (?auto=2: twice as fast), ?from=<bar> starts there, ?at=<beat> runs to that
-// beat and holds, ?fixed never lowers the sharpness and leaves out the rehearsal (?rehearse: with it all the same), ?guide shows the guide line, ?debug reports shader errors, ?check looks through the whole chapter by
+// beat and holds, ?fixed never lowers the sharpness and leaves out the rehearsal (?rehearse: with it all the same), ?guide shows the guide line, ?debug reports shader errors, ?times says how long the opening took and what was downloaded (so does ?debug), ?check looks through the whole chapter by
 // itself (engine/check.js). window.__review is what the scripts read.
 import './engine/handed.js';
 import './page.js';
@@ -27,7 +27,7 @@ import { early } from './engine/early.js';
 import { sunShadow } from './engine/shadow.js';
 import { Rewind } from './engine/rewind.js';
 import { Culler } from './engine/cull.js';
-import { makeTwins } from './engine/twins.js';
+import { Twins } from './engine/twins.js';
 import { joinWoods } from './engine/woods.js';
 import { Stream } from './engine/stream.js';
 import { smaller } from './engine/smaller.js';
@@ -319,7 +319,7 @@ async function load() {
   const at = (name) => { mark(name); progress.at(name); }, step = (name) => (k) => progress.at(name, k);
   at('build'); document.body.classList.toggle('watch', WATCH); ui.init({ sides: !!LEVEL.hers, skip, pause, resume, again, home, next, auto, where: () => R ? Math.round(pctAt(R.beat)) : 0, leap, film: () => { const f = film('chapters'); return f && f.names ? f : null; }, quality: () => { GOV.i = GOV.cap = 0; resize(); } }, music); resize(); ui.show('title'); auto(); const tune = music.prepare();
   await walk(world.build(), step('build'));
-  at('pack'); if (!Q.has('tiles')) await walk(joinWoods(scene, world.root)); await walk(pack(world.root)); await walk(makeTwins(world.root));
+  at('pack'); if (!Q.has('tiles')) await walk(joinWoods(scene, world.root)); { const T = new Twins(world.root); await walk(pack(world.root, (was, is) => T.of(was, is))); await T.end(walk); }
   world.update(OPEN, 0, { x: 0, y: 0, z: 0 }); twoFaces(renderer, (f) => scene.traverse(f)); rewind = new Rewind([world], [renderer, scene, lineGroup, guide.g, post]); culler = new Culler(scene, world.root, world.sun); renderer.setOpaqueSort(culler.order); await walk(rewind.take()); culler.mark();
   stream = new Stream(renderer, culler, OPEN, END, ROOM); newRun(fresh()); scene.updateMatrixWorld();
   at('programs'); await compileAll(renderer, scene, cam, culler, step('programs')); strip(renderer, (f) => culler.shapes(f)); if ((LOOKCFG.phone || low()) && !Q.has('whole')) smaller(renderer, scene); stream.learn();
@@ -328,7 +328,7 @@ async function load() {
   at('rehearse'); if (T) { stream.tall = innerHeight > innerWidth; await rehearse(T, step('rehearse')); T.end(); window.__review.rehearsal = T.took; if (!stream.whole) stream.only(T.used, T.worn); reset(fresh()); resize(); } else if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); }
   at('fill'); if (!stream.whole || stream.every) await stream.prime(R.cp.b, step('fill')); if (REHEARSE) { suit(); draw(R.cp.b, 0); post.keep(); post.show(post.kept, 0.5); post.drop(); draw(R.cp.b, 0); await caughtUp(renderer.getContext()); }
   at('song'); await tune; if (ahead) ahead.end(); progress.end();
-  mark('ready'); set('title'); canvas.classList.add('on'); const on = film('ready', play, !!SET.auto, () => state === 'play' ? (secAt(END) - secAt(R.beat)) / music.rate : Infinity), goes = on === 'go' && await music.can(); if (on) document.body.classList.add('film'); const place = on && film('place'); if (place && place.pct > 0) { if (WATCH) reset({ b: beatOf(place.pct), crowns: 0, gems: 0, jump: true }); else jump(place.pct); } if (on === 'go' && !goes) film('title');
+  mark('ready'); { const B = window.__bring; if (B) { B.end(); if (Q.has('times') || Q.has('debug')) B.show(); } } set('title'); canvas.classList.add('on'); const on = film('ready', play, !!SET.auto, () => state === 'play' ? (secAt(END) - secAt(R.beat)) / music.rate : Infinity), goes = on === 'go' && await music.can(); if (on) document.body.classList.add('film'); const place = on && film('place'); if (place && place.pct > 0) { if (WATCH) reset({ b: beatOf(place.pct), crowns: 0, gems: 0, jump: true }); else jump(place.pct); } if (on === 'go' && !goes) film('title');
   requestAnimationFrame(turning); if (Q.has('check') || on === 'check') inspect(); else if (goes || WATCH && on && on !== 'rest' || SET.auto && (AT !== null || Q.has('go'))) play();      // (in the film one part goes on into the next by itself: the door opens on a line that already runs)
 }
 
