@@ -1,0 +1,4 @@
+// How a young woman and a young man run: recorded people, laid on a rigged skeleton in Blender (Rigify) and read off its bones.
+// Made by tools/run/run.py (tools/run/README.md), don't write it by hand. The form is that of moves.js; the round begins where the left foot reaches farthest forward.
+// Recordings: Open Motion Project by ACCAD / The Ohio State University, https://accad.osu.edu/research/motion-lab/system-data, CC BY 3.0
+// (https://creativecommons.org/licenses/by/3.0/). Changed: one round out of many, both sides evened out, fitted to our measures; the woman's arms swing less.

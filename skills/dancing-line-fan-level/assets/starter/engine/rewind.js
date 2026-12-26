@@ -28,7 +28,7 @@ export class Rewind {
   // write everything down; in steps, as the building is
   *take() {
     const seen = new Set(this.apart), todo = [...this.roots, ...HELD, ...KNOWN.map(f => f())], shapes = new Map();
-    this.things = []; this.kids = []; this.props = []; this.lists = []; this.maps = []; this.sets = []; this.rows = []; this.data = []; this.fixed = []; this.mats = []; this.open = new Set(); this.seen = seen;
+    this.things = []; this.kids = []; this.bare = []; this.props = []; this.lists = []; this.maps = []; this.sets = []; this.rows = []; this.data = []; this.fixed = []; this.mats = []; this.open = new Set(); this.seen = seen;
     const go = (v) => { if (v !== null && typeof v === 'object' && !seen.has(v)) { seen.add(v); todo.push(v); } };
     const props = (o) => {                                  // every property of its own, as it is now
       const all = Object.keys(o), ks = []; for (const k of all) if (!SKIP.has(k)) ks.push(k);
@@ -50,7 +50,7 @@ export class Rewind {
       if (o.isBufferAttribute || o.isInterleavedBufferAttribute) { attr(o); continue; }
       if (o.isInterleavedBuffer) { if (o.usage !== THREE.StaticDrawUsage) attr(o); continue; }
       if (o.isObject3D) {
-        this.things.push(o); if (o.children.length || o.isGroup) this.kids.push(o, o.children.slice()); for (const c of o.children) go(c);
+        this.things.push(o); if (o.children.length) this.kids.push(o, o.children.slice()); else this.bare.push(o); for (const c of o.children) go(c);
         if (!o.matrixAutoUpdate) this.fixed.push(o.matrix, o.matrix.elements.slice(), o);
         if (o.isInstancedMesh) { attr(o.instanceMatrix); attr(o.instanceColor); }
         if ((o.isPoints || o.isLine) && o.geometry) for (const k in o.geometry.attributes) attr(o.geometry.attributes[k]);
@@ -63,11 +63,12 @@ export class Rewind {
   // put everything back; the things that were added since are gone, and give back what they held on the graphics card
   *back() {
     const { things: T, at, kids: K, props: Q, lists: L, maps: M, sets: S, rows: W, data: D, fixed: F, mats: C } = this;
-    for (let i = 0; i < K.length; i += 2) {
-      const o = K[i], was = K[i + 1], now = o.children; if (now.length === was.length && same(now, was)) continue;
+    const kids = (o, was) => {
+      const now = o.children; if (now.length === was.length && same(now, was)) return;
       const stay = new Set(was); for (const c of now) if (!stay.has(c) && !this.seen.has(c)) { c.parent = null; c.traverse(x => { if (x.geometry && !this.seen.has(x.geometry)) x.geometry.dispose(); if (x.isInstancedMesh) x.dispose(); }); }
       now.length = 0; for (const c of was) { now.push(c); c.parent = o; }
-    }
+    };
+    for (let i = 0; i < K.length; i += 2) kids(K[i], K[i + 1]); for (const o of this.bare) if (o.children.length) kids(o, []);      // (what held nothing then holds nothing again)
     for (let i = 0, k = 0; i < T.length; i++) { const o = T[i], p = o.position, q = o.quaternion, e = o.rotation, s = o.scale; p.x = at[k++]; p.y = at[k++]; p.z = at[k++]; q._x = at[k++]; q._y = at[k++]; q._z = at[k++]; q._w = at[k++]; e._x = at[k++]; e._y = at[k++]; e._z = at[k++]; s.x = at[k++]; s.y = at[k++]; s.z = at[k++]; }
     for (let i = 0; i < F.length; i += 3) { F[i].elements.splice(0, 16, ...F[i + 1]); F[i + 2].matrixWorldNeedsUpdate = true; }
     yield;

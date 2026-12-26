@@ -1,0 +1,80 @@
+<!doctype html><meta charset="utf-8"><title>meadow</title>
+<!-- Grows what stands in a Japanese upland meadow and on every bank: susuki, long leaves with a white rib that rise from one root and arch over, and its
+     silver plumes of autumn; the thin tall grasses with their airy heads; chigaya, short stiff leaves and white silky spikes; the low close grass between them,
+     foxtail, a tuft with last year's straw in it, a tuft of mugwort. Seen from the side, 0.6 x 1.2 metres (the tall ones) and 0.6 x 0.6 (the low ones), the
+     ground at the lower edge; it writes down what the light needs to know of them (models/meadow.js). No light in the pictures: hue 0 .. 0.5 the green of a
+     leaf from its foot to its tip, 0.62 .. 0.70 straw, from 0.85 on silk. grow.cjs runs it -->
+<script type="importmap">{ "imports": { "three": "../../../vendor/three.module.min.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { Heap, painter, rng, V, clamp, lerp, smooth, TAU, PI, sin, cos, min, max, round, floor, abs, sqrt } from './grow.js';
+
+const EDGE = 0.290;       // (half as wide as the picture, less a dot or two: nothing may be cut off by its edge)
+// the line of something that leaves the ground at `e` from upright toward `a` and bows over, more and more toward its tip: n + 1 points. It is made shorter until it stays in the picture
+function line(o, a, e, bow, pow, l, n, top) {
+  for (let k = 0; k < 14; k++, l *= 0.92) { const P = [o.clone()], p = o.clone(); let ok = true; for (let i = 0; i < n * 3; i++) { const q = e + bow * ((i + 0.5) / (n * 3)) ** pow, d = l / (n * 3); p.x += cos(a) * sin(q) * d; p.z += sin(a) * sin(q) * d; p.y += cos(q) * d; if (abs(p.x) > EDGE || p.y > top) { ok = false; break; } if ((i + 1) % 3 === 0) P.push(p.clone()); } if (ok) return [P, l]; } return null;
+}
+// a leaf of grass along such a line. w: half its width at the widest (metres), roll: how far it turns its face from the line's own side, straw: how much of its tip is dead
+function leaf(H, r, { x, z = 0, y = 0, a, e = 0.2, bow = 1.2, pow = 1.6, l, w, hue = 0.24, roll = 0, twist = 0, straw = 0, n = 11, cell }) {
+  const q = line(V(x, y - cell / 2, z), a, e, bow, pow, l, n, cell / 2 - 0.006); if (!q || q[1] < 0.3 * l) return; const P = q[0], S0 = V(-sin(a), 0, cos(a)), t = V(), N = V(), S = V(), C = w > 0.003 ? [-1, 0, 1] : [-1, 1], own = 0.08 * (r() - 0.5);
+  H.net(n + 1, C.length, (k, j) => { const u = k / n, c = C[j], f = roll + twist * u, half = w * (1 - u ** 2.3) ** 0.85 * (0.60 + 0.40 * min(1, u * 5)) + 0.0003; t.subVectors(P[min(n, k + 1)], P[max(0, k - 1)]).normalize(); N.crossVectors(t, S0).normalize(); S.copy(S0).multiplyScalar(cos(f)).addScaledVector(N, sin(f)); N.crossVectors(t, S).normalize();
+    return [V().copy(P[k]).addScaledVector(S, c * half).addScaledVector(N, 0.45 * abs(c) * half), u > 1 - straw ? lerp(0.5, 0.66, smooth((u - 1 + straw) / 0.08)) : straw >= 1 ? 0.62 + 0.08 * u : clamp(hue + own + lerp(-0.09, 0.12, u), 0.02, 0.50), 0, u, c]; }, V(0, 0.35, 1)); H.leaves++;
+}
+// a sliver: a hair or a scale of a flower head, from o along d
+const sliver = (H, o, d, l, w, hue) => { const x = V(-d.y, d.x, 0).normalize().multiplyScalar(w); H.net(3, 2, (k, j) => [V().copy(o).addScaledVector(d, l * k / 2).addScaledVector(x, (j * 2 - 1) * [0.7, 1, 0.1][k]), hue, 0, -1, 0], V(0, 0, 1)); };
+const about = (t) => { const x = V().crossVectors(t, abs(t.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0)).normalize(); return [x, V().crossVectors(t, x)]; };
+// what is set all round a line of points: every `step` metres `many` slivers that stand off it by `off` (radians); thick(u): how long they are, u along the line; hue(u, side): side 0 .. 1 toward us
+function brush(H, r, P, { step = 0.004, many = 4, off = 0.5, thick, w = 0.0011, hue = () => 0.72 }) {
+  let L = 0; for (let i = 1; i < P.length; i++) L += P[i].distanceTo(P[i - 1]); let at = 0, i = 1, run = 0; for (; at < L; at += step) { while (i < P.length - 1 && run + P[i].distanceTo(P[i - 1]) < at) { run += P[i].distanceTo(P[i - 1]); i++; } const t = V().subVectors(P[i], P[i - 1]), l = t.length(); t.normalize(); const o = V().copy(P[i - 1]).addScaledVector(t, min(l, at - run)), [X, Y] = about(t), u = at / L;
+    for (let k = 0; k < many; k++) { const b = r() * TAU, d = V().addScaledVector(X, cos(b)).addScaledVector(Y, sin(b)), q = off * (0.6 + 0.8 * r()), g = V().copy(t).multiplyScalar(cos(q)).addScaledVector(d, sin(q)); sliver(H, o, g, thick(u) * (0.7 + 0.5 * r()), w, clamp(hue(u, d.z * 0.5 + 0.5) + 0.05 * (r() - 0.5), 0.05, 0.99)); } } H.leaves++;
+}
+const FULL = 1.2, LOW = 0.6;
+// a stalk: its line, as a rod. Returns the line
+function stalk(H, x, z, a, e, bow, l, cell, { r0 = 0.0021, r1 = 0.0010, hue = 0.36, n = 9 } = {}) { const q = line(V(x, -cell / 2, z), a, e, bow, 2, l, n, cell / 2 - 0.01); if (!q) return null; H.rod(q[0], r0, r1, hue, 0, 4); return q[0]; }
+
+// susuki. In summer nothing but leaves; many: how many; plumes: how many heads, each a fan of silky strands that all hang to one side
+function susuki(seed, many, plumes, { top = 1.10 } = {}) {
+  const r = rng(seed), H = new Heap(), to = r() < 0.5 ? 0 : PI; for (let i = 0; i < many; i++) { const s = (i + 0.5) / many, x = (r() - 0.5) * 0.36, a = r() * TAU, out = cos(a); leaf(H, r, { x, z: (r() - 0.5) * 0.24, a: x * out < -0.05 ? PI - a : a, e: 0.05 + 0.26 * r(), bow: 0.7 + 1.5 * r(), pow: 1.5 + r(), l: top * (0.50 + 0.52 * r() ** 0.8), w: 0.0036 + 0.0030 * r(), hue: 0.20 + 0.10 * r(), roll: (r() - 0.5) * 2.2, twist: (r() - 0.5) * 1.6, straw: r() < 0.16 ? 0.10 + 0.25 * r() : 0, cell: FULL }); }
+  for (let i = 0; i < many * 0.7; i++) leaf(H, r, { x: (r() - 0.5) * 0.48, z: (r() - 0.5) * 0.30, a: r() * TAU, e: 0.1 + 0.4 * r(), bow: 0.5 + 1.2 * r(), l: 0.20 + 0.30 * r(), w: 0.0026 + 0.0020 * r(), hue: 0.12 + 0.10 * r(), roll: (r() - 0.5) * 2.4, straw: r() < 0.2 ? 1 : 0, n: 7, cell: FULL });
+  for (let i = 0; i < plumes; i++) { const x = ((i + 0.5) / plumes - 0.5) * 0.34 + (r() - 0.5) * 0.05, z = (r() - 0.5) * 0.14 + 0.05, P = stalk(H, x, z, to + (r() - 0.5) * 0.8, 0.02 + 0.10 * r(), 0.10 + 0.25 * r(), 0.72 + 0.24 * r(), FULL, { r0: 0.0024, r1: 0.0012, hue: 0.42 }); if (!P) continue;
+    const tip = P[P.length - 1], n = 13 + floor(r() * 6), side = to + (r() - 0.5) * 0.7; for (let k = 0; k < n; k++) { const t = k / n, o = V().lerpVectors(P[P.length - 2], tip, 0.2 + 0.8 * t), b = side + (r() - 0.5) * 2.0, q = line(o, b, 0.10 + 0.40 * r(), 0.9 + 1.1 * r(), 1.3, lerp(0.20, 0.13, t) * (0.8 + 0.4 * r()), 7, 0.592); if (q) brush(H, r, q[0], { step: 0.0042, many: 3, off: 0.42, thick: (u) => 0.0125 * (1 - 0.45 * u), w: 0.0010, hue: (u, f) => lerp(0.86, 0.96, f) + 0.03 * u }); } }
+  return H;
+}
+// thin grasses as high as the susuki: many hair-fine leaves below, and over them stalks with a loose head of tiny scales on thin branches
+function fine(seed, many, heads) {
+  const r = rng(seed), H = new Heap(); for (let i = 0; i < many; i++) { const a = r() * TAU, x = (r() - 0.5) * 0.50; leaf(H, r, { x, z: (r() - 0.5) * 0.24, a: x * cos(a) < -0.10 ? PI - a : a, e: 0.04 + 0.30 * r(), bow: 0.4 + 1.3 * r(), pow: 1.4 + r(), l: 0.28 + 0.56 * r() ** 1.2, w: 0.0016 + 0.0014 * r(), hue: 0.22 + 0.12 * r(), roll: (r() - 0.5) * 2.0, straw: r() < 0.10 ? 1 : r() < 0.2 ? 0.2 : 0, n: 9, cell: FULL }); }
+  for (let i = 0; i < heads; i++) { const x = ((i + 0.5 + 0.8 * (r() - 0.5)) / heads - 0.5) * 0.44, a = x < 0 ? PI + (r() - 0.5) * 2 : (r() - 0.5) * 2, P = stalk(H, x, (r() - 0.5) * 0.2, a, 0.03 + 0.10 * r(), 0.15 + 0.35 * r(), 0.72 + 0.40 * r(), FULL, { r0: 0.0014, r1: 0.0007, hue: 0.40, n: 10 }); if (!P) continue;
+    const tone = r(); for (let k = 0; k < 26; k++) { const t = k / 26, at = lerp(7.2, 9.9, t), j = floor(at), o = V().lerpVectors(P[j], P[j + 1], at - j), b = k * 2.39996, q = line(o, b, 0.55 + 0.3 * r(), 0.35 * r(), 1.2, lerp(0.075, 0.018, t) * (0.7 + 0.5 * r()), 4, 0.592); if (!q) continue; H.rod(q[0], 0.0005, 0.0004, 0.46, 0, 3); brush(H, r, q[0], { step: 0.0055, many: 1, off: 0.6, thick: () => 0.0058, w: 0.0010, hue: () => tone < 0.6 ? 0.67 : 0.47 }); } }
+  return H;
+}
+// chigaya: stiff short leaves, and white silky spikes above them that lean with the wind
+function chigaya(seed, many, spikes) {
+  const r = rng(seed), H = new Heap(), to = r() < 0.5 ? 0 : PI; for (let i = 0; i < many; i++) { const a = r() * TAU, x = (r() - 0.5) * 0.50; leaf(H, r, { x, z: (r() - 0.5) * 0.24, a: x * cos(a) < -0.10 ? PI - a : a, e: 0.04 + 0.26 * r(), bow: 0.15 + 0.7 * r(), pow: 1.6, l: 0.24 + 0.40 * r(), w: 0.0024 + 0.0020 * r(), hue: 0.20 + 0.14 * r(), roll: (r() - 0.5) * 2.0, straw: r() < 0.10 ? 1 : r() < 0.3 ? 0.15 : 0, n: 8, cell: FULL }); }
+  for (let i = 0; i < spikes; i++) { const x = ((i + 0.5 + 0.7 * (r() - 0.5)) / spikes - 0.5) * 0.46, P = stalk(H, x, (r() - 0.5) * 0.2, to + (r() - 0.5) * 1.2, 0.04 + 0.12 * r(), 0.12 + 0.30 * r(), 0.62 + 0.40 * r(), FULL, { r0: 0.0014, r1: 0.0010, hue: 0.38, n: 10 }); if (!P) continue;
+    const L = 1.7 + 0.8 * r(), Q = P.slice(-3), o = V().lerpVectors(P[8], P[7], clamp(L - 2)); brush(H, r, [o, ...P.slice(8)], { step: 0.0022, many: 7, off: 0.42, thick: (u) => 0.0125 * sin(PI * clamp(0.16 + 0.80 * u)) ** 0.6, w: 0.0009, hue: (u, f) => lerp(0.86, 0.98, f) }); }
+  return H;
+}
+// the low close grass. straws: how many of a hundred leaves are last year's; tails: foxtails among them
+function low(seed, many, { straws = 5, tails = 0, tall = 0.44, wide = 0.0034, hue = 0.22 } = {}) {
+  const r = rng(seed), H = new Heap(); for (let i = 0; i < many; i++) { const a = r() * TAU, x = (r() - 0.5) * 0.54, l = tall * (0.32 + 0.80 * r() ** 1.3); leaf(H, r, { x, z: (r() - 0.5) * 0.26, a: x * cos(a) < -0.12 ? PI - a : a, e: 0.05 + 0.42 * r(), bow: 0.3 + 1.5 * r() ** 1.4, pow: 1.4 + r(), l, w: wide * (0.55 + 0.7 * r()), hue: hue + 0.12 * (r() - 0.5) + 0.05, roll: (r() - 0.5) * 2.1, twist: r() - 0.5, straw: r() * 100 < straws ? 1 : r() < 0.10 ? 0.18 : 0, n: 8, cell: LOW }); }
+  for (let i = 0; i < tails; i++) { const x = ((i + 0.5 + 0.7 * (r() - 0.5)) / tails - 0.5) * 0.46, P = stalk(H, x, (r() - 0.5) * 0.16 + 0.05, x < 0 ? PI + r() - 0.5 : r() - 0.5, 0.04 + 0.14 * r(), 1.1 + 0.8 * r(), 0.40 + 0.18 * r(), LOW, { r0: 0.0011, r1: 0.0008, hue: 0.42, n: 10 }); if (!P) continue;
+    brush(H, r, P.slice(8 - (r() < 0.4 ? 1 : 0)), { step: 0.0016, many: 7, off: 0.75, thick: (u) => 0.0105 * sin(PI * clamp(0.14 + 0.78 * u)) ** 0.5, w: 0.00075, hue: (u, f) => lerp(0.42, 0.50, f) }); }
+  return H;
+}
+// mugwort, that stands in between everywhere: grey green leaves cut into fingers, on stems
+function yomogi(seed, stems) {
+  const r = rng(seed), H = new Heap(); for (let i = 0; i < 46; i++) { const a = r() * TAU, x = (r() - 0.5) * 0.54; leaf(H, r, { x, z: (r() - 0.5) * 0.26, a, e: 0.05 + 0.4 * r(), bow: 0.3 + 1.2 * r(), l: 0.14 + 0.24 * r(), w: 0.0022 + 0.0016 * r(), hue: 0.24, roll: (r() - 0.5) * 2, n: 7, cell: LOW }); }
+  for (let i = 0; i < stems; i++) { const x = ((i + 0.5 + 0.6 * (r() - 0.5)) / stems - 0.5) * 0.34, P = stalk(H, x, (r() - 0.5) * 0.2, x < 0 ? PI + r() - 0.5 : r() - 0.5, 0.04 + 0.12 * r() + 1.1 * abs(x), 0.1 + 0.3 * r(), 0.32 + 0.22 * r() - 0.9 * abs(x), LOW, { r0: 0.0024, r1: 0.0012, hue: 0.30, n: 10 }); if (!P) continue;      // (the outer ones lower and leaning outward: else the tuft would end at a stem, straight as a wall)
+    for (let k = 0; k < 13; k++) { const t = 0.12 + 0.88 * k / 12, j = min(9, floor(t * 10)), o = V().lerpVectors(P[j], P[j + 1], t * 10 - j), a = i + k * 2.39996, long = lerp(0.085, 0.035, t) * (0.8 + 0.4 * r()), side = V(cos(a), 0, sin(a)), up = lerp(0.35, 0.9, t), y = V().copy(side).multiplyScalar(cos(up)).add(V(0, sin(up), 0.15)).normalize(), nz = V().copy(side).multiplyScalar(-sin(up)).add(V(0, cos(up), 0.55)).normalize(), len = min(long, (EDGE - 0.004 - y.x * o.x / max(abs(y.x), 1e-6)) / max(abs(y.x), 1e-6)); if (len < 0.3 * long) continue;
+      const X = V().crossVectors(y, nz).normalize(), tone = 0.14 + 0.11 * r(); for (const [s, q, m] of [[0, 0, 1], [0.30, 1, 0.55], [0.30, -1, 0.55], [0.55, 1, 0.42], [0.55, -1, 0.42]]) { const f = V().copy(o).addScaledVector(y, len * s), d = V().copy(y).addScaledVector(X, q * 0.85).normalize(); H.blade(f, d, nz, len * m, (u) => 0.13 * sin(PI * clamp(0.16 + 0.80 * u)) * (m < 1 ? 1.2 : 0.9), { rows: 5, cols: [-1, 0, 1], keel: 0.2, droop: 0.25, hue: (u) => tone + 0.06 * u }); } } }
+  return H;
+}
+window.HEAPS = { susuki, fine, chigaya, low, yomogi };
+
+const T = [256, 512], S = [256, 256], TM = [0.6, FULL], SM = [0.6, LOW], HOW = { K: 44, SS: 4, thin: 0.30, e: 0.0014, lift: 0.75, vein: 'float vein(vec2 g) { if (g.x < 0.0) return 0.5; return clamp(0.46 + 0.42 * exp(-pow(g.y / 0.16, 2.0)) * smoothstep(1.0, 0.7, g.x), 0.0, 1.0); }' }, PLAIN = { ...HOW, vein: 'float vein(vec2 g) { if (g.x < 0.0) return 0.5; return clamp(0.48 + 0.14 * exp(-pow(g.y / 0.25, 2.0)), 0.0, 1.0); }' };
+window.paint = painter({ meadow: [1024, 1024, [
+  [0, 0, T, TM, () => susuki(3, 40, 0), HOW], [256, 0, T, TM, () => susuki(8, 30, 4, { top: 0.92 }), HOW], [512, 0, T, TM, () => fine(5, 96, 7), PLAIN], [768, 0, T, TM, () => chigaya(4, 84, 9), PLAIN],
+  [0, 512, S, SM, () => low(11, 120), PLAIN], [256, 512, S, SM, () => low(23, 104, { tall: 0.50, wide: 0.0042, straws: 3 }), PLAIN], [512, 512, S, SM, () => low(31, 84, { tails: 9, straws: 6 }), PLAIN], [768, 512, S, SM, () => low(47, 110, { straws: 34, hue: 0.26 }), PLAIN],
+  [0, 768, S, SM, () => low(53, 150, { tall: 0.24, wide: 0.0028 }), PLAIN], [256, 768, S, SM, () => low(61, 140, { tall: 0.30, wide: 0.0032, straws: 8 }), PLAIN], [512, 768, S, SM, () => yomogi(7, 7), PLAIN], [768, 768, S, SM, () => low(71, 96, { tall: 0.56, wide: 0.0048, straws: 2, hue: 0.28 }), HOW],
+], { half: true }] }); window.ready = true;
+</script>
