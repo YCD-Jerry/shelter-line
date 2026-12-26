@@ -1,14 +1,14 @@
 // The cord that ties the two of them, and a few small things nobody is told about.
 import * as THREE from 'three';
 import { Kit, craft, mesh, glow, held, once, tween, ease, puff, tube, box, rbox, CLOTH, METAL, PAINT as FLAT, clamp, smooth } from 'models/core.js';
-import { ribbon } from './cord.js';
+import { ribbon, ROUND } from './cord.js';
 import { person } from './folk.js';
 import { RED, BLUE } from './who.js';
 import { posAt, PI, TAU, S2 } from './land.js';
 
 // a cord that is only as long as `upTo` says (0..1): the rest has not been laid yet
 export function growing(W, pts, o, upTo) {
-  const c = ribbon(pts, o), g = c.geometry, n = g.index.count, ring = 6 * 6; W.add(c, 0, 0); c.frustumCulled = false;
+  const c = ribbon(pts, o), g = c.geometry, n = g.index.count, ring = 6 * ROUND; W.add(c, 0, 0); c.frustumCulled = false;
   W.each((b) => { const k = clamp(upTo(b)), m = Math.floor(n * k / ring) * ring; c.visible = m > 0; c.geometry.setDrawRange(0, m); }); return c;
 }
 // between dusk and dark: a cord down the middle of the two ways. Laid over it, theirs make the braid

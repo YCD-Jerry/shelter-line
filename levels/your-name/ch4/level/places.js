@@ -64,6 +64,6 @@ export const PLACES = [
   { id: 'his', from: 188, early: true, keys: [[188, ...light.exit]], *build(W) { TWO.his(W, yield* exit(W, 188, 200, { place: 'south' }), 188, 200); } },
   { id: 'stairs', from: 200, early: true, keys: [[200, ...light.home], [222, ...light.home], [228, ...last]], *build(W) {
     let hill; yield* lens(W, (function* () { hill = yield* templeLane(W, 200, STOP); })(), 200, STOP); on(W, 200, STOP);
-const t = TWO.stairs(W, 200, STOP, hill); tie(W, t.hers, t.his, STOP + 11, { across: t.across, size: 1.5, up: -0.9, width: 0.055 });
+const t = TWO.stairs(W, 200, STOP, hill); tie(W, t.hers, t.his, STOP + 11, { across: t.across });
   } },
 ];

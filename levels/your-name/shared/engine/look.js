@@ -343,7 +343,7 @@ export const setFinishes = (keys) => { KEYS = keys; };
 // once a frame: this place's finish, the sky's colour for the air, the clock, and a front if one is running
 export function lookUpdate(beat, t, skyCol, front, sunCol, sunX = 26, sunZ = 0) {
   let i = 0; while (i < KEYS.length - 2 && KEYS[i + 1][0] <= beat) i++;
-  const [ba, a] = KEYS[i], [bb, b] = KEYS[i + 1], f = smooth(clamp((beat - ba) / (bb - ba), 0, 1));
+  const [ba, a] = KEYS[i], [bb, b] = KEYS[i + 1], at = clamp((beat - ba) / (bb - ba), 0, 1), f = a.even && b.even ? at : smooth(at);
   LOOK.uLkShade.value.copy(a.shade).lerp(b.shade, f); LOOK.uLkShadeK.value = lerp(a.shadeK, b.shadeK, f); LOOK.uLkLift.value = lerp(a.lift, b.lift, f);
   LOOK.uLkTerm.value = lerp(a.term, b.term, f);
   LOOK.uLkRim.value.copy(a.rim).lerp(b.rim, f); LOOK.uLkRimK.value = lerp(a.rimK, b.rimK, f);

@@ -2,7 +2,7 @@
 // chapter: he and she among strangers; back to back with the cord between them; the years that go by; the last run.
 //
 //   yield* empty(W, b0, b1, { ground, far, edge, crowd: [from, to], room, dawn })     ground, far: its colour near and at the horizon; edge: the dark band along the way; dawn: [from, to, colour] the ground turns slowly
-//   cord(W, a, b, { from, to, sag, loop })     a red cord between two things that move: a(b), b(b) give [x, y, z] at every beat
+//   cord(W, a, b, { from, to, sag, wave, breaks })     a red cord between two things that move: a(b), b(b) give [x, y, z] at every beat
 //   beside(W, o, { from, to, f, r, s, turn })  a figure that keeps up with the line: f metres ahead of it, r to the right
 import * as THREE from 'three';
 import { once, held, mesh, canvasTex } from 'models/core.js';
@@ -54,26 +54,37 @@ export function* empty(W, B0, B1, { ground = 0xc9aef8, far = 0xae8cf2, line = 0x
   yield; return { L };
 }
 
-// ---- the cord: a thin tube bent in the shader between two points that move
+// ---- the cord: a thin tube along one single curve between two points that move. One curve and not pieces put together, so its bend
+// changes evenly from end to end. The two points that shape it hang a third of the way in from each end; they are heavy, follow the
+// one they belong to a little late, swing past and come to rest: that is all that moves it
 const CORD_V = `#include <common>
   #include <clipping_planes_pars_vertex>
-  uniform vec3 A, B; uniform vec4 k; uniform float t; varying vec3 vN; varying float vS;
-  vec3 at(float s) { vec3 p = mix(A, B, s); float w = sin(s * 3.14159); p.y -= k.x * w; vec3 d = normalize(B - A + 1e-4), n = normalize(cross(d, vec3(0.0, 1.0, 0.0)));
-    float q = clamp((s - 0.36) / 0.28, 0.0, 1.0), a = q * 6.28318; p += k.y * (d * -sin(a) * 1.25 + vec3(0.0, 1.0, 0.0) * (1.0 - cos(a)) * 0.62) ; p += k.z * w * (vec3(0.0, 1.0, 0.0) * sin(s * 11.0 - t * 2.6) + n * cos(s * 8.0 - t * 1.9)); return p; }
-  void main() { float s = position.x; vec3 p = at(s), d = normalize(at(s + 0.004) - at(s - 0.004)), n = normalize(cross(d, vec3(0.13, 1.0, 0.07))), u = cross(n, d); vN = n * position.y + u * position.z; vS = s; vec4 mvPosition = viewMatrix * vec4(p + vN * k.w, 1.0); gl_Position = projectionMatrix * mvPosition;
+  uniform vec3 A, B, P, Q; uniform vec4 k; uniform float t, gap; varying vec3 vN, vE; varying float vS, vL;
+  // (k: how high a slow swell runs along it, how long it is, how far it has come apart, its half width)
+  vec3 at(float s) { float r = 1.0 - s; vec3 p = r * r * r * A + 3.0 * r * r * s * P + 3.0 * r * s * s * Q + s * s * s * B; float w = sin(s * 3.14159), l = s * k.y; vec3 d = normalize(B - A + 1e-4), n = normalize(cross(d, vec3(0.0, 1.0, 0.0)));
+    p += k.x * w * w * (vec3(0.0, 1.0, 0.0) * sin(l * 0.42 - t * 2.1) + n * 0.8 * sin(l * 0.31 - t * 1.6 + 1.0));
+    // once it has given, each half falls and lashes, most at its loose end
+    if (k.z > 0.0) { float e = min(min(s, r) / (0.5 - gap), 1.0); e *= e; p.y -= e * k.z * (0.4 + k.z) * k.y * 0.20; p += e * k.z * (1.0 - k.z) * k.y * 0.26 * (vec3(0.0, 1.0, 0.0) * sin(e * 5.0 - k.z * 11.0) + n * cos(e * 4.0 - k.z * 8.0)); } return p; }
+  void main() { float s = position.x; vec3 p = at(s), d = normalize(at(s + 0.004) - at(s - 0.004)), n = normalize(cross(d, vec3(0.13, 1.0, 0.07))), u = cross(n, d); vN = n * position.y + u * position.z; vS = s; vL = s * k.y / k.w + atan(position.z, position.y) * 0.9; vec4 mvPosition = viewMatrix * vec4(p + vN * k.w * smoothstep(-0.004, 0.006, min(s, 1.0 - s)), 1.0); vE = normalize(cameraPosition - p); gl_Position = projectionMatrix * mvPosition;
   #include <clipping_planes_vertex>
-  }`, CORD_F = `varying vec3 vN; varying float vS; uniform vec2 cut;
+  }`, CORD_F = `varying vec3 vN, vE; varying float vS, vL; uniform float gap;
   #include <clipping_planes_pars_fragment>
   void main() {
   #include <clipping_planes_fragment>
-  if (vS > cut.x && vS < cut.y) discard; float l = 0.5 + 0.5 * dot(normalize(vN), normalize(vec3(-0.3, 0.9, -0.3))); gl_FragColor = vec4(mix(vec3(0.42, 0.04, 0.02), vec3(0.95, 0.20, 0.08), l), 1.0);
+  if (abs(vS - 0.5) < gap) discard; vec3 n = normalize(vN), h = normalize(vec3(-0.3, 0.9, -0.3) + normalize(vE)); float l = smoothstep(-0.7, 0.9, dot(n, normalize(vec3(-0.3, 0.9, -0.3)))), w = fwidth(vL), braid = mix(1.0, 0.80 + 0.32 * smoothstep(-0.4, 0.6, sin(vL)), 1.0 - smoothstep(0.6, 2.0, w));
+  gl_FragColor = vec4(mix(vec3(0.20, 0.006, 0.012), vec3(0.78, 0.035, 0.028), l) * braid + vec3(0.55, 0.22, 0.14) * pow(max(dot(n, h), 0.0), 24.0), 1.0);
   #include <colorspace_fragment>
   }`;
-export function cord(W, a, b, { from, to = 1e9, breaks = 1e9, sag = () => 0.6, loop = () => 0, wave = () => 0.14, width = 0.07 } = {}) {
-  const G = once('cordtube', () => { const n = 160, V = [], I = []; for (let i = 0; i <= n; i++) for (let j = 0; j < 6; j++) { const w = j / 6 * TAU; V.push(i / n, Math.cos(w), Math.sin(w)); } for (let i = 0; i < n; i++) for (let j = 0; j < 6; j++) { const p = i * 6 + j, q = i * 6 + (j + 1) % 6; I.push(p, p + 6, q, q, p + 6, q + 6); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I); return g; });
-  const u = held({ A: new THREE.Vector3(), B: new THREE.Vector3(), k: new THREE.Vector4(), cut: new THREE.Vector2(2, 2) }), T = held({ value: 0 }), o = new THREE.Mesh(G, new THREE.ShaderMaterial({ clipping: true, side: THREE.DoubleSide, uniforms: { A: { value: u.A }, B: { value: u.B }, k: { value: u.k }, cut: { value: u.cut }, t: T }, vertexShader: CORD_V, fragmentShader: CORD_F })); o.frustumCulled = false; o.name = 'the red cord'; o.userData.hangs = 'between the two'; W.add(o);
-  W.each((x, dt, t) => { o.visible = x > from && x < to; if (!o.visible) return; u.A.set(...a(x)); u.B.set(...b(x)); T.value = t; u.k.set(sag(x), loop(x), wave(x), width); const c = smooth((x - breaks) / 2.4) * 0.5; if (x > breaks) u.cut.set(0.5 - c, 0.5 + c + 0.001); else u.cut.set(2, 2); }); return o;
+export function cord(W, a, b, { from, to = 1e9, breaks = 1e9, sag = () => 0.6, wave = () => 0.14, width = 0.07 } = {}) {
+  const G = once('cordtube', () => { const n = 200, m = 10, V = [], I = []; for (let i = 0; i <= n; i++) for (let j = 0; j < m; j++) { const w = j / m * TAU; V.push(i / n, Math.cos(w), Math.sin(w)); } for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const p = i * m + j, q = i * m + (j + 1) % m; I.push(p, p + m, q, q, p + m, q + m); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I); return g; });
+  const v3 = () => new THREE.Vector3(), u = held({ A: v3(), B: v3(), P: v3(), Q: v3(), VP: v3(), VQ: v3(), k: new THREE.Vector4(), there: false }), T = held({ value: 0 }), gap = held({ value: -1 }), o = new THREE.Mesh(G, new THREE.ShaderMaterial({ clipping: true, side: THREE.DoubleSide, uniforms: { A: { value: u.A }, B: { value: u.B }, P: { value: u.P }, Q: { value: u.Q }, k: { value: u.k }, gap, t: T }, vertexShader: CORD_V, fragmentShader: CORD_F })); o.frustumCulled = false; o.name = 'the red cord'; o.userData.hangs = 'between the two'; W.add(o);
+  // (a weight on a soft spring: 1.3 swings a second, and most of it gone after two)
+  const go = v3(), pull = (p, v, dt) => { for (let left = Math.min(dt, 0.2); left > 0; left -= 0.008) { const h = Math.min(left, 0.008); v.addScaledVector(p, -66 * h).addScaledVector(go, 66 * h).multiplyScalar(Math.exp(-5.2 * h)); p.addScaledVector(v, h); } };
+  W.each((x, dt, t) => { o.visible = x > from && x < to; if (!o.visible) { u.there = false; return; } u.A.set(...a(x)); u.B.set(...b(x)); T.value = t; const low = sag(x) * 1.333, far = u.A.distanceTo(u.B);
+    for (const [p, v, f] of [[u.P, u.VP, 0.30], [u.Q, u.VQ, 0.70]]) { go.copy(u.A).lerp(u.B, f); go.y -= low; if (!u.there || p.distanceTo(go) > far + 6) { p.copy(go); v.set(0, 0, 0); } else pull(p, v, dt); } u.there = true;
+    const apart = clampT((x - breaks) / 2.4); u.k.set(wave(x), far + low, apart, width); gap.value = x > breaks ? 0.46 * (1 - (1 - apart) ** 2) * 0.9 + 0.002 : -1; }); return o;
 }
+const clampT = (v) => Math.max(0, Math.min(1, v));
 
 // ---- a figure that keeps up with the line, on the smoothed way, so that it goes evenly
 export function beside(W, o, { from, to, f = 4, r = -5, s = 2.2, turn = 0, y = 0, drift = null, gait = 2 }) {

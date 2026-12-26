@@ -134,7 +134,7 @@ export const N = 48, MORE = 3, BENDS = { value: new THREE.DataTexture(new Float3
 // Where a day flies past in a few beats (W.rush) they hurry with it, as in a film that runs too fast, but HURRY times as fast at most: at the pace of the clouds, forty times,
 // each was somewhere else in every picture, and what one saw was a flicker (Jerry, the end of chapter 2). LAG: by how much they are behind the sky then; folk.js sets it for each picture
 const HURRY = 3, HASTE = new WeakMap(), above = (W, b) => secAt(b + (W.haste ? W.haste(b) : 0) / 1.4);
-export const LAG = { value: 0 }, NOW = { get value() { return secAt((SKY.t.value - 240) / 1.4) - LAG.value; } };
+export const LAG = { value: 0 }, NOW = { get value() { return secAt((SKY.wind.value - 240) / 1.4) - LAG.value; } };
 // the same clock at beat b (asked for the first time when the whole level stands): it runs ahead of the song wherever they had to hurry, and stays ahead
 export const clockAt = (W, b) => {
   let T = HASTE.get(W.root); if (!T) { T = [0]; for (let i = 0; i < (END - START) * 8; i++) { const a = START + i / 8, z = a + 1 / 8; T.push(T[i] + min(HURRY - 1, ((W.haste ? W.haste(z) - W.haste(a) : 0) / 1.4) * 8) * (secAt(z) - secAt(a))); } HASTE.set(W.root, T); }

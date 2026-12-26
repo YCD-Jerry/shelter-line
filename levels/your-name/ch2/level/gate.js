@@ -1,11 +1,11 @@
 // The old gate among the cedars, and a whole day over it: the first thing one sees of the village. One looks up at it from the
-// left below, and the picture stays as it is while noon, evening and deep night go by, a step with every tap.
+// left below, and the picture stays as it is while noon, evening and deep night go by, without a halt (places/lapse.js).
 //
 // The line runs on all the while. So the gate, its wall, its lanterns and the wood are a stage of their own that goes along
 // with the camera, all but an eighth of the way: they come a little nearer and no more. Only the stones underfoot pass by.
-//   yield* gate(W, b0, b1, { k })        k(beat): how much of the day is gone, 0..1 (ticks.js)
+//   yield* gate(W, b0, b1, { k })        k(beat): how much of the day is gone, 0..1 (places/lapse.js)
 import * as THREE from 'three';
-import { rng, smooth } from 'models/core.js';
+import { rng, smooth, lerp } from 'models/core.js';
 import { oldTorii } from 'places/oldgate.js';
 import { oldLantern, dryWall, paleSteps } from 'places/drystone.js';
 import * as M from 'models/plants.js';
@@ -19,6 +19,8 @@ import { motes } from 'places/air.js';
 import { forecourt } from './forecourt.js';
 
 export const LOWSUN = { az: 54, e: 0.33 };                                // the evening's sun: its azimuth in degrees, the sine of its height
+// the sun's way over the day: from high on the left it comes down behind the beam and sinks into the wood one sees through the gate. k 0..1 -> [azimuth, height] in degrees
+export const SUNWAY = (k) => [22 + 49 * k, 62 - 67 * k];
 const GOES = 0.88, FV = 1.109, FH = 1.97;                                 // how much of the way the stage goes along; the picture's height and width a metre before the lens
 export function* gate(W, B0, B1, { k = () => 0, from = 0, mid = 7.5 } = {}) {
   const r = rng(4), c = poseAt(focusAt(mid, false), 0, mid, false), a = Math.atan2(c.t[0] - c.p[0], c.t[2] - c.p[2]), S = new THREE.Group(), f0 = focusAt(mid, false, {}), o = { x: c.p[0], z: c.p[2] }; S.name = 'the gate and its wood';
@@ -49,23 +51,22 @@ export function* gate(W, B0, B1, { k = () => 0, from = 0, mid = 7.5 } = {}) {
   const fern = [1, 2].map(n => M.makeBush({ seed: n, leaf: 0x46663a })); for (let i = 0; i < 34; i++) { const right = i > 22, sx = right ? 0.80 + (i - 22) * 0.030 : -0.16 + i * 0.0165, d = right ? 50 - (i - 22) * 0.9 + 3 * r() : 90 + 10 * r(); put(fern[i % 2].clone(), sx, d, right ? -0.5 : 0, i * 2.1, (right ? 2.6 : 3.4) * (0.7 + 0.6 * r())).name = 'fern'; } yield;
   // the light of the day. In the afternoon the sun comes past the beam; in the evening it sinks behind the cedars one sees through the gate (LOWSUN), and fine
   // rays fan out from it through the wood. At dusk the two stone lanterns are lit
-  const ev = { value: 0 }, lamp = { a: { value: 0 }, t: { value: 0 } }, lamps = [], panes = []; { const pane = (w, h, uniforms, frag, x, y, d) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, clipping: true, vertexShader: '#include <clipping_planes_pars_vertex>\nvarying vec2 v; void main() { v = uv * 2.0 - 1.0; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}', fragmentShader: `#include <clipping_planes_pars_fragment>\nvarying vec2 v; uniform float a, t;
+  const ev = { value: 0 }, gone = { value: new THREE.Vector2(0, 1) }, lamp = { a: { value: 0 }, t: { value: 0 } }, lamps = [], panes = []; { const pane = (w, h, uniforms, frag, x, y, d) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, clipping: true, vertexShader: '#include <clipping_planes_pars_vertex>\nvarying vec2 v; void main() { v = uv * 2.0 - 1.0; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;\n#include <clipping_planes_vertex>\n}', fragmentShader: `#include <clipping_planes_pars_fragment>\nvarying vec2 v; uniform float a, t, fan, low; uniform vec3 col;
       float H(float n) { return fract(sin(n * 12.9898) * 43758.5453); } float ray(float u) { float i = floor(u), f = fract(u); return mix(H(i), H(i + 1.0), f * f * (3.0 - 2.0 * f)); }\n void main() {\n#include <clipping_planes_fragment>\n ${frag} }` })); q.position.set(x, y, d); q.rotation.y = PI; q.name = 'light'; q.renderOrder = 6; q.userData.free = 1; S.add(q); panes.push([q, uniforms.a]); return q; };
-    const noon = { a: { value: 0 }, t: { value: 0 } }, eve = { a: ev, t: { value: 0 } };
-    const high1 = pane(150, 150, noon, 'float d = length(v), s = pow(max(0.0, 1.0 - d), 5.0) * 1.3 + 0.7 * smoothstep(0.045, 0.02, d) + 0.55 * pow(max(0.0, 1.0 - abs(v.x)), 3.0) * exp(-abs(v.y) * 110.0) + 0.25 * pow(max(0.0, 1.0 - abs(v.y) * 2.0), 3.0) * exp(-abs(v.x) * 120.0); gl_FragColor = vec4(vec3(1.0, 0.86, 0.58) * s * a, 1.0);', at(0.585, 128)[0], base + high * 1.02, 128);
-    const D = 128, off = PI / 2 - a - LOWSUN.az * PI / 180, X = Math.tan(off) * D, Y = c.p[1] + LOWSUN.e / Math.sqrt(1 - LOWSUN.e ** 2) * D / Math.cos(off), W2 = 170, H2 = 62, CY = H2 - 6;
-    pane(W2 * 2, H2 * 2, eve, `vec2 q = v * vec2(${W2}.0, ${H2}.0) - vec2(0.0, ${(Y - CY).toFixed(2)}); float r = length(q), w = atan(q.x, -q.y), far = 24.0 + 42.0 * ray(w * 9.0 + 71.0);
-      float f = 0.46 * ray(w * 5.0 + 3.0 + t) + 0.32 * ray(w * 13.0 + 40.0 - t) + 0.22 * ray(w * 31.0 + 90.0 + t * 2.0); f = f * f * f * 5.0 * exp(-r / far) * smoothstep(3.0, 16.0, r) * (1.0 - smoothstep(1.3, 2.7, abs(w)));
-      float g = 0.9 * exp(-r / 7.0) + 0.22 * exp(-r / 30.0), e = (1.0 - smoothstep(0.7, 1.0, abs(v.x))) * (1.0 - smoothstep(0.75, 1.0, v.y)); gl_FragColor = vec4((vec3(1.0, 0.80, 0.54) * f * 0.55 + vec3(1.0, 0.72, 0.42) * g) * a * e, 1.0);`, X, CY, D);
+    // (one light that goes along with the sun. fan: its rays, which open out below it the lower it stands; the clouds that race past it let through now more, now less)
+    const D = 128, lens = { a: { value: 0 }, t: { value: 0 }, fan: { value: 0 }, low: { value: 0 }, col: { value: new THREE.Color() } }, sunset = pane(300, 300, lens, `vec2 q = v * 150.0; float r = length(q), w = atan(q.x, -q.y), far = 20.0 + 46.0 * ray(w * 9.0 + 71.0 + t * 0.7);
+      float f = 0.46 * ray(w * 5.0 + 3.0 + t) + 0.32 * ray(w * 13.0 + 40.0 - t * 1.6) + 0.22 * ray(w * 31.0 + 90.0 + t * 2.3); f = f * f * f * 5.0 * exp(-r / far) * smoothstep(3.0, 16.0, r) * mix(1.0, 1.0 - smoothstep(1.3, 2.7, abs(w)), low) * (1.0 - smoothstep(0.6, 1.0, length(v)));
+      float g = 0.9 * exp(-r / 7.0) + 0.20 * exp(-r / 30.0); gl_FragColor = vec4(col * (f * fan + g) * a * (1.0 - smoothstep(0.7, 1.0, length(v))), 1.0);`, 0, 0, D), HIGH = new THREE.Color(1.0, 0.92, 0.76), WARM = new THREE.Color(1.0, 0.76, 0.48), RED = new THREE.Color(1.0, 0.46, 0.26);
     // (the lanterns: a light that thins out far into the dark)
     const lit = []; S.traverse(m => { if (m.userData.light) lit.push([m, m.children.find(q => q.isSprite)]); }); for (const [m] of lit) lamps.push([m.position.x, m.position.y + 1.39 / 2.1 * 2.0 * m.scale.x, m.position.z]) && pane(56, 56, lamp, 'float r = length(v); gl_FragColor = vec4(vec3(1.0, 0.56, 0.24) * a * (0.26 * exp(-r * r * 42.0) + 0.12 * exp(-r * 5.0)) * (1.0 - smoothstep(0.6, 1.0, r)), 1.0);', ...[m.position.x, c.p[1] + (m.position.y + 1.39 / 2.1 * 2.0 * m.scale.x - c.p[1]), m.position.z].map((q, i) => (i === 1 ? c.p[1] : 0) + (q - (i === 1 ? c.p[1] : 0)) * (1 - 8 / m.position.z)));
     const hump = (v, a, b, c, d) => smooth((v - a) / (b - a)) * smooth((d - v) / (d - c));
-    const x0 = high1.position.x, y0 = high1.position.y;
-    W.each((b) => { const v = k(b), down = smooth((v - 0.35) / 0.14); high1.position.x = x0 + (X - x0) * down; high1.position.y = y0 + (Y - y0) * down; noon.a.value = hump(v, 0.10, 0.28, 0.46, 0.55); ev.value = hump(v, 0.44, 0.54, 0.60, 0.70); eve.t.value = b * 0.04; lamp.a.value = smooth((v - 0.68) / 0.09); for (const [m, halo] of lit) { m.userData.light(lamp.a.value); halo.visible = false; } for (const [q, a] of panes) q.visible = a.value > 0.002; }); }
+    W.each((b) => { const v = k(b), [az, el] = SUNWAY(v), off = PI / 2 - a - az * PI / 180, thin = 0.80 + 0.13 * Math.sin(b * 1.9) + 0.07 * Math.sin(b * 4.3 + 1);
+      sunset.position.x = Math.tan(off) * D; sunset.position.y = c.p[1] + Math.tan(el * PI / 180) * D / Math.cos(off); lens.a.value = 0.9 * hump(v, 0.05, 0.25, 0.66, 0.79) * thin; lens.low.value = smooth((46 - el) / 24); lens.fan.value = lerp(0.16, 0.60, lens.low.value); lens.t.value = b * 0.30; lens.col.value.copy(HIGH).lerp(WARM, smooth((44 - el) / 20)).lerp(RED, smooth((21 - el) / 10));
+      ev.value = hump(v, 0.42, 0.57, 0.63, 0.76); gone.value.set(Math.sin(az * PI / 180), -Math.cos(az * PI / 180)); lamp.a.value = smooth((v - 0.72) / 0.09); for (const [m, halo] of lit) { m.userData.light(lamp.a.value); halo.visible = false; } for (const [q, a] of panes) q.visible = a.value > 0.002; }); }
   S.traverse(m => { if (m.isMesh) { m.castShadow = false; } });
   W.add(S, o.x, o.z, { ry: a }); W.each((b) => { const p = focusAt(Math.max(from, Math.min(b, B1)), false, {}); S.position.x = o.x + (p.x - f0.x) * GOES; S.position.z = o.z + (p.z - f0.z) * GOES; });
   // ---- underfoot: old slabs that moss has taken half back, water in their hollows, and the pale way through them
   const uK = { value: 0 }; W.each((b) => { uK.value = k(b); });
-  yield* forecourt(W, B0, B1, { a, stage: S, feet: [R, Q], gate: { base, up: high / 5, wide: m * 1.05 }, trees: L.map(([sx, d, s]) => [sx, s * 22 / (FV * d)]), fh: FH, fv: FV, lamps, day: uK, ev, lamp: lamp.a, low: LOWSUN, p0: focusAt((B0 + B1) / 2, false, {}) });
+  yield* forecourt(W, B0, B1, { a, stage: S, feet: [R, Q], gate: { base, up: high / 5, wide: m * 1.05 }, trees: L.map(([sx, d, s]) => [sx, s * 22 / (FV * d)]), fh: FH, fv: FV, lamps, day: uK, ev, lamp: lamp.a, low: LOWSUN, side: gone, p0: focusAt((B0 + B1) / 2, false, {}) });
   const air = motes(W, { colour: 0xfff0c8, seed: 3, size: 0.09, op: 0.6 }); for (const q of corners(B0, B1)) W.onTap(q.beat, () => { const p = q.ahead(3); air.burst(p.x, 0.5, p.z, 7); });
 }

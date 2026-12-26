@@ -5,8 +5,9 @@ import { strandTex } from './cordtex.js';
 import { SKY } from '../engine/skies.js';
 import { held, tween } from 'models/core.js';
 
+export const ROUND = 10;      // corners all round it
 export function ribbon(pts, { width = 0.3, sway = 0.25, name = 'red cord', tight = 1 } = {}) {
-  const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), len = curve.getLength(), n = Math.min(900, Math.round(len * 3)), g = new THREE.TubeGeometry(curve, n, width, 6), u = g.attributes.uv, P = g.attributes.position, A = new Float32Array(P.count);
+  const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), len = curve.getLength(), n = Math.min(900, Math.round(len * 3)), g = new THREE.TubeGeometry(curve, n, width, ROUND), u = g.attributes.uv, P = g.attributes.position, A = new Float32Array(P.count);
   for (let i = 0; i < u.count; i++) { A[i] = u.getX(i); u.setX(i, u.getX(i) * len / (width * 6.5) * tight); } g.setAttribute('aS', new THREE.BufferAttribute(A, 1));
   const pl = { value: [0, 1, 2].map(() => new THREE.Vector3()) }, nx = held({ i: 0 }); held(pl.value); const run = held({ value: 0 });          // run: how much of it, from the near end, has gone by
               // pluck: where, how far the wave has run (metres), how high it stands

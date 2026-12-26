@@ -80,7 +80,7 @@ const LATE = { ...BLUE, exposure: 1.06, sun: { colour: 0xffe2b0, k: 5.0, line: 3
 
 // his roof in the forenoon, and the flight: the sun low on our left, a little behind us, so that every house has a bright side and a blue one; one great cloud over the middle of the town, else clear blue
 const FORENOON = { ...light.noon[0], con: 1.22, sun: { colour: 0xffeacb, k: 5.2, line: 3.4, x: 13.5, z: -29, y: 18.5 }, sky: 0xa8c4f0, ground: 0x8a9484, hemi: 0.86, exposure: 1.06, sat: 1.14, fog: [500, 2400], film: { ...light.noon[0].film, zen: 0x1a58b0, mid: 0x5298da, hor: 0xcfe6f4, sh: 0x86a8d8, cum: 0.55, heapAt: 0.275, heapWide: 2, high: 0.22, deck: 0 } };
-const HAND = { ...light.noon[0], sat: 0.9, exposure: 1.06, sun: { colour: 0xfff2d8, k: 4.6, x: -20, z: -4, y: 26 } }, GLOW = { ...EVENING, exposure: 1.5, film: { ...EVENING.film, zen: 0x8080c8, mid: 0xd8a8cc, hor: 0xffdcb4, high: 0.3 } };
+const HAND = { ...light.noon[0], sat: 0.9, exposure: 1.06, sun: { colour: 0xffe6bc, k: 5.2, x: -26, z: 26, y: 29 } }, GLOW = { ...EVENING, exposure: 1.5, film: { ...EVENING.film, zen: 0x8080c8, mid: 0xd8a8cc, hor: 0xffdcb4, high: 0.3 } };
 
 // Whatever this makes is gone from beat b on: the last towers of a town would hang in the air over the new hills, and the town and
 // the new place together are too much to draw
@@ -100,10 +100,10 @@ export const PLACES = [
   { id: 'sky', from: 113.6, early: 0.7, *build(W) { const h = yield* hill(W, 113.6, 118.9, { time: 'day', seed: 7, broad: true }); who.oneSky(W, h.H); }, frontColour: 0xffffff, keys: [[113.6, BLUE, light.noon[1]]] },
   { id: 'years', from: 118.9, early: 1, *build(W) { who.years(W, 119.4, 130.4); yield* empty(W, 118.9, 130.7, { ground: 0xe6c288, far: 0xf8f0e0, edge: WET ? 0x1c4a7c : 0x6a4a2c, seed: 8, wet: WET && { clear: 0.3, deep: 0x2f7cc4 } }); }, frontColour: 0xffffff, keys: [[118.9, NOON, VOIDF]] },
   { id: 'flight', from: 130.7, early: 1, *build(W) { yield* flight(W, 130.7, 144, { who: who.leaving }); }, frontColour: 0xffffff, keys: [[130.7, FORENOON, { ...light.noon[1], cloud: 0.35, leak: 0.03 }]] },
-  { id: 'screens', from: 143.5, early: 1e-9, *build(W) { who.reaching(W); yield* shinjuku(W, 144, 164, { time: 'day', gate: 0.24, puddles: 0.9, until: 150 }); }, frontColour: 0xffffff, keys: [[143.5, ...light.yard]] },
+  { id: 'screens', from: 143.5, early: 1e-9, *build(W) { yield* shinjuku(W, 144, 164, { time: 'day', gate: 0.24, puddles: 0.9, until: 150 }); }, frontColour: 0xffffff, keys: [[143.5, ...light.yard]] },
   { id: 'meadow', from: 149.6, early: 1, inward: true, soil: 0x7cb000, seam: 0, *build(W) { const h = yield* hill(W, 149.6, 154.6, { time: 'day', seed: 11, turn: 0.9 }); who.waving(W, h.H); }, frontColour: 0, keys: [[149.6, LATE, light.noon[1]]] },
   { id: 'hands', from: 154.6, early: 0.8, *build(W) { yield* hands(W, 154.6, 160.4); }, frontColour: 0xffffff, keys: [[154.6, HAND, light.noon[1]]] },
-  { id: 'apart', from: 160.4, early: 0.8, *build(W) { who.apart(W, 160.2, 179.9, WET); yield* empty(W, 160.4, 179.7, { ground: 0x9478bc, far: 0xeca898, edge: 0x3c2466, seed: 12, dawn: [166, 179, 0xc8a0c8], wet: WET && { clear: 0.3, deep: 0x7a5cb0 } }); }, frontColour: 0xffffff, keys: [[160.4, EVENING, VOIDF], [172, EVENING, VOIDF], [178.6, GLOW, VOIDF], [179.9, { ...GLOW, exposure: 2.3 }, VOIDF]] },
+  { id: 'apart', from: 160.4, early: 0.8, *build(W) { who.apart(W, 160.2, 179.9); yield* empty(W, 160.4, 179.7, { ground: 0x9478bc, far: 0xeca898, edge: 0x3c2466, seed: 12, dawn: [166, 179, 0xc8a0c8], wet: WET && { clear: 0.3, deep: 0x7a5cb0 } }); }, frontColour: 0xffffff, keys: [[160.4, EVENING, VOIDF], [172, EVENING, VOIDF], [178.6, GLOW, VOIDF], [179.9, { ...GLOW, exposure: 2.3 }, VOIDF]] },
   // the song is over, she wakes: her paper doors, shut, and behind them the sun comes up. The line stops before them (chart.json stop_beat)
   { id: 'wake', from: 180, early: 1e-9, *build(W) { white(W, 179.98); yield* daybreak(W, { b: 183, dawn: [180, 185.4], seen: [180, 192] }); }, frontColour: 0xfff0d0, keys: [[180, ...daybreakLight(Math.PI / 2, 0)], [185.4, ...daybreakLight(Math.PI / 2, 1)]] },
 ];
