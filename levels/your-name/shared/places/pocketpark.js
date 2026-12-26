@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { mesh, Kit, craft, box, rod, tube, once, canvasTex, METAL, PAINT as FLAT } from 'models/core.js';
 import { makeSwing, makeSlide, makeSandbox, makeSpringRider, makeBench } from 'models/play.js';
+import { spare } from './lightshade.js';
 import { farBroad } from 'models/broad.js';
 import { plantOut } from 'models/leaves.js';
 import { groundMat } from '../engine/ground.js';
@@ -46,8 +47,8 @@ export function* pocketPark(W, { x: X, z: Z, ry = 0, w = 30, d = 12, y = 0.24, n
   // ---- what one plays with. Seen from the slope below: the slide from its side, the swing from in front
   const swing = makeSwing({ seed: 3 }), S = [-L * 0.36, mid + 1.3]; put(swing, ...S, 0, y + 0.10); for (const e of [-1, 1]) put(guard(6.4).clone(), S[0], S[1] + e * 3.5, 0, y + 0.10);
   { const seats = []; swing.traverse((q) => { if (Math.abs(q.position.y - 2.7) < 1e-3 && Math.abs(Math.abs(q.position.x) - 0.85) < 1e-3) seats.push(q); }); W.each((b, dt, t) => { if (seats[0]) seats[0].rotation.x = 0.30 * sin(t * 2.3) * (0.82 + 0.18 * sin(t * 0.31)); if (seats[1]) seats[1].rotation.x = 0.03 * sin(t * 1.7 + 1); }); } yield;
-  put(makeSlide({ seed: 1 }), L * 0.20, mid + 0.9, PI / 2 + 0.06, y + 0.10); yield; put(makeSpringRider({ seed: 1 }), L * 0.56, V0 + 2.6, 0.5, y + 0.10); put(makeSpringRider({ seed: 4 }), L * 0.74, V0 + 5.4, -0.7, y + 0.10); put(makeSandbox({ seed: 2 }), L * 0.70, V0 + d - 2.7, 0.04, y + 0.06); yield;
-  for (const [u, k] of [[-L * 0.80, 1], [-L * 0.12, 2], [L * 0.30, 3]]) put(makeBench({ seed: k }), u, V0 + 1.0, PI, y + 0.10); put(drinkingTap().clone(), -L * 0.84, mid + 1.6, 0.4, y + 0.08); { const p = at(L * 0.02, V0 + d - 0.9); if (W.clear(p.x, p.z, { hw: 0.4, H: 9, y })) put(parkClock(), L * 0.02, V0 + d - 0.9, 0.35, y + 0.06); }
+  put(makeSlide({ seed: 1 }), L * 0.20, mid + 0.9, PI / 2 + 0.06, y + 0.10); yield; put(makeSpringRider({ seed: 1 }), L * 0.56, V0 + 2.6, 0.5, y + 0.10); put(makeSpringRider({ seed: 4 }), L * 0.74, V0 + 5.4, -0.7, y + 0.10); put(spare(makeSandbox({ seed: 2 })), L * 0.70, V0 + d - 2.7, 0.04, y + 0.06); yield;
+  for (const [u, k] of [[-L * 0.80, 1], [-L * 0.12, 2], [L * 0.30, 3]]) put(spare(makeBench({ seed: k })), u, V0 + 1.0, PI, y + 0.10); put(drinkingTap().clone(), -L * 0.84, mid + 1.6, 0.4, y + 0.08); { const p = at(L * 0.02, V0 + d - 0.9); if (W.clear(p.x, p.z, { hw: 0.4, H: 9, y })) put(parkClock(), L * 0.02, V0 + d - 0.9, 0.35, y + 0.06); }
   // ---- the hedge along the rail, and one big tree at the far end
   { const n = 7, line = Array.from({ length: n + 1 }, (_, i) => { const p = at(-L - hedge[0] + (w + hedge[0] + hedge[1]) * i / n, 1.25 + 0.06 * sin(i * 2.1)); return [p.x, p.z]; }), o = clipped(line, { h: 1.25, w: 1.3, seed: 6, thick: 4 }); W.add(o, 0, 0, { y }); } yield;
   if (trees) { const list = [[L + 3.2, mid + 0.5, 0.86, 1], [-L * 1.16, V0 + d + 0.6, 0.62, 2.2]].filter(([u, v, k]) => { const p = at(u, v); return W.clear(p.x, p.z, { hw: 4.4 * k, H: 11 * k, y, low: 3 * k }); }).map(([u, v, k, t]) => { const p = at(u, v); return [p.x, y, p.z, t, k]; }); if (list.length) plantOut(W, farBroad('keyaki', undefined, { hue: 0.36 }), list, { hard: false }); }
