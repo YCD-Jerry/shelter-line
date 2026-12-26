@@ -4,6 +4,7 @@
 //   shop(b)            4.5 wide, 2.2 deep, 2.85 high, its front toward +z. From the left: the drinks behind glass; the counter, with rice balls on it and the papers in front; magazines
 //   KEEPER             where one stands behind the counter: [x, z]
 //   stall(b)           1.9 wide, 1.3 deep: buckets full of flowers on three steps under a striped awning, in front of each a card with the price
+//   vase(b)            a great jar on a low black stand, as stations put up in spring; returns the boughs of cherry that stand in it: [[seed, turn, slope, reach, height], ...] for cherryBough (cherry.js)
 // b: a Goods, that is a Board (gates.js) with one more list of prints; b.mesh(L, name, { glow, shadow }) makes the meshes, lit by the hall (places/indoor.js)
 import * as THREE from 'three';
 import { box, lathe, once, rng, GLAZE, WOOD, CLOTH, PAPER, LEAF, PAINT as FLAT } from './core.js';
@@ -74,4 +75,14 @@ export function stall(b) {
   // bunches ready to take away, wrapped in paper, in a basket before the steps
   b.at(-W / 2 - 0.02, 0, D / 2 + 0.24, { ry: 0.3 }, () => { b.add(lathe([[0, 0], [0.17, 0], [0.20, 0.26], [0.215, 0.27], [0.215, 0.29], [0.19, 0.29], [0.17, 0.05], [0, 0.05]], 14), 0xb98d58, WOOD, 0, 0, 0, NO); for (let i = 0; i < 4; i++) { const a = i * 1.7 + 0.4, x = cos(a) * 0.08, z = sin(a) * 0.08; b.at(x, 0.12, z, { rz: -cos(a) * 0.24, rx: sin(a) * 0.24 }, () => { b.add(lathe([[0.02, 0], [0.03, 0.02], [0.115, 0.36], [0.105, 0.36], [0.02, 0.05]], 9), [0xf4e2c8, 0xdfe8f0, 0xf6d3da, 0xe6eed8][i], PAPER, 0, 0, 0, NO); for (let j = 0; j < 7; j++) { const c = j * 2.4, q = 0.075 * Math.sqrt(j / 7); b.add(dot(), [[0xe2413a, 0xffffff], [0xf6cf3a, 0xf08a3a], [0xe9a0c4, 0xb79ae0], [0xf7f0e4, 0xf08fa8]][i][j % 2], GLAZE, cos(c) * q, 0.375 - q * 0.3, sin(c) * q, { sx: 0.034, sy: 0.030, sz: 0.034, v: 0.1 }); } }); } });
   return b;
+}
+
+// ---------------------------------------------------------------- the great jar with boughs of cherry, taller than anybody
+export function vase(b) {
+  const Y = 0.36, P = [[0.001, 0], [0.20, 0], [0.23, 0.03], [0.30, 0.16], [0.41, 0.38], [0.45, 0.58], [0.42, 0.76], [0.31, 0.92], [0.225, 1.00], [0.215, 1.06], [0.25, 1.12], [0.262, 1.14], [0.24, 1.145], [0.20, 1.09], [0.195, 1.00], [0.001, 0.98]];
+  b.add(box(1.62, 0.14, 1.62, 0.02), 0x231d22, GLAZE, 0, 0.07, 0, NO); b.add(box(1.24, Y - 0.14, 1.24, 0.02), 0x2c242a, GLAZE, 0, 0.14 + (Y - 0.14) / 2, 0, NO);
+  // the glaze ran down thicker from the shoulder: deep sea blue, over the foot the bare warm clay
+  b.add(lathe(P, 40), 0x2f6f86, GLAZE, 0, Y, 0, { v: 0, tint: (x, y) => 0.78 + 0.42 * Math.min(1, Math.max(0, (y - 0.30) / 0.5)) + 0.10 * sin(Math.atan2(x, 0.4) * 7 + y * 9) }); b.add(lathe([[0.198, -0.002], [0.236, 0.03], [0.304, 0.155], [0.316, 0.185], [0.30, 0.19], [0.22, 0.05]], 40), 0x9a6a4c, FLAT, 0, Y, 0, NO);
+  b.at(0.52, Y, 0.56, { ry: 0.0, rx: -0.42 }, () => { b.add(box(0.44, 0.19, 0.016, 0.006), PALE, FLAT, 0, 0.09, 0, NO); b.sign(0, 0.09, 0.010, 0.42, 0.168, [864, 352, 160, 64]); });
+  return [[1, 0.3, -1.20, 2.3], [2, 1.7, -0.80, 2.0], [3, 2.9, -1.04, 2.5], [4, 4.2, -0.72, 1.9], [2, 5.3, -1.30, 2.6], [1, 6.1, -0.60, 1.7]].map(([n, turn, slope, reach]) => [n, turn, slope, reach, Y + 0.95]);
 }

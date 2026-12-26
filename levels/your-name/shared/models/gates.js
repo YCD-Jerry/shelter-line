@@ -6,16 +6,20 @@
 //   gate(b)                        one gate, x across the way through, z along it; its hall end at +z. b: a Board (below). Two of them stand PITCH apart
 //   flap()                         the pad that swings: its hinge at x = 0, it reaches along +x when it shuts the way
 //   stairs(b, n, { up, w })        n moving stairs side by side, x across, rising along +z from (0, 0, 0): RUN far, `up` high. Gives { at(t) -> [y, z], step }: where one stands after the part t (0..1) of the ride
+//   cloths(b, [[x, y, z, i], ...], w)   long cloths before a wall, 1 : 3, hung from a rod: spring begins, have a good day, a new day (hall_spring.webp)
 //   machines(b, n), clock(b), hang(b, i, w, h), departures(b), poster(b, i, x, y, z, w, ry), fascia(b, w)
 // A Board is a Kit (b.k) with a second list for what is printed (b.ad, b.sg): b.mesh(L, name) makes the meshes, lit by the hall (places/indoor.js)
 import * as THREE from 'three';
-import { Kit, craft, box, rboxLite, lathe, once, GLAZE, CLOTH, PAINT as FLAT } from './core.js';
+import { Kit, craft, box, rboxLite, lathe, once, canvasTex, GLAZE, CLOTH, PAINT as FLAT } from './core.js';
 import { Pics } from './study.js';
+import { LOOKCFG } from 'engine/look.js';
 
 const { PI, sin, cos, max, min, hypot } = Math, TAU = PI * 2;
 const load = (n) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = new URL(`../places/tex/${n}.webp`, import.meta.url).href; });
-const [ads, signs] = await Promise.all([load('hall_ads'), load('hall_signs')]);
-const tex = (n, im) => once('tex ' + n, () => { const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = !!im; t.userData.whole = n === 'hall_signs'; return t; });
+const [ads, signs, spring] = await Promise.all([load('hall_ads'), load('hall_signs'), load('hall_spring')]);
+// what a phone has of a picture: what is written stays sharp at three quarters, the cloths hang high
+const LESS = { hall_signs: 0.75, hall_spring: 0.5 }, fit = (n, im) => { if (!im || !LESS[n] || !(LOOKCFG.phone || LOOKCFG.low)) return im; const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = Math.round(im.width * LESS[n]); c.height = Math.round(im.height * LESS[n]); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height); return c; };
+const tex = (n, im) => once('tex ' + n, () => { const t = new THREE.Texture(fit(n, im)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = !!im; t.userData.whole = n === 'hall_signs'; return t; });
 // printed things that are lit from behind: glow is how much light they have of their own
 export const lamp = (n, im, glow) => once(`lit ${n} ${glow}`, () => { const t = tex(n, im), m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: glow, roughness: 0.42 }); m.defines = { ...m.defines, LOOK_GROUND: '' }; m.customProgramCacheKey = () => 'hall print'; return m; });
 export const adSheet = () => tex('hall_ads', ads);
@@ -43,7 +47,7 @@ export function sweep(S, path, { ends = true } = {}) {
 }
 
 // ---------------------------------------------------------------- the gate
-export const PITCH = 0.92, HINGE = { x: 0.172, y: 0.66, z: 0.60 };
+export const PITCH = 1.055, HINGE = { x: 0.172, y: 0.66, z: 0.60 };
 const STEEL = 0xc6cacd, SIDE = 0x5d7080, GREEN = 0x4f927c, CAP = 0x56645c, LEG = 0x8695a2, DARK = 0x2b333c;
 const bow = (z, l, y0, up) => y0 + up * (1 - (z / l) ** 2);
 export function gate(b) {
@@ -59,7 +63,7 @@ export function gate(b) {
 }
 // (the sign on its green end: what one may do here. `go`: a lit arrow)
 export const plaque = (go, e = 1) => once(`plaque${go}${e}`, () => { const p = new Pics(1024, 512), [x, y] = go ? SIGN.go : SIGN.no; p.add(new THREE.Matrix4().makeTranslation(e * 0.098, 0.70, 0.8245), 0.098, 0.098, [x + 4, y + 4, 56, 56]); return p.geo(); });
-export const flap = () => once('gate flap', () => { const k = new Kit(3); k.add(rboxLite(0.275, 0.285, 0.05, 0.016), 0x7a5c3c, CLOTH, 0.150, 0, 0, { v: 0 }); k.add(rboxLite(0.215, 0.225, 0.058, 0.02), 0x8b6a45, CLOTH, 0.150, 0, 0, { v: 0 }); k.add(new THREE.CylinderGeometry(0.014, 0.014, 0.29, 8), STEEL, GLAZE, 0, 0, 0, { v: 0 }); return k.geo(0); });
+export const flap = () => once('gate flap', () => { const k = new Kit(3); k.add(rboxLite(0.342, 0.285, 0.05, 0.016), 0x7a5c3c, CLOTH, 0.184, 0, 0, { v: 0 }); k.add(rboxLite(0.282, 0.225, 0.058, 0.02), 0x8b6a45, CLOTH, 0.184, 0, 0, { v: 0 }); k.add(new THREE.CylinderGeometry(0.014, 0.014, 0.29, 8), STEEL, GLAZE, 0, 0, 0, { v: 0 }); return k.geo(0); });
 
 // ---------------------------------------------------------------- the moving stairs
 export const LANE = 1.62, SLOPE = PI / 6, FLATS = 1.5;
@@ -76,9 +80,14 @@ export function stairs(b, n = 2, { up = 5.0, side = 0x5a5654 } = {}) {
       b.add(sweep([[-0.016, -0.125], [0.016, -0.125], [0.016, -0.108], [-0.016, -0.108]], line(H, 0, END)), 0xf2f4f4, GLAZE, x, 0, 0, { g: 2, v: 0 });
       b.add(sweep([[-0.09, 0.12], [0.09, 0.12], [0.09, 0.235], [0.03, 0.265], [-0.03, 0.265], [-0.09, 0.235]], foot(0)), 0xb9bec2, GLAZE, x, 0, 0, { g: 2, v: 0 }); }
     for (const [z, y] of [[-0.35, 0], [END + 0.35, up]]) b.add(new THREE.BoxGeometry(1.02, 0.02, 1.5), 0x9aa0a4, GLAZE, X, y + 0.012, z, { v: 0 }); }
-  // what carries it: two sides, shut, down to the floor
-  const w = n * LANE / 2 - 0.10; for (const e of [-1, 1]) { const P = [[0, 0], ...line(0.13, 0, END).map(([z, y]) => [z, y]), [END, 0]]; b.at(e * w, 0, 0, { ry: -PI / 2 }, () => b.add(plate(P, 0.05), 0x9a9896, FLAT, 0, 0, 0, { g: 1, v: 0, tint: (x, y) => 0.72 + 0.28 * min(1, y / 4) })); for (let z = Z0 + 1.2; z < END; z += 1.2) { const h = lift(z); if (h > 0.4) b.add(new THREE.BoxGeometry(0.06, h, 0.012), 0x4a4c52, FLAT, e * w, h / 2, z, { v: 0 }); } }
-  const LEN = END, at = (t) => { const z = t * LEN; return [lift(z), z]; }; return { at, LEN, END, RUN, up, lift, x: (i) => (i - (n - 1) / 2) * LANE };
+  // what carries it: two sides, shut, down to the floor, of brushed steel: darker toward the foot, a joint every 1.2 m
+  const w = n * LANE / 2 - 0.10; for (const e of [-1, 1]) { const g = new THREE.BufferGeometry(), P = [], N = [], U = [], I = [], nz = 40, ny = 6; for (let i = 0; i <= nz; i++) for (let j = 0; j <= ny; j++) { const z = END * i / nz; P.push(0, (lift(z) + 0.13) * j / ny, z); N.push(e, 0, 0); U.push(i / nz, j / ny); } for (let i = 0; i < nz; i++) for (let j = 0; j < ny; j++) { const a = i * (ny + 1) + j, b = a + ny + 1; e > 0 ? I.push(a, a + 1, b, a + 1, b + 1, b) : I.push(a, b, a + 1, a + 1, b, b + 1); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); b.add(g, 0xa9a5a2, GLAZE, e * w, 0, 0, { g: 0, v: 0, tint: (x, y, z) => 0.52 + 0.48 * min(1, max(0, y) / 2.6) + 0.05 * sin(z * 5.2) });
+    for (let z = Z0 + 1.2; z < END; z += 1.2) { const h = lift(z); if (h > 0.4) b.add(new THREE.BoxGeometry(0.010, h, 0.008), 0x4a4c52, FLAT, e * (w + 0.003), h / 2, z, { v: 0 }); } }
+  // (what the steel shows of the lamps: long soft streaks that begin bright. A picture laid over it: gleams(side))
+  const gleams = (e) => { const P = [], U = [], I = [], x = e * (w + 0.008); for (let z = Z0 + 0.9, i = 0; z < END - 0.3; z += 0.62, i++) { const h = lift(z); if (h < 0.7) continue; const l = min(h - 0.12, 1.1 + 0.9 * (i * 0.618 % 1)), y1 = h - 0.05 - 0.10 * (i * 0.37 % 1) * h, a = P.length / 3, d = 0.10 + 0.07 * (i * 0.754 % 1); for (const [q, v] of [[-d, 0], [d, 0], [d, 1], [-d, 1]]) { P.push(x, y1 - l + l * v, z + q); U.push(q > 0 ? 1 : 0, v); } e > 0 ? I.push(a, a + 2, a + 1, a, a + 3, a + 2) : I.push(a, a + 1, a + 2, a, a + 2, a + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+    const o = new THREE.Mesh(g, once('gleams in the steel', () => new THREE.MeshBasicMaterial({ map: canvasTex(32, 128, (c) => { c.fillStyle = '#000'; c.fillRect(0, 0, 32, 128); for (let y = 0; y < 128; y++) for (let x = 0; x < 32; x++) { const u = Math.abs(x - 15.5) / 15.5, t = 1 - y / 128, k = Math.exp(-u * u * 7) * (0.30 * sin(PI * min(1, t * 1.02)) ** 0.7 + 1.0 * Math.exp(-(((t - 0.80) / 0.07) ** 2)) * Math.exp(-u * u * 5)); c.fillStyle = `rgb(${255 * min(1, k)},${238 * min(1, k)},${212 * min(1, k)})`; c.fillRect(x, y, 1, 1); } }), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }))); o.name = 'gleams in the steel'; o.renderOrder = 0.6; return o; };
+  const LEN = END, at = (t) => { const z = t * LEN; return [lift(z), z]; }; return { at, LEN, END, RUN, up, lift, gleams, x: (i) => (i - (n - 1) / 2) * LANE };
 }
 // one step of it: ribbed, a yellow line along each edge; the front hangs down
 export const step = () => once('moving step', () => { const k = new Kit(4); k.add(new THREE.BoxGeometry(1.0, 0.03, 0.40), 0x6a7078, FLAT, 0, -0.015, 0, { v: 0 }); k.add(new THREE.BoxGeometry(1.0, 0.24, 0.02), 0x4a5057, FLAT, 0, -0.13, -0.20, { v: 0 }); for (const e of [-1, 1]) k.add(new THREE.BoxGeometry(0.05, 0.004, 0.40), 0xe8c02a, FLAT, e * 0.475, 0.002, 0, { v: 0 }); k.add(new THREE.BoxGeometry(1.0, 0.004, 0.04), 0xe8c02a, FLAT, 0, 0.002, -0.18, { v: 0 }); for (let i = -4; i <= 4; i++) k.add(new THREE.BoxGeometry(0.02, 0.006, 0.38), 0x8a9198, FLAT, i * 0.1, 0.002, 0, { v: 0 }); return k.geo(0); });
@@ -91,6 +100,10 @@ export function machines(b, n = 5) {
 }
 // ---------------------------------------------------------------- posters in frames that are lit from inside; w wide, the picture's own proportions
 export function poster(b, i, x, y, z, w = 1.03, o = {}) { const h = w * 240 / 170; b.at(x, y, z, o, () => { b.add(box(w + 0.12, h + 0.12, 0.07, 0.015), 0xccd1d3, GLAZE, 0, 0, 0.035, { v: 0 }); b.add(new THREE.BoxGeometry(w + 0.03, h + 0.03, 0.01), 0x30353a, FLAT, 0, 0, 0.072, { v: 0 }); b.pic(0, 0, 0.081, w, h, AD(i)); }); return b; }
+// long cloths before a wall: each hangs from its rod in slow folds, another rod in its hem. g: a mesh, lit by the hall
+export function cloths(L, list, w = 1.15, name = 'long cloths') { const h = w * 512 / 170, k = new Kit(44), P = [], N = [], U = [], I = []; for (const [x, y, z, i, ry = 0] of list) { const c = cos(ry), s = sin(ry), nu = 10, nv = 14, b = P.length / 3; k.at(x, y, z, { ry }, () => { k.add(new THREE.CylinderGeometry(0.022, 0.022, w + 0.16, 8).rotateZ(PI / 2), STEEL, GLAZE, 0, 0, 0.05, { v: 0 }); k.add(new THREE.CylinderGeometry(0.016, 0.016, w + 0.04, 6).rotateZ(PI / 2), STEEL, GLAZE, 0, -h, 0.05, { v: 0 }); });
+    for (let q = 0; q <= nv; q++) for (let j = 0; j <= nu; j++) { const a = j / nu - 0.5, v = q / nv, f = (a, v) => 0.05 + 0.022 * sin(a * 9 + i * 2.1 + v * 1.7) * sin(PI * v) + 0.030 * sin(PI * v) ** 2, d = f(a, v), da = (f(a + 0.01, v) - d) / (0.01 * w), X = a * w; P.push(x + X * c + d * s, y - v * h, z - X * s + d * c); const l = hypot(da, 1); N.push((-da * c + s) / l, 0, (da * s + c) / l); U.push((i % 3 * 171 + (a + 0.5) * 170) / 512, 1 - v); } for (let q = 0; q < nv; q++) for (let j = 0; j < nu; j++) { const e = b + q * (nu + 1) + j; I.push(e, e + nu + 1, e + 1, e + 1, e + nu + 1, e + nu + 2); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); const m = lamp('hall_spring', spring, 0.22), o = new THREE.Group(), q = new THREE.Mesh(g, L ? L.lit(m) : m), rods = L ? L.mesh(k.geo(0), true) : craft(k.geo(0)); q.name = name; q.receiveShadow = true; rods.name = name + ', rods'; o.add(q, rods); o.name = name; return o; }
 // a board on two rods from the ceiling, to be read from both sides; h follows from the picture
 export function hang(b, rect, w, { rod = 1.6, back = rect } = {}) { const h = w * rect[3] / rect[2]; b.add(box(w + 0.10, h + 0.10, 0.20, 0.02), 0x3d434a, FLAT, 0, 0, 0, { v: 0 }); b.sign(0, 0, 0.104, w, h, rect); b.sign(0, 0, -0.104, w, h, back, { ry: PI }); for (const e of [-1, 1]) b.add(new THREE.BoxGeometry(0.05, rod, 0.05), 0xb9bfc3, FLAT, e * w * 0.36, h / 2 + rod / 2, 0, { v: 0 }); return b; }
 // the band over the gates, w long: what lies behind them, by turns
