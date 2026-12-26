@@ -28,7 +28,7 @@ import * as M from 'models/plants.js';
 
 export const MOSS = new THREE.Color(0x4c6b44), DARK = new THREE.Color(0x2f4c3e), STONE = new THREE.Color(0x7d8086), EARTH = new THREE.Color(0x6d6257);
 // the camera can stand further back than World.clear() looks (a side view from up in the wood): no tree there either, nor right before it
-const EYES = new Map(), eyes = (b, tall) => { const k = b + (tall ? 'p' : 'w'); let c = EYES.get(k); if (!c) EYES.set(k, c = heroPose(poseAt(focusAt(b, tall), yAt(b), b, tall), b, tall)); return c; };
+const EYES = new Map(); export const eyes = (b, tall) => { const k = b + (tall ? 'p' : 'w'); let c = EYES.get(k); if (!c) EYES.set(k, c = heroPose(poseAt(focusAt(b, tall), yAt(b), b, tall), b, tall)); return c; };
 // does something R wide at (x, z) stand between the camera and (tx, tz), at any beat from b0 to b1?
 export const inFront = (x, z, R, { x: tx, z: tz }, b0, b1) => { for (const tall of [false, true]) for (let b = b0; b <= b1; b += 0.5) { const { p } = eyes(b, tall), dx = tx - p[0], dz = tz - p[2], n = Math.hypot(dx, dz) || 1, f = ((x - p[0]) * dx + (z - p[2]) * dz) / n; if (f > 0 && f < n && Math.abs((x - p[0]) * dz - (z - p[2]) * dx) / n < R) return true; } return false; };
 export const seesPast = (x, z, R, reach = 24, since = 4) => { const bn = Math.floor(beatNear(x, z)); for (const tall of [false, true]) for (let b = bn + since; b <= bn + 26; b += 0.5) { const { p, t } = eyes(b, tall), dx = t[0] - p[0], dz = t[2] - p[2], n = Math.hypot(dx, dz) || 1, f = ((x - p[0]) * dx + (z - p[2]) * dz) / n, a = Math.abs((x - p[0]) * dz - (z - p[2]) * dx) / n; if (f > -R && f < reach && a < R + 1.2 + Math.max(0, f) * 0.62) return false; } return true; };
@@ -112,7 +112,6 @@ export function thin(W, { trees = /tree|far wood/, things = /house|town hall|lan
 export const both = (W, names = /stone wall|hills|the land/) => { const i = W.places.indexOf(W.cur); for (const o of W.root.children) if (o.userData.place === i) o.traverse(m => { if (m.isMesh && names.test(m.name || o.name)) for (const t of [m.material].flat()) t.side = THREE.DoubleSide; }); };
 export { THREE, mesh, once, held, glow, clamp, lerp, smooth, wave, rng, PI, TAU };
 import { sections, toXZ, offRoad } from 'engine/road.js';
-import { METAL } from 'models/core.js';
 // a line that keeps `off` metres from the edge of the road, on its right (s 1) or its left (-1), a point every `every` metres: [x, z, turn]
 export function edge(b0, b1, s, off, every = 1.5) {
   const L = sections(b0, b1).map(q => toXZ(q.u, s > 0 ? q.hi + off : q.lo - off)), out = [], n = 4; let left = 0;
@@ -120,16 +119,18 @@ export function edge(b0, b1, s, off, every = 1.5) {
   for (let i = 1; i < S.length; i++) { const [a, b] = S[i - 1], [x, z] = S[i], l = Math.hypot(x - a, z - b); while (left <= l) { const t = left / Math.max(l, 1e-6); out.push([a + (x - a) * t, b + (z - b) * t, Math.atan2(x - a, z - b)]); left += every; } left -= l; }
   return out;
 }
-// a rail along such a line: posts, and bars at the heights given
-export function railing(W, pts, { heights = [0.55, 0.95], post = 1.15, colour = 0xe6eaf0, thick = 0.1, tall = 0.2, y = 0, wide = 0.14, name = 'road rail' } = {}) {
-  const k = new Kit(8), o = pts[Math.floor(pts.length / 2)], p = new Kit(9); p.add(box(wide, post, wide, 0.02), colour, METAL, 0, post / 2, 0);
-  for (let i = 1; i < pts.length; i++) { const [a, b] = pts[i - 1], [x, z] = pts[i], l = Math.hypot(x - a, z - b); for (const h of heights) k.add(box(thick, tall, l + 0.06, 0.02), colour, METAL, (a + x) / 2 - o[0], h, (b + z) / 2 - o[1], { ry: Math.atan2(x - a, z - b) }); }
-  const m = craft(k.geo(0)); m.name = name; W.add(m, o[0], o[1], { y }); hard(W, m); const q = craft(p.geo(0.2)); q.name = name; hard(W, W.many(q, pts.map(([x, z, t]) => [x, y, z, t, 1])));
+// the guard rail along such a line (places/guardrail.js), s as it was for edge(). Answers where its posts stand: [[x, y, z, turn, 1], ...]
+import { guardrail } from 'places/guardrail.js';
+export function railing(W, pts, s = 1) {
+  const G = guardrail([pts], { side: s }); W.add(G.ribbon, G.x, G.z); hard(W, G.ribbon); W.many(G.posts, G.at); return G.at;
 }
-// a country road under the way: smooth edges, worn, grass eating into it
+// a country road under the way: smooth edges, worn, grass eating into it. Dry, it is the old asphalt of the village lane (places/lane.js)
 import { groundMat } from 'engine/ground.js';
 import { ASPHALT, wetMat } from 'places/city.js';
+import { strip } from 'places/lane.js';
 export function* tarmac(W, b0, b1, { out = 0.35, colour = 0x59606c, y = 0.012, name = 'the road', paint = ASPHALT, wet = 0 } = {}) {
-  const S = sections(b0, b1), P = [], I = [], N = []; S.forEach((q, i) => { const e = 0.35 * (wave(q.u, 0, 0.5, 3) - 0.5); for (const v of [q.lo - out - e, q.hi + out + e]) { const [x, z] = toXZ(q.u, v); P.push(x, 0, z); N.push(0, 1, 0); } if (i) { const a = i * 2; I.push(a - 2, a - 1, a, a - 1, a + 1, a); } });
+  const S = sections(b0, b1), P = [], I = [], N = [], sides = (q, m = 0) => { const e = 0.35 * (wave(q.u, 0, 0.5, 3) - 0.5) + m; return [q.lo - out - e, q.hi + out + e]; };
+  if (!wet && paint === ASPHALT) { const o = strip(S.map(q => { const [l, h] = sides(q, 0.25); return [...toXZ(q.u, l), ...toXZ(q.u, h), l, h]; }), colour); o.name = name; W.add(o, 0, 0, { y }); yield; return o; }
+  S.forEach((q, i) => { for (const v of sides(q)) { const [x, z] = toXZ(q.u, v); P.push(x, 0, z); N.push(0, 1, 0); } if (i) { const a = i * 2; I.push(a - 2, a - 1, a, a - 1, a + 1, a); } });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); const m = wet ? wetMat(paint, { colour, wet, name: 'tarmac' }) : groundMat(paint, { colour, name: 'tarmac' }); m.side = THREE.DoubleSide; m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -1; const o = mesh(g, m, 0, 0, 0, false); o.receiveShadow = true; o.name = name; W.add(o, 0, 0, { y }); yield; return o;
 }

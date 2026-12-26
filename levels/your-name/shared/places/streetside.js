@@ -19,7 +19,7 @@ import { groundMat } from '../engine/ground.js';
 import { damp } from './damp.js';
 import { cityBus } from './citybus.js';
 import { Skin, shaded, WIDE, TALL } from './cityskin.js';
-import { tenants, FH, G0 } from './blocks.js';
+import { tenants, beside, FH, G0 } from './blocks.js';
 import { car, lorry, vending, SELLS } from './streetkit.js';
 import { LIT } from './crossroads.js';
 
@@ -49,11 +49,16 @@ export const SLABS = `{ vec2 q0 = vec2(dot(p, vec2(0.7071)), dot(p, vec2(-0.7071
 
 // ---------------------------------------------------------------- houses in a row
 const KIND = ['piers', 'grid', 'ribbon', 'curtain', 'grid', 'piers'], WALL = [0xd8cdb8, 0x9a5f48, 0xc9cfd2, 0x8f9ca4, 0xe6dfd0, 0x6f6660, 0xb9a98e, 0xdadedf];
-export function house(i, { big = false, night = 0, tall = 0 } = {}) {
-  const k = new Skin(), w = [12.5, 15, 11, 17, 13.5, 14, 12, 16][i % 8], d = 14 + i % 3, n = (big ? 6 + i % 4 : 4 + (i * 5) % 5) + tall;
-  return { k, w, d, H: tenants(k, { w, d, n, seed: i + 2, kind: KIND[i % 6], col: WALL[i % 8], side: i % 2 ? 1 : -1, board: i % 3, cloth: i % 3 === 1 ? [0xb8322a, 0x23507e, 0x2d7a50][i % 9 % 3] : null, top: i % 3 === 0 ? { w: w - 1.5, h: (w - 1.5) * 0.5625, pic: WIDE(i), legs: 2 } : null, cover: i % 4 === 2 ? [[0, G0 + FH * 1.2, w * 0.62, w * 0.62 * 1.75 * 0.8, TALL(i)]] : null, pw: 0.18 + 0.62 * night }) };
+export const plan = (i, { big = false, tall = 0 } = {}) => ({ w: [12.5, 15, 11, 17, 13.5, 14, 12, 16][i % 8], d: 14 + i % 3, n: (big ? 6 + i % 4 : 4 + (i * 5) % 5) + tall });
+export function house(i, { night = 0, snug, ...o } = {}) {
+  const k = new Skin(), { w, d, n } = plan(i, o);
+  return { k, w, d, H: tenants(k, { w, d, n, snug, seed: i + 2, kind: KIND[i % 6], col: WALL[i % 8], side: i % 2 ? 1 : -1, board: i % 3, cloth: i % 3 === 1 ? [0xb8322a, 0x23507e, 0x2d7a50][i % 9 % 3] : null, top: i % 3 === 0 ? { w: w - 1.5, h: (w - 1.5) * 0.5625, pic: WIDE(i), legs: 2 } : null, cover: i % 4 === 2 ? [[0, G0 + FH * 1.2, w * 0.62, w * 0.62 * 1.75 * 0.8, TALL(i)]] : null, pw: 0.18 + 0.62 * night }) };
 }
-export function* row(from, to, place, { count, flush = false, ...o }) { const L = [], H = []; let d = from; for (; d < to; yield) { const b = house(count.n++, o); H.push([d, b]); d += b.w + 0.3; } const back = flush ? d - 0.3 - to : 0; for (const [at, b] of H) { const [u, s, ry] = place(at - back + b.w / 2, b.d / 2); L.push({ ...b, u, s, ry }); } return L; }
+export function* row(from, to, place, { count, flush = false, ...o }) {
+  const N = [], L = []; let d = from; while (d < to) { const i = count.n++, q = plan(i, o); N.push({ ...q, i, from: d, high: G0 + q.n * FH }); d += q.w + 0.3; } const back = flush ? d - 0.3 - to : 0;
+  for (const [j, q] of N.entries()) { const x = q.from - back + q.w / 2, [u, s, ry] = place(x, q.d / 2); L.push({ ...house(q.i, { ...o, snug: beside(place, x, q.d, N[j + 1]?.high, N[j - 1]?.high) }), u, s, ry }); yield; }      // (they stand wall to wall: each is told how high its two neighbours are)
+  return L;
+}
 
 // ---------------------------------------------------------------- trees and machines on the pavement
 // one that is nearer to the camera than so many metres shows every leaf, the others are heaps of leaves (cull.js asks for each tree by itself)

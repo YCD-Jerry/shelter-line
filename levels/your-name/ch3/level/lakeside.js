@@ -9,6 +9,7 @@ import { wires } from 'places/city.js';
 import { makeUtilityPole, makeCornerMirror } from 'models/street.js';
 import { rockFinish } from 'models/rocks.js';
 import { makeBush } from 'models/plants.js';
+import { lampPost } from 'models/shore.js';
 
 export function* lakeside(W, b0, b1, { seed = 6, at = null, bay = null } = {}) {
   // (bay: [from, to], where the rock stands back and there is room beside the road)
@@ -19,7 +20,9 @@ export function* lakeside(W, b0, b1, { seed = 6, at = null, bay = null } = {}) {
   rock(W, L, H, b0 - 6, b1 + 8, wide); way(W, b0 - 2.5, b1 + 6, { kind: 'asphalt', glow: 0.16 }); yield;
   // the road itself, grey and a little lighter than the land
   yield* tarmac(W, b0 - 3, b1 + 6, { out: 3.4 });
-  railing(W, edge(b0 - 4, b1 + 7, 1, 3.7, 2.0), { heights: [0.62, 0.84], tall: 0.15, thick: 0.09, post: 0.98, colour: 0xe4eaf2 }); yield;
+  railing(W, edge(b0 - 4, b1 + 7, 1, 3.7, 2.0));
+  // on the lake's side of the rail the wooden lamps with their small roofs, one every twenty-odd metres; no light in them (never before the way, or before the camera)
+  { let left = 0; for (const [x, z, t] of edge(b0 - 2, b1 + 6, 1, 4.55, 1.5)) { left -= 1.5; if (left > 0 || !W.clear(x, z, { hw: 0.9, H: 4.8 })) continue; const o = lampPost().clone(); W.add(o, x, z, { ry: t }); hard(W, o); left = 23; } } yield;
   { const run = []; for (let b = b0 + 1; b < b1 + 6; b += 6.5) { const q = L.bank(b, -9.4), at = W.group([[makeUtilityPole({ seed: 1 }), 0, 0, 0]], 0, 0, 0, { spot: q, ry: q.ry + PI / 2, room: 0.9, reach: 2, maybe: true }); if (at) run.push([at.x, 8.2, at.z]); } const w = []; for (let i = 1; i < run.length; i++) for (const d of [0, 0.5]) w.push([[run[i - 1][0], run[i - 1][1] - d, run[i - 1][2]], [run[i][0], run[i][1] - d, run[i][2]]]); if (w.length) { const o = wires(w); W.add(o); } } yield;
   const air = motes(W, { colour: 0xa8d0ff, seed: 9, size: 0.09, n: 110, op: 0.6, drift: [0.1, 0.06, 0.1] });
   for (const q of corners(b0, b1)) { const p = q.ahead(2.6); W.onTap(q.beat, () => air.burst(p.x, 0.5, p.z, 10)); }
