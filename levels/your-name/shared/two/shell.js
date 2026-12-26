@@ -120,7 +120,7 @@ function show(old, B, soft) {
 // the first stretch is over, or somebody wants to go further than it reaches, and the whole is not there yet: then it is waited for, as at the start
 function wait() { if (!next) return lost(now, 'nothing after the first stretch'); waiting = true; $('title').classList.remove('ready'); ui.show('title'); ui.loading(next.k, next.secs); if (next.ready) hand(); }
 function leap(pct, of) {
-  if (of !== null && film('leap', of, pct) !== 'here') return; if (!next || beatOf(pct) < given.until - 12) { flush(); now.say('do', { f: 'leap', a: [pct, null] }); return; }
+  if (of !== null && film('leap', of, pct) !== 'here') return; if (pair && !next && !two.shown) behind(); if (!next || beatOf(pct) < given.until - 12) { flush(); now.say('do', { f: 'leap', a: [pct, null] }); return; }
   goal = pct; if (stands() === 'play') now.say('do', { f: 'pause', a: [false] }); wait();
 }
 const beatOf = (pct) => { let a = START, z = END; for (let i = 0; i < 40; i++) { const m = (a + z) / 2; if (pctAt(m) < pct) a = m; else z = m; } return a; };
