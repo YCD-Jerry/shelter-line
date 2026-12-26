@@ -70,7 +70,7 @@ import { secAt, START, END } from '../engine/path.js';
 import { lanes, where, phase, shortest } from './folklanes.js';
 import { SHARE, TIRED, BESIDE, kindOf, social, bears, child, odd, pairing, carry, alone } from './folkpairs.js';
 import { lookUp, films } from './folkup.js';
-import { close } from './folkclose.js';
+import { close, leafed } from './folkclose.js';
 import { sight } from './folkroad.js';
 
 const { PI, sin, cos, abs, max, min, floor, ceil, hypot, sqrt } = Math, TAU = PI * 2;
@@ -85,12 +85,13 @@ const CAST = {
   office: ['officeM', 'officeF', 'shirtM', 'blouseF', 'officeM', 'officeF', 'officeM', 'blouseF', 'shirtM'],
   winter: ['coatF', 'coatM', 'coatF', 'coatM', 'coatM', 'coatF'], school: ['schoolF', 'schoolM', 'schoolF', 'schoolM', 'schoolF', 'schoolM'], class: ['summerSchoolF', 'summerSchoolM', 'summerSchoolF', 'summerSchoolM', 'summerSchoolF', 'summerSchoolM'],
 };
+// (nobody is pale from head to foot: against a pale street or under cherry trees he looks like a ghost)
 const SCHEMES = {
   officeM: [[0x2c3854, 0x7d3640], [0x3a3d47, 0x3a5488], [0x67707f, 0x2c4268], [0x2b2d36, 0xb08a48], [0x4a5872, 0x9c5a3c], [0x6b6158, 0x3c5a56], [0x24262d, 0x5a6a86]],
   shirtM: [[0xf2f5f8, 0x3c4254], [0xcfe0f0, 0x4a4e58], [0xf4f2ee, 0x5c5448], [0xe6ecf4, 0x2e3a56], [0xf2f5f8, 0x44597e, 1]],
   officeF: [[0x343b50, 0xf4f2ee], [0x5f636e, 0xe8eef4], [0x2c2e37, 0xf6ede6], [0xb9a78e, 0xffffff], [0x6a5a62, 0xf3ece6]],
-  blouseF: [[0xf7f3ec, 0x8a7862], [0xdfe8f0, 0x3f4a62], [0xf0d9d2, 0x5c5a62], [0xcad8cc, 0xf0ebe0], [0xf8f8f6, 0x2f3238], [0xe7dcc8, 0x6e5a4e], [0xb9c9de, 0xe9e4da]],
-  summerF: [[0x7fa0bf, 0xfafafa], [0xd9c08a, 0x44506a], [0xb9675a, 0xf4efe6], [0x5d7f74, 0xfbf7ee], [0xf0ebe0, 0x5a6f92], [0x3f4a66, 0xf2e9dc, 7], [0xe3b9b3, 0xfdfbf7, 2], [0xa99ac0, 0xf7f4f6]],
+  blouseF: [[0xf7f3ec, 0x8a7862], [0xdfe8f0, 0x3f4a62], [0xf0d9d2, 0x5c5a62], [0x5b8791, 0xf0ebe0], [0xf8f8f6, 0x2f3238], [0xe7dcc8, 0x6e5a4e], [0xb9c9de, 0x46526e]],
+  summerF: [[0x7fa0bf, 0xfafafa], [0xd9c08a, 0x44506a], [0xb9675a, 0xf4efe6], [0x5d7f74, 0xfbf7ee], [0xf0ebe0, 0x5a6f92], [0x3f4a66, 0xf2e9dc, 7], [0xe3b9b3, 0xfdfbf7, 2], [0x6f7db5, 0xf7f4f6]],
   summerM: [[0x7f9a8c, 0x5c6b86], [0xf0ede4, 0x3f4f70], [0x5d7ea6, 0xcabd9f], [0xb5604f, 0x4c5468, 5], [0x4c5c74, 0xb8a888], [0xd9c9a0, 0x4a4f5c, 5], [0xdfe6ea, 0x6f7f9a, 1]],
   casualF: [[0xd9b98c, 0x5a6f92], [0xe9e2d6, 0x3e4a66], [0x8fa9b8, 0xe6dfd0], [0xc46e5c, 0x44506a], [0x6d7f6a, 0xd8cdb8], [0xf3efe9, 0x7d8fb0, 6], [0xb79cbb, 0x4a4a58], [0xe6c25e, 0x51618a]],
   casualM: [[0x5f6a78, 0x33384a], [0x8a8f96, 0x4b5a78], [0x2f3a52, 0xb9a98a], [0xb9553f, 0x3b4152], [0x6f7f5a, 0x4a443e], [0xe4dfd4, 0x51607e], [0x3b3c44, 0x6b7688]],
@@ -104,7 +105,7 @@ const SCHEMES = {
   yukataM: [[0x3c4a6a, 0xcfc4ac, 1], [0x6d7f8c, 0x2c3040], [0x33353f, 0x8c3a3a, 3], [0xb9ae98, 0x3f3a48, 1], [0x2f4a4a, 0xc9b98a]],
   kidYukata: [[0xf7b0c0, 0xf5d25c, 4], [0xfaf0e6, 0xe2574c, 7], [0x6a9fe0, 0xf5c84c, 2], [0xf6d060, 0xd84a6a, 2]],
   kidF: [[0xf4c94e, 0x5a7fb0], [0xf0e8e0, 0xd8607a, 7], [0x9ad0e8, 0xf4efe6, 2], [0xe88a8a, 0x5c6a8c]], kidM: [[0xd9574c, 0x3f5a8c, 6], [0x5fb0d8, 0xc8b490], [0xf4f2ea, 0x4a7a5c, 6], [0xe9b94e, 0x4c5468]],
-  oldF: [[0xb8a0b4, 0x6c6478], [0xc8bca4, 0x7c6c64], [0x94a89c, 0x5c5a6a], [0x8c94ac, 0x5a5660]], oldM: [[0xb8ac94, 0x5c6474, 5], [0x8c9c8c, 0x6c6860], [0xa49088, 0x54586a], [0xdcd8cc, 0x5c5a58]],
+  oldF: [[0x9c6f7c, 0x5f5a66], [0xc8bca4, 0x7c6c64], [0x94a89c, 0x5c5a6a], [0x8c94ac, 0x5a5660]], oldM: [[0xb8ac94, 0x5c6474, 5], [0x8c9c8c, 0x6c6860], [0xa49088, 0x54586a], [0xdcd8cc, 0x5c5a58]],
 };
 const HAIRS = [0x241c1f, 0x2b2326, 0x1f1c22, 0x33262a, 0x241c1f, 0x4a332b, 0x2b2326, 0x5f4334, 0x33262a], DYED = [0x6e4e3a, 0x5f4334, 0x7a5844], GREY = [0x8f93a2, 0x747682, 0xa7adbd, 0x80838f];
 const FACES = { F: [0, 1, 2, 3, 11], M: [4, 5, 6, 7], K: [8, 9] };
@@ -142,8 +143,8 @@ export const moved = (p, m = p.roof ? under(p.move, p.roof.hold) : p.move) => p.
 const roofed = (p) => { const K = new Set(p.kits); if (K.delete(KIT.tote) && !K.has(KIT.brief) && figure(p.who).kits.has(KIT.shoulder)) K.add(KIT.shoulder); K.add(KIT.umbrella); K.add((p.film = p.roof.hue === CLEAR) ? KIT.film : KIT.canopy); p.kits = [...K].sort((a, b) => a - b); };
 // (there is no room for it where he stands: he has none. Who held one over two goes on without the other)
 function fold(p) { if (p.roof.hold === 'share') part(p); p.roof = null; p.film = false; p.kits = p.kits.filter(k => k !== KIT.umbrella && k !== KIT.canopy && k !== KIT.film); }
-const WORK = { cook: 'cook', waiterM: 'tray', waiterF: 'tray' }, UNIFORM = /^(s|summerS)chool/, AT_TABLE = /^(chat|hear|sip|wine|dine|glee)/;
-const LOOKS = { write: 0.05, chin: 0.12, chinR: 0.12, attend: 0.22, board: 0.06, lecture: 0.45, phone: 0.10, phone2: 0.10, sit: 0.08, read: 0.05, doze: 0, texting: 0.08, talk: 0.25, listen: 0.2, laugh: 0.2, photo: 0.06, photoUp: 0.06, rest: 0.5, sky: 0.35, skyHand: 0.3, point: 0.1, call: 0.3, calling: 0.5, strap: 0.5, strapPhone: 0.06, lantern: 0.2, chat: 0.30, hear: 0.25, sip: 0.15, wine: 0.2, dine: 0.08, glee: 0.15, gleeM: 0.15, plate: 0.03, stir: 0.03, tray: 0.25, trayStill: 0.5 };
+const SLUNG = [KIT.shoulder, KIT.tote, KIT.pack], WORK = { cook: 'cook', waiterM: 'tray', waiterF: 'tray' }, UNIFORM = /^(s|summerS)chool/, AT_TABLE = /^(chat|hear|sip|wine|dine|glee)/;
+const LOOKS = { write: 0.05, chin: 0.12, chinR: 0.12, attend: 0.22, board: 0.06, lecture: 0.45, phone: 0.10, phone2: 0.10, sit: 0.08, read: 0.05, doze: 0, texting: 0.08, talk: 0.25, listen: 0.2, laugh: 0.2, photo: 0.06, photoUp: 0.06, rest: 0.5, sky: 0.35, skyHand: 0.3, point: 0.1, call: 0.3, calling: 0.5, strap: 0.5, strapPhone: 0.06, lantern: 0.2, chat: 0.30, hear: 0.25, sip: 0.15, wine: 0.2, dine: 0.08, glee: 0.15, gleeM: 0.15, bask: 0.05, tells: 0.10, tellsR: 0.10, harks: 0.10, harksR: 0.10, plate: 0.03, stir: 0.03, tray: 0.25, trayStill: 0.5 };
 const GAZE = { write: 1, phone: 1, phone2: 1, texting: 1, sit: 1, read: 1, strapPhone: 1, doze: 3, laugh: 2, glee: 2, gleeM: 2, plate: 1, stir: 1, dine: 1 };
 
 // p gets all he needs. In turn, not by chance: two in the same colours never stand side by side
@@ -212,6 +213,8 @@ function start(S) {
   // Nor does anybody stand between the player and the corner he comes to next: whoever would hide one for 0.3 of the last 1.3 seconds before its tap is not there
   const { blinds } = sight(S.W), L = S.W.places; for (const C of S.crowds) { if (C.aboard) continue; const o = C.all[0].position, i = C.all[0].userData.place, from = (L[i]?.from ?? START) - 0.5, to = L[i + 1]?.from ?? END, spot = (p) => (b) => { if (C.when && !C.when.some(([a, z]) => b > a && b < z)) return null; if (p.go) where(p, clockAt(S.W, b), at); else { at.x = p.x; at.y = 0; at.z = p.z; } return { x: at.x + o.x, y: p.y + at.y + o.y, z: at.z + o.z, tall: p.tall }; };
     for (const p of C.P) if (!p.gone && !p.rides && blinds(spot(p), from, to, 18) > 0.3) leave(C, p); }
+  // Nor anybody whose head is in the leaves of a tree, or comes through them on his way
+  for (const p of leafed(S)) leave(p.crowd, p);
   // And of two who would reach into one another, if only with a hand or a bag, one is not there: first whoever does it with most of the others, and rather one who is out by himself
   for (let L = close(S, moved); (L = L.filter(([p, q]) => !p.gone && !q.gone)).length;) { const n = new Map(); for (const [a, b] of L) for (const p of [a, b]) n.set(p, (n.get(p) ?? 0.3 - 0.3 * circle(p.crowd, p).length) + 1); const [p] = [...n].reduce((a, b) => (b[1] > a[1] ? b : a)); leave(p.crowd, p); }
   for (const C of S.crowds) { C.ball = ballOf(C.P); for (const G of C.groups) { G.P.forEach((p, i) => row(p, figure(p.who).R, G.D, i)); const b = ballOf(G.P); for (const q of [G.mid, G.near, G.few, G.wet, G.film]) if (q) for (const m of [q.m, q.o]) if (m) (m.boundingSphere ||= b.clone()).copy(b); } C.P.forEach((p, i) => speckRow(p, speck('M').R, C.D, i)); for (const q of [C.dots, C.cast]) if (q) (q.m.boundingSphere ||= C.ball.clone()).copy(C.ball); }
@@ -258,14 +261,14 @@ function settle(S, renderer, cam) {
   for (const C of S.crowds) {
     for (const L of C.now) L.length = 0; for (const G of C.groups) for (const L of G.now) L.length = 0; if (C.away) continue; const cuts = C.all[0].material.clippingPlanes || []; C.front = cuts.map(q => q.constant);
     const o = C.all[0].position, B = C.ball, bx = B.center.x + o.x - c.x, by = B.center.y + o.y - c.y, bz = B.center.z + o.z - c.z; if (out(bx, by, bz) > B.radius + 13 || hypot(bx, by, bz) > fog + B.radius) continue;
-    for (const p of C.P) { if (p.gone || (C.when && (p.away = !isThere(C, p, b, beat, now)))) continue; if (p.go) where(p, t, at); else { at.x = p.x; at.y = 0; at.z = p.z; } const x = at.x + o.x, z = at.z + o.z, y = p.y + at.y + o.y + p.tall / 2; p.cut = cuts.some(q => q.normal.x * x + q.normal.y * y + q.normal.z * z + q.constant < -SWEEP - 2.5);
-      const dx = x - c.x, dy = y - c.y, dz = z - c.z, far = hypot(dx, dy, dz); if (far > fog) continue; const e = out(dx, dy, dz), shade = hypot(x - head.x, z - head.z) < REACH; if (e > 13) continue; if (e > 3.6) { if (shade && !p.cut) C.now[1].push(told(p, p.n)); continue; }
+    for (const p of C.P) { if (p.gone || (C.when && (p.away = !isThere(C, p, b, beat, now)))) continue; if (p.go) where(p, t, at); else { at.x = p.x; at.y = 0; at.z = p.z; } const x = at.x + o.x, z = at.z + o.z, y = p.y + at.y + o.y + p.tall / 2; p.past = cuts.some(q => q.normal.x * x + q.normal.y * y + q.normal.z * z + q.constant < -SWEEP - 2.5);
+      const dx = x - c.x, dy = y - c.y, dz = z - c.z, far = hypot(dx, dy, dz); if (far > fog) continue; const e = out(dx, dy, dz), shade = hypot(x - head.x, z - head.z) < REACH; if (e > 13) continue; if (e > 3.6) { if (shade && !p.past) C.now[1].push(told(p, p.n)); continue; }
       p.q = dots * p.tall / (2 * th * max(1.2, dx * f.x + dy * f.y + dz * f.z)); p.shade = shade; p.far = far;
       // (who has left the picture and goes on leaving it is plain at once: his place is for somebody one can see)
       p.off = (beside > (p.roof ? 0.62 : 0.30) * p.tall || above > 0.56 * p.tall) && p.turn === S.turn && (e > p.e + 0.01 || (p.off && e > p.e - 0.05)); p.e = e; LIST.push(p); } }
   rank(S);
   for (const p of LIST) {
-    if (p.cut) continue; const C = p.crowd, G = p.group.now, l = p.lv; let a = p.from; if (a === 0 && G[0].length >= p.group.near.cap) a = p.from = -1; const put = (q, how) => (q < 4 ? G[q] : C.now[0]).push(marked(q < 4 ? p.i : p.n, how, p.since));
+    if (p.past) continue; const C = p.crowd, G = p.group.now, l = p.lv; let a = p.from; if (a === 0 && G[0].length >= p.group.near.cap) a = p.from = -1; const put = (q, how) => (q < 4 ? G[q] : C.now[0]).push(marked(q < 4 ? p.i : p.n, how, p.since));
     if (p.how) put(l, p.how); else if (a < 0) put(l, -1); else if (SHAPE[a] === SHAPE[l]) put(1, l === 1 ? 2 : 3); else { put(l, 0); put(a, 1); }
     if (wet && l < 4 && p.far < 48) G[4].push(told(p, p.i));
     // (the plastic of a clear umbrella is the same at every level but the last)
@@ -278,6 +281,8 @@ function settle(S, renderer, cam) {
 // what other files took out of the crowd while the level was built (who would stand before the camera: sunk into the ground, or made nothing of) is gone for good
 function readBack(C) { for (const G of C.groups) { const a = G.mid.m.instanceMatrix.array; G.P.forEach((p, i) => { p.gone = a[i * 16 + 5] === 0 || a[i * 16 + 13] < p.y - 20; }); } }
 // where people are already, so that nobody is put inside another: [x, z] of each of all the crowds so far
+// Where one sits on a park bench (makeBench of models/play.js, once it stands in its place): e from -1, its end on the left of whoever looks at it, to 1; two sit at -0.75 and 0.75.  own: who, and pose: 'bask' | 'read' | 'rest' | 'sit' | 'doze', or for two 'tells' and 'harksR'
+export const onBench = ({ position: q, rotation: { y } }, e, own) => { const c = cos(y), s = sin(y), x = 0.44 * LIFE * e, z = 0.31 * LIFE; return [q.x + c * x + s * z, q.z - s * x + c * z, y, 0, 0, own]; };
 export const whoIsThere = (W) => (STAGES.get(W.root)?.crowds || []).flatMap(C => { readBack(C); const o = C.all[0].position; return C.P.filter(p => !p.gone).map(p => [p.x + o.x, p.z + o.z]); });
 // a row on a list: which one, and 65536 x how he is changing just now (folkpaint.js; how below 0: not at all). told: whether he himself comes or goes
 const marked = (i, how, since) => how < 0 ? i : i + 65536 * changing(how, since), told = (p, i) => marked(i, p.how || -1, p.since);
@@ -405,7 +410,14 @@ export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null
   // Nobody's child is out by itself: beside no grown-up it looks like a grown-up made too small. It stays where somebody has it by the hand, walks beside it or talks to it (in a village and at its
   // festival that may be another child); in place of any other there is a grown-up. They are changed last, so that everybody else stays who he is
   const home = wear === 'festival' || wear === 'summer', minds = (p) => [p.rides, p.holds, p.with, p.talks, p.beside, ...(p.mates || []), ...P.filter(q => q.talks === p || q.beside === p)].some(q => q && (home || !child(q.who)));
-  for (const p of P) { if (!child(p.who) || p.own.who || minds(p)) continue; const { go, wide, ph, off, lap } = p, two = p.with || p.mates, k = choose(p.x, p.z, null, (who) => child(who) ? Infinity : 0); ready(Object.assign(p, { who: k.who, cut: k.cut, move: two ? BESIDE[kindOf(k.who)][0] : undefined, look: undefined, gaze: undefined })); if (two) Object.assign(p, { go, wide, ph, off, lap }); }
+  const instead = (p, ill) => { const { go, wide, ph, off, lap } = p, two = p.with || p.mates, k = choose(p.x, p.z, null, ill); ready(Object.assign(p, { who: k.who, cut: k.cut, move: two ? BESIDE[kindOf(k.who)][0] : undefined, look: undefined, gaze: undefined })); if (two) Object.assign(p, { go, wide, ph, off, lap }); };
+  for (const p of P) if (child(p.who) && !p.own.who && !minds(p)) instead(p, (who) => child(who) ? Infinity : 0);
+  // In a city one in ten is old, no more. (A crowd has few kinds of clothes: where both of theirs were among them, every fourth one in Shibuya was a pensioner.) Those who have a child with them stay
+  if (wear === 'town') { const old = (p) => /^old/.test(p.who), all = P.filter(old).length, share = P.length / 10 / all, done = new Set(); let due = 0.5;
+    if (share < 1) for (const p of P) { if (!old(p) || done.has(p)) continue; const L = circle({ P }, p), O = L.filter(old); for (const q of L) done.add(q); due += share * O.length; if (due >= O.length || L.some(q => child(q.who) || q.own.who)) { due -= O.length; continue; }
+      for (const q of O) instead(q, (who) => child(who) || /^old/.test(who) ? Infinity : 0); const a = p.with || p; if (a.mates) { a.go = min(...[a, ...a.mates].map(pace)) * (0.92 + 0.12 * r()); phase(a, a.x, a.z); for (const q of a.mates) { q.go = a.go; q.ph = a.ph; } } } }
+  // Nobody goes or stands beside his own double: of two in the same kind of clothes the second has other hair, and no bag like that of the first
+  P.forEach((q, i) => { if (q.own.hair || q.own.kits) return; for (let j = 0; j < i; j++) { const p = P[j]; if (p.who !== q.who || !(p === q.with || (p.with && p.with === q.with) || p === q.beside || p === q.talks || (!p.go === !q.go && hypot(p.x - q.x, p.z - q.z) < 2.2))) continue; if (p.cut === q.cut) q.cut = (q.cut + 1) % 3; q.kits = q.kits.filter(k => !(SLUNG.includes(k) && p.kits.includes(k))); } });
   // (some have a telephone with them that nobody sees before they get it out)
   if (up?.at) P.forEach((p, n) => { p.n = n; if (films(p, figure(p.who).kits.has(KIT.phone))) { p.late = true; p.kits = [...p.kits, KIT.phone].sort((a, b) => a - b); } });
   if (umbrellas || P.some(p => p.own.umbrella)) { shelter(P, umbrellas, { seed, snow: wear === 'winter' }); for (const p of P) if (p.roof) roofed(p); }
