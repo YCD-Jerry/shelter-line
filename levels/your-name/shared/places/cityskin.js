@@ -23,11 +23,21 @@
 import * as THREE from 'three';
 import { mesh, once, PAINT as FLAT } from 'models/core.js';
 import { SKY_GLSL, skyUniforms } from '../engine/skies.js';
+import { LOOKCFG } from '../engine/look.js';
 
 export const PLAIN = 0, TILE = 1, PANEL = 2, WINDOW = 3, PICTURE = 4, SHOP = 5, LOUVRE = 6, LED = 7, CAFE = 8, OFFICE = 9, RIB = 10, GLASS = 11;
 // ---------------------------------------------------------------- the pictures
 export const picture = async (n) => { try { const b = await (await fetch(new URL(`./tex/${n}.webp`, import.meta.url))).blob(), i = await createImageBitmap(b), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; c.getContext('2d').drawImage(i, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; } catch (e) { console.warn('no picture ' + n, e); const t = new THREE.DataTexture(new Uint8Array([200, 200, 200, 255]), 1, 1); t.needsUpdate = true; return t; } };
 const T = typeof window === 'undefined' ? [null, null, null] : await Promise.all(['ads1', 'ads2', 'signs'].map(picture));
+// Pictures laid upon one another, so that a material asks the card for one and not for six: a card under Windows gives a shader sixteen pictures and no more, and a wall that wants
+// eighteen is simply not drawn (Jerry's Shibuya, 2026-12-26: a street without houses, and the people of its cafe in the air). t: the pile; at: in which layer each of L lies. tools/samplers.cjs counts them
+const PILES = new Map();
+function stack(L) {
+  const all = [...new Set(L.filter(Boolean))], key = all.map((t) => t.uuid).join(), at = () => new THREE.Vector3(...[0, 1, 2].map((i) => Math.max(0, all.indexOf(L[i])))); if (PILES.has(key)) return { t: PILES.get(key), at: at() };
+  const n = LOOKCFG.phone ? 512 : 1024, D = new Uint8Array(n * n * 4 * all.length), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = c.height = n; g.imageSmoothingQuality = 'high';
+  all.forEach((t, i) => { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, n, n); if (t.isCanvasTexture) { g.setTransform(1, 0, 0, -1, 0, n); g.drawImage(t.image, 0, 0, n, n); } D.set(g.getImageData(0, 0, n, n).data, i * n * n * 4); });      // (upside down, as the card counts from below)
+  const t = new THREE.DataArrayTexture(D, n, n, all.length); t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.userData.whole = true; t.needsUpdate = true; PILES.set(key, t); return { t, at: at() };
+}
 export const px = (t, x, y, w, h) => [t, (x + 1) / 1024, 1 - (y + h - 1) / 1024, (x + w - 1) / 1024, 1 - (y + 1) / 1024];
 export const WIDE = (n) => px(Math.floor(n % 8 / 4), n % 2 * 512, Math.floor(n % 4 / 2) * 288, 512, 288);                   // 8 wide ones, 16 : 9
 export const TALL = (n) => px(Math.floor(n % 8 / 4), n % 4 * 256, 576, 256, 448);                                           // 8 upright ones, 4 : 7
@@ -71,12 +81,9 @@ export function shaded(m, sun, name) {
 }
 
 // ---------------------------------------------------------------- the material
-const HEAD = (sun) => `varying vec3 vCw, vCn, vCp, vCq; flat varying vec3 vCi; flat varying vec4 vCk; varying vec2 vCu; uniform sampler2D cT0, cT1, cT2;
+const HEAD = (sun) => `varying vec3 vCw, vCn, vCp, vCq; flat varying vec3 vCi; flat varying vec4 vCk; varying vec2 vCu; uniform highp sampler2DArray cT;
   #ifdef OWN
-  uniform sampler2D cT3, cT4;
-  #endif
-  #ifdef OWN3
-  uniform sampler2D cT5;
+  uniform highp sampler2DArray cTo; uniform vec3 cTl;
   #endif
   uniform float cCut, cNight, cOn, cBeat, cGlow, cClimb, cWarm, cUnder;
   ${sunGlsl(sun)}
@@ -84,13 +91,10 @@ const HEAD = (sun) => `varying vec3 vCw, vCn, vCp, vCq; flat varying vec3 vCi; f
   float cN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(cH(i), cH(i + vec2(1, 0)), f.x), mix(cH(i + vec2(0, 1)), cH(i + vec2(1, 1)), f.x), f.y); }
   float cL(float d, float w, float e) { return 1.0 - smoothstep(w * 0.5, w * 0.5 + max(e, 0.004) * 1.4, abs(d)); }
   vec3 cPic(float t, vec2 u, vec2 dx, vec2 dy) {
-  #ifdef OWN3
-    if (t > 4.5) return textureGrad(cT5, u, dx, dy).rgb;
-  #endif
   #ifdef OWN
-    if (t > 2.5) return t < 3.5 ? textureGrad(cT3, u, dx, dy).rgb : textureGrad(cT4, u, dx, dy).rgb;
+    if (t > 2.5) return textureGrad(cTo, vec3(u, t < 3.5 ? cTl.x : t < 4.5 ? cTl.y : cTl.z), dx, dy).rgb;
   #endif
-    return t < 0.5 ? textureGrad(cT0, u, dx, dy).rgb : t < 1.5 ? textureGrad(cT1, u, dx, dy).rgb : textureGrad(cT2, u, dx, dy).rgb; }
+    return textureGrad(cT, vec3(u, floor(t + 0.5)), dx, dy).rgb; }
   #ifndef RIDE
   #define vCp vCw
   #define vCq vCn
@@ -197,7 +201,7 @@ const PAINT = `
 const NIGHT = { value: 0 }, CUT = { value: 0 }, BEAT = { value: 0 };
 const uniform = (v) => typeof v === 'object' ? v : { value: v };
 export const skinMat = (sun = null, { night = 0, on = 0.62 * (night.value ?? night), cut = CUT, beat = BEAT, glow = 1, climb = 0, warm = 0.30, under = 0, ride = false, own = null, sheer = false, name = 'day' } = {}) => {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), hours = typeof on === 'object'; const D = { ...(hours ? { HOURS: '' } : {}), ...(climb ? { CLIMB: '' } : {}), ...(under ? { UNDER: '' } : {}), ...(ride ? { RIDE: '' } : {}), ...(own ? { OWN: '' } : {}), ...(own?.[2] ? { OWN3: '' } : {}), ...(sheer ? { SHEER: '' } : {}) }; if (Object.keys(D).length) m.defines = { ...m.defines, ...D }; m.customProgramCacheKey = () => 'cityskin' + (sun?.key || '') + Object.keys(D).join(); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, skyUniforms(), sun || NOSUN(), { cT0: { value: T[0] }, cT1: { value: T[1] }, cT2: { value: T[2] }, ...(own ? { cT3: { value: own[0] }, cT4: { value: own[1] } } : {}), ...(own?.[2] ? { cT5: { value: own[2] } } : {}), cCut: cut, cBeat: beat, cNight: uniform(night), cOn: uniform(on), cGlow: uniform(glow), cClimb: uniform(climb), cWarm: uniform(warm), cUnder: uniform(under) });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), hours = typeof on === 'object'; const D = { ...(hours ? { HOURS: '' } : {}), ...(climb ? { CLIMB: '' } : {}), ...(under ? { UNDER: '' } : {}), ...(ride ? { RIDE: '' } : {}), ...(own ? { OWN: '' } : {}), ...(sheer ? { SHEER: '' } : {}) }; if (Object.keys(D).length) m.defines = { ...m.defines, ...D }; m.customProgramCacheKey = () => 'cityskin' + (sun?.key || '') + Object.keys(D).join(); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, skyUniforms(), sun || NOSUN(), { cT: { value: stack(T).t }, ...(own ? { cTo: { value: stack(own).t }, cTl: { value: stack(own).at } } : {}), cCut: cut, cBeat: beat, cNight: uniform(night), cOn: uniform(on), cGlow: uniform(glow), cClimb: uniform(climb), cWarm: uniform(warm), cUnder: uniform(under) });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aK; attribute vec2 aU; varying vec3 vCw, vCn, vCp, vCq; flat varying vec3 vCi; flat varying vec4 vCk; varying vec2 vCu;').replace('#include <begin_vertex>', `#include <begin_vertex>
       { mat4 cm = modelMatrix;
       #ifdef USE_INSTANCING
