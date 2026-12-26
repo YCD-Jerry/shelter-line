@@ -28,7 +28,7 @@ const SOFT = /^people|^person|flower|grass|verge|petal|glow|beam|haze|mist|smoke
 const roof = (p) => { if (p.roof) return p.roof.r * p.s * (p.roof.hold === 'share' ? 0.9 : 1); const q = p.with || p.holds || p.mates?.[0]; return q?.roof?.hold === 'share' ? q.roof.r * q.s * 0.65 : 0; };
 const touch = (p, q) => { const a = roof(p), b = roof(q); return a && b ? a + b + 0.06 : a || b ? a + b + 0.36 : 0; }, UNDER = 0.65, ROOFS = 3.5;
 
-const WIDE = N + MORE, long = (p) => p.long ?? LANE.L;
+const WIDE = N + MORE; export const long = (p) => p.long ?? LANE.L;
 export const shortest = (p) => p.told ? TOLD : SHORT;
 export function bend(p, z, o) {
   const T = BENDS.value.image.data, u = max(0, min(1, z / long(p) + 0.5)) * (N - 1), a = min(N - 2, floor(u)), f = u - a, i = (p.way * WIDE + a) * 4;

@@ -17,6 +17,14 @@ import { groundAt } from './folklanes.js';
 import { LIFE } from './size.js';
 
 const { max, min, hypot, floor, round, sign, abs, atan2 } = Math;
+// The strips beside the stones as one way, for whoever runs along them by himself (runs() in chapter 3's runner.js), called like midline() of land.js:  bank(beat, r)  r metres to the right of the
+// road's middle, to its left if negative, as if the road went straight on and its stones reached EDGE metres to either side. From EDGE to EDGE + `out` lies the tarmac, wherever the road swings to
+export const EDGE = 2;
+export function roadside(b0, b1) {
+  const S = sections(b0, b1), n = S.length, u0 = S[0].u, du = S[1].u - u0;
+  return { bank: (b, r) => { const p = posAt(b), u = (p.x + p.z) * Math.SQRT1_2, i = max(0, min(n - 1.001, (u - u0) / du)), j = floor(i), k = r < 0 ? 'lo' : 'hi', [x, z] = toXZ(u, S[j][k] + (S[j + 1][k] - S[j][k]) * (i - j) + r - (r < 0 ? -EDGE : EDGE)); return { x, z }; } };
+}
+
 const E0 = -0.8, DE = 0.2, M = 24;                          // the lanes he may take: metres beyond the edge of the stones
 const FAR = 4.2, NEAR = 2.6;                                // so many beats ahead of the line it no longer matters if he hides something; from so near on it matters most
 const TALL = 3.2, HALF = 0.75;                              // how high and how (half as) wide he is for whoever looks past him
