@@ -93,8 +93,8 @@ export function show(name) {
   for (const id of ['title', 'pause', 'card', 'settings']) { const e = $(id), hide = id !== name; e.classList.toggle('off', hide); e.inert = hide; } if (name === 'title') { title(); lastly(); } songSay();
 }
 export const at = () => now;
-// r: { pct, crowns, gems, allGems, end, perfect, revived, revive }; if nothing but a revive kept the clear from being perfect, the card says so
-export const verdict = (r) => r.auto && r.end ? t('demoDone') : r.end ? t(r.perfect ? 'perfect' : r.revived && r.gems === r.allGems ? 'nearly' : 'done') : '';
+// r: main.js tally. At the end of the song it says perfect, or what kept it from being perfect
+export const verdict = (r) => r.end ? t(r.why, r) : '';
 export function card(r) {
   $('num').textContent = r.pct + '%'; run($('cRun'), r.pct, r.crowns, true); $('cWord').textContent = verdict(r);
   $('cGems').textContent = r.allGems ? `◆ ${r.gems} / ${r.allGems}` : ''; $('mainT').textContent = t(r.revive ? 'revive' : 'retry'); $('cAgain').hidden = !r.revive;
