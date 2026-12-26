@@ -13,10 +13,10 @@ fs.rmSync(out, { recursive: true, force: true });
 const write = (f, s) => { fs.mkdirSync(path.dirname(path.join(out, f)), { recursive: true }); fs.writeFileSync(path.join(out, f), s); }, copy = (f) => write(f, fs.readFileSync(path.join(root, f)));
 const swap = (s, a, b) => { if (s.split(a).length !== 2) throw new Error('not once in the page: ' + a); return s.replace(a, () => b); };
 
-const list = JSON.parse(read('files.json')), keep = list.parts[P], own = {}; keep.forEach((k, i) => own[k] = i); keep.forEach(k => copy(list.files[k]));
+const list = JSON.parse(read('files.json')), keep = list.parts[P], own = {}, made = (list.made || {})[P]; for (const f of made ? [made.play, made.shell] : []) keep.push(list.files.indexOf(f)); const parts = keep.length - (made ? 2 : 0); keep.forEach((k, i) => own[k] = i); keep.forEach(k => copy(list.files[k]));
 // what the page itself brings, and what is asked for only when it is needed (the tune instead of the song, if that cannot be fetched)
 for (const f of ['shared/wait/wait.js', 'shared/wait/comet.js', `${P}/level/music.js`]) copy(f);
-write('files.json', JSON.stringify({ secs: { [P]: list.secs[P] }, parts: { [P]: keep.map(k => own[k]) }, sizes: keep.map(k => list.sizes[k]), marks: keep.map(k => list.marks[k]), files: keep.map(k => list.files[k]), code: { [P]: list.code[P] } }));
+write('files.json', JSON.stringify({ secs: { [P]: list.secs[P] }, ...(made ? { made: { [P]: made } } : {}), parts: { [P]: keep.slice(0, parts).map(k => own[k]) }, sizes: keep.map(k => list.sizes[k]), marks: keep.map(k => list.marks[k]), files: keep.map(k => list.files[k]), code: { [P]: list.code[P] } }));
 
 // the song, and the notes to ourselves out of the chart
 const chart = JSON.parse(read(`${P}/level/chart.json`)); chart.audio.file = 'song.mp3'; delete chart.note; delete chart.draft; for (const t of chart.taps) delete t.why;

@@ -166,7 +166,7 @@ const set = (s) => { state = s; since = performance.now(); if (far) told(); };
 const acts = new Acts(CHART.asks, SPB), ACTS = WATCH && acts.list.length && AT === null;      // (what the player does by hand in a quiet passage: engine/acts.js)
 const SCORE = CHART.score, CUTB = SCORE ? (acts.list.find(a => a.cut) || { beat: 1e9 }).beat : 1e9; let cutNow = false; if (SCORE && SCORE.file && !MUTE) music.bed(SCORE.file);      // ("score": { file, beat }: comes in at that beat and breaks off with the tap of the ask that says "cut": true)
 let held = false, veil = 0, still = 0;
-const hold = () => { if (!held && state !== 'load') { post.keep(); held = true; still = 0; } }, release = () => { if (held) { held = false; veil = 1; } };
+const hold = () => { if (!held && state !== 'load' && (!BEHIND || drawn)) { post.keep(); held = true; still = 0; } }, release = () => { if (held) { held = false; veil = 1; } };
 function lift(dt) { if (veil <= 0) return; veil = Math.max(0, veil - dt / 0.35); if (veil > 0) post.show(post.kept, veil * veil * (3 - 2 * veil)); else post.drop(); }
 // Auto play switched on, off or to another speed, also in the middle of the song. A line that has left the way is put back on it
 function auto() {
@@ -383,7 +383,7 @@ function adopt(S) {
   const b = S.R.beat, going = S.state === 'play' || S.state === 'pause', at = Math.max(OPEN, b - 8), m = S.gauge; asleep = true;
   if (GOV.on && m.load > 0) { gauge.ms = m.js + (m.ms - m.js) * Math.max(1, (gauge.most || 0) / m.load); gauge.js = m.js; suit(); if (GOV.i < S.gov.i) dots(S.gov.i); GOV.cap = Math.max(GOV.cap, S.gov.cap); GOV.top = Math.max(GOV.top, S.gov.top); }
   if (!going || b < START) reset({ ...S.R.cp, b }); else { reset({ b: at, crowns: 0, gems: 0 }); CURTAIN.down = true; for (let q = R.beat + STRIDE; q < b; q += STRIDE) { stepLine(q); collect(q); world.update(q, secAt(q) - secAt(q - STRIDE), R.head); tick(secAt(q) - secAt(q - STRIDE)); } CURTAIN.down = false; }
-  take(S); C.f = null; asleep = false; drawn = 0; seen = performance.now(); requestAnimationFrame(turning);
+  take(S); world.update(R.beat, 0, R.head); C.f = null; asleep = false; drawn = 0; seen = performance.now(); requestAnimationFrame(turning);
 }
 if (far) {
   const answer = (k, f) => far.on(k, (d) => far.say('answer', { id: d.id, v: f(d) }));
