@@ -164,11 +164,13 @@ function family(g) {
   const S = study(g); for (let c = 0.02; c < R * 0.4 && c < FINE && out.length < 4; c *= 1.6) { const was = out.length ? out[out.length - 1].tri : T; if (was < 14) break; if (guess(S, c) < was * WORTH * 1.25) keep(merge(S, c), c * 0.6); } return out;
 }
 
+const alike = (g, h) => { const a = g.attributes, b = h.attributes, K = Object.keys(a); return g.index === h.index && K.length === Object.keys(b).length && K.every(k => a[k] === b[k]); };
 // The twins of everything under root that is drawn often enough. It takes its time (yields), so that the page can go on
 export function* makeTwins(root) {
-  const use = new Map(), t0 = performance.now(); let done = 0, made = 0;
+  const use = new Map(), kept = new Map(), t0 = performance.now(); let done = 0, made = 0;
   root.traverse(o => { const g = o.geometry; if (!o.isMesh || o.isSkinnedMesh || !g || !g.attributes.position || g.isInstancedBufferGeometry || Object.keys(g.morphAttributes).length || Array.isArray(o.material) || !o.material.isMeshStandardMaterial && !o.material.isMeshBasicMaterial) return; if (g.attributes.position.isInterleavedBufferAttribute || !(g.attributes.position.array instanceof Float32Array)) return; if (o.material.transparent || o.material.alphaTest > 0 && !g.userData.crown || o.userData.whole || !o.onBeforeRender.crown && o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) return;
     const T = (g.index ? g.index.count : g.attributes.position.count) / 3; if (T < LEAST || g.drawRange.count !== Infinity) return; let u = use.get(g); if (!u) use.set(g, u = { T, n: 0 }); u.n += o.isInstancedMesh ? o.instanceMatrix.count : 1; });
-  for (const [g, u] of use) { if (u.n * u.T < MUCH || FAMILY.has(g)) continue; if (g.boundingSphere === null) g.computeBoundingSphere(); if (!(g.boundingSphere.radius < (u.n < 4 ? 15 : 40))) continue; const F = family(g); if (F.length) FAMILY.set(g, F); made += F.length; done += u.T; if (done > 9000) { done = 0; yield; } }
+  for (const [g, u] of use) { if (u.n * u.T < MUCH || FAMILY.has(g)) continue; if (g.boundingSphere === null) g.computeBoundingSphere(); if (!(g.boundingSphere.radius < (u.n < 4 ? 15 : 40))) continue; const P = g.attributes.position, L = kept.get(P) || [], like = g.userData.crown ? null : L.find(h => alike(g, h)); if (like) { if (FAMILY.has(like)) FAMILY.set(g, FAMILY.get(like)); continue; }      // (the same numbers as another shape's, pack.js: the same twins)
+    const F = family(g); if (F.length) FAMILY.set(g, F); if (!g.userData.crown) kept.set(P, [...L, g]); made += F.length; done += u.T; if (done > 9000) { done = 0; yield; } }
   if (window.__twinLog) console.log(`twins: ${made} of ${use.size} shapes in ${Math.round(performance.now() - t0)} ms`);
 }

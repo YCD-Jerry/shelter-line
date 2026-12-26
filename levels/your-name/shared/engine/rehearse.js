@@ -16,10 +16,11 @@ const ONE = { start: 0, count: 3 };
 
 export class Rehearsal {
   constructor(renderer, post) {
-    this.r = renderer; this.post = post; this.seen = new Map(); this.shapes = new WeakSet(); this.made = 0; this.calls = 0; this.tris = 0; this.most = 0;
+    this.r = renderer; this.post = post; this.seen = new Map(); this.shapes = new WeakSet(); this.used = new Set(); this.worn = new Set(); this.on = false; this.made = 0; this.calls = 0; this.tris = 0; this.most = 0;
     const S = post.scene; this.rt = new THREE.WebGLRenderTarget(16, 16, { type: S.texture.type, depthBuffer: true, samples: S.samples, resolveDepthBuffer: S.resolveDepthBuffer }); if (S.depthTexture) this.rt.depthTexture = new THREE.DepthTexture(16, 16);
     const direct = this.direct = renderer.renderBufferDirect, me = this;
     this.draw = function (cam, scene, g, m, o, group) {
+      if (me.on) { me.used.add(g); me.worn.add(m); }
       const n = g.index ? g.index.count : g.attributes.position ? g.attributes.position.count : 0; me.calls++; me.tris += n / 3 * (o.isInstancedMesh ? o.count : 1);
       const k = ((((sign(g) * 4 + (scene === null ? 1 : this.getRenderTarget() === me.rt ? 0 : 2)) * 8 + (o.isInstancedMesh ? 1 : 0) + (o.instanceColor ? 2 : 0) + (o.isSkinnedMesh ? 4 : 0)) * 4 + (m.clippingPlanes ? m.clippingPlanes.length : 0)) * 8 + (m.transparent ? 1 : 0) + (m.depthWrite ? 2 : 0) + (m.depthTest ? 4 : 0)) * 32 + m.side * 8 + m.blending;
       let S = me.seen.get(m); if (!S) me.seen.set(m, S = new Set()); const own = scene === null ? false : o.isInstancedMesh && !me.shapes.has(o) || !me.shapes.has(g); if (S.has(k) && !own) return; S.add(k); if (own) { me.shapes.add(g); if (o.isInstancedMesh) me.shapes.add(o); } me.made++;
@@ -28,8 +29,8 @@ export class Rehearsal {
   }
   // one stride's picture: before: what is drawn ahead of it (mirrors, lamps)
   picture(scene, cam, culler, before) {
-    const r = this.r; this.calls = this.tris = 0; r.renderBufferDirect = this.draw; r.shadowMap.needsUpdate = culler.shadowNow = true;
-    try { for (const f of before) f(r, cam, scene); culler.begin(cam); try { r.setRenderTarget(this.rt); r.render(scene, cam); } finally { culler.end(); } } finally { r.renderBufferDirect = this.direct; r.setRenderTarget(null); }
+    const r = this.r; this.calls = this.tris = 0; this.on = true; r.renderBufferDirect = this.draw; r.shadowMap.needsUpdate = culler.shadowNow = true;
+    try { for (const f of before) f(r, cam, scene); culler.begin(cam); try { r.setRenderTarget(this.rt); r.render(scene, cam); } finally { culler.end(); } } finally { this.on = false; r.renderBufferDirect = this.direct; r.setRenderTarget(null); }
   }
   end() { this.rt.dispose(); this.seen.clear(); }
 }

@@ -1,7 +1,9 @@
 // How the level gets to the graphics card. All of it before the start, where there is room (room, in bytes: main.js): then
 // nothing is sent and nothing given back while the line runs, and no picture is ever late for it. A phone that runs out of
 // memory closes the page; there, and in a level larger than the room, it goes a little at a time:
-//  - before the start as much is sent as there is room for, what comes first first (prime);
+//  - what the rehearsal never drew is left out (only): forms of a thing that are too fine for how far it stays, things behind others;
+//  - before the start all pictures go, and as many of the shapes as there is room for, what comes first first (prime): a
+//    picture can be felt as it goes over, a few corners cannot;
 //  - as the line runs, what lies ahead goes over in small helpings, about 40 beats before the line gets there (tick);
 //  - a large picture goes in bands of rows, one band a frame (Bands), so none has to be sent before it is needed;
 //  - what is well behind the line, out of the picture, and not used again further on gives its memory back, but not what
@@ -14,6 +16,7 @@ import { rest } from './steps.js';
 
 const REACH = 60, AHEAD = 40, BEHIND = 10;      // metres round the line; beats ahead that are sent; beats behind before a thing is given back
 const BAND = 4e5;                                // a picture of more dots than this could be felt as it goes over: so many dots a frame
+const HEAVY = 1.2e6;                             // bytes of one shape that would be felt too
 const HELP = 320e3, MUCH = 1.5e6;               // bytes a frame: usually, and when something is needed soon
 
 const geoBytes = (g) => { let n = g.index ? g.index.array.byteLength : 0; for (const k in g.attributes) { const a = g.attributes[k]; n += (a.isInterleavedBufferAttribute ? a.data.array : a.array).byteLength; } return n; };
@@ -82,7 +85,7 @@ export class Stream {
     const items = this.items = [], geos = new Map(), kin = new Map(); this.up = new Set();   /* fields of instances that were sent */ this.floor = start;        // (geos: the last beat each is needed at, and by whom)
     const use = this.use = (map, k, it) => { let u = map.get(k); if (!u) map.set(k, u = { b: -1e9, its: [] }); if (it.b1 > u.b) u.b = it.b1; u.its.push(it); };
     for (const q of culler.rec.values()) {
-      const it = { q, b0: start, b1: Infinity, done: false, geos: [], inst: [], texs: [] };
+      const it = { q, b0: start, b1: Infinity, done: false, geos: [], fams: [], inst: [], texs: [] };      // (fams: the same geos, those of one thing together, the finest first)
       if (q.r !== Infinity) {
         const R = (q.r + REACH) ** 2; let a = -1, z = -1;
         for (const [b, x, y] of way) if ((x - q.x) ** 2 + (y - q.z) ** 2 < R) { if (a < 0) a = b; z = b; }
@@ -91,12 +94,15 @@ export class Stream {
       q.o.traverse(o => {
         if (!o.geometry) return;
         const strips = o === q.o && q.strips && culler.drawn(o), one = !strips && culler.drawn(o);      // (one: drawn with others like it, by a list that batch.js sends)
-        if (strips) { it.geos.push(...strips.flatMap(s => s.userData.forms)); it.inst.push(...strips); use(geos, o.geometry, it); (this.cuts || (this.cuts = new Map())).set(o.geometry, [...(this.cuts.get(o.geometry) || []), ...strips]); }
-        else { const F = culler.forms(o); it.geos.push(...F); if (F.length > 1) kin.set(o.geometry, new Set([...(kin.get(o.geometry) || []), ...F])); if (o.isInstancedMesh && !one) it.inst.push(o); use(geos, o.geometry, it); }      // (its lighter twins come and go with it: twins.js)
+        if (strips) { for (const s of strips) { it.geos.push(...s.userData.forms); it.fams.push(s.userData.forms); } it.inst.push(...strips); use(geos, o.geometry, it); (this.cuts || (this.cuts = new Map())).set(o.geometry, [...(this.cuts.get(o.geometry) || []), ...strips]); }
+        else { const F = culler.forms(o); it.geos.push(...F); it.fams.push(F); if (F.length > 1) kin.set(o.geometry, new Set([...(kin.get(o.geometry) || []), ...F])); if (o.isInstancedMesh && !one) it.inst.push(o); use(geos, o.geometry, it); }      // (its lighter twins come and go with it: twins.js)
       });
       q.item = it; items.push(it);
     }
     items.sort((a, b) => a.b0 - b.b0);
+    // numbers that several shapes share (pack.js): who has them
+    const has = new Map(), hold = (f) => { for (const a of [f.index, ...Object.values(f.attributes)]) if (a) { const L = has.get(a); if (!L) has.set(a, new Set([f])); else L.add(f); } }; for (const it of items) for (const g of it.geos) hold(g); for (const g of geos.keys()) hold(g);
+    this.common = new Map(); for (const [a, L] of has) if (L.size > 1) this.common.set(a, L);
     // what can be given back, in the order it will be
     this.done = [];
     for (const [g, u] of geos) if (u.b < 1e8) this.done.push({ b: u.b, its: u.its, g, kin: kin.get(g), strips: this.cuts && this.cuts.get(g) });
@@ -111,28 +117,52 @@ export class Stream {
     for (const [t, u] of texs) if (u.b < 1e8) this.done.push({ b: u.b, its: u.its, t });
     this.measure(); this.all = this.done.filter(d => d.b > -1e8).sort((a, b) => a.b - b.b); for (const d of this.all) { d.end = d.b; d.from = Math.min(...d.its.map(it => it.b0)); } this.done = this.all.slice();
   }
-  // how many of the things, in the order they come, go into the room there is (what several share counts once)
+  // the pictures of these things, each once, and what they take
+  views(items) { const seen = new Set(), L = []; let n = 0; for (const it of items) for (const t of it.texs) if (!seen.has(t.source)) { seen.add(t.source); L.push(t); n += texBytes(t) * (t.generateMipmaps || t.mipmaps.length > 1 ? 4 / 3 : 1); } return { L, n }; }
+  // how many of the things, in the order they come, go into the room there is (what several share counts once). The pictures first, all of them, if they leave room for more
   measure() {
-    const seen = new Set(), add = (a) => { const d = a.isInterleavedBufferAttribute ? a.data : a; if (seen.has(d.array)) return 0; seen.add(d.array); return d.array.byteLength; }; let n = 0; this.fit = 0;
+    const seen = new Set(), add = (a) => { const d = a.isInterleavedBufferAttribute ? a.data : a; if (seen.has(d.array)) return 0; seen.add(d.array); return d.array.byteLength; }, V = this.views(this.items); this.album = V.n < this.room * 0.85; let n = this.album ? V.n : 0; this.fit = 0;
+    if (this.album) for (const t of V.L) seen.add(t.source);
+    // (and the few things with a very large shape in them, which cannot go over in small helpings)
+    const take = (it) => { let m = 0; for (const g of it.geos) { if (g.index) m += add(g.index); for (const k in g.attributes) m += add(g.attributes[k]); } for (const s of it.inst) m += add(s.instanceMatrix) + (s.instanceColor ? add(s.instanceColor) : 0); return m; };
+    this.heavy = this.album ? this.items.filter(it => it.geos.some(g => geoBytes(g) > HEAVY)) : []; const was = new Set(seen), h = this.heavy.reduce((m, it) => m + take(it), 0); if (h < (this.room - n) / 2) n += h; else { this.heavy = []; seen.clear(); for (const q of was) seen.add(q); } for (const it of this.items) it.keep = false; for (const it of this.heavy) it.keep = true;
     for (const it of this.items) {
-      for (const g of it.geos) { if (g.index) n += add(g.index); for (const k in g.attributes) n += add(g.attributes[k]); } for (const s of it.inst) n += add(s.instanceMatrix) + (s.instanceColor ? add(s.instanceColor) : 0);
-      for (const t of it.texs) if (!seen.has(t.source)) { seen.add(t.source); n += texBytes(t) * (t.generateMipmaps ? 4 / 3 : 1); }
+      n += take(it);
+      for (const t of it.texs) if (!seen.has(t.source)) { seen.add(t.source); n += texBytes(t) * (t.generateMipmaps || t.mipmaps.length > 1 ? 4 / 3 : 1); }
       if (n > this.room) break; this.fit++; }
     this.bytes = n; this.whole = this.fit === this.items.length;
+  }
+  // Where there is no room for all: from now on only what the rehearsal drew (used: shapes, worn: materials), and of each thing also the
+  // forms one finer and one lighter, for a view that is a little off or a tree that shoots by between two strides. The rest would lie
+  // there from the start to the end and never be seen
+  only(used, worn) {
+    const prop = this.renderer.properties, T = new Set(), src = new Set(); for (const m of worn) pictures({ material: m }, T, prop); for (const t of T) src.add(t.source); this.every = this.items;
+    for (const it of this.items) { it.had = [it.geos, it.texs]; const G = new Set(); for (const F of it.fams) { const a = F.findIndex(g => used.has(g)), z = F.findLastIndex(g => used.has(g)); if (a >= 0) for (const g of F.slice(Math.max(0, a - 1), z + 2)) G.add(g); } it.geos = [...G]; it.texs = it.texs.filter(t => src.has(t.source)); }
+    this.items = this.every.filter(it => it.geos.length || it.texs.length); this.at = this.look = 0; this.measure();
+  }
+  // the screen was turned: another view, in which other things may show. Everything counts again, and goes over as the line gets near it
+  wider() {
+    if (!this.every) return; for (const it of this.every) { [it.geos, it.texs] = it.had; it.had = null; it.done = false; } this.items = this.every; this.every = null; this.whole = false; this.at = this.look = 0;
   }
   // the line starts again at b, in the same level (rewind.js). What is on the card stays there, but for what lies far
   // ahead of the new place: on a long way back that would be held twice over.
   back(b) {
-    if (this.whole && this.at >= this.items.length) { this.start = b; return; }
+    if (this.whole) { this.start = b; return; }
     for (const [t, B] of this.part) { B.end(); const p = this.renderer.properties; if (p.has(t) && p.get(t).__version !== t.version) t.dispose(); } this.part.clear(); this.run++;
     this.hot = []; this.queue = []; this.at = 0; this.look = 0; for (const it of this.items) it.done = false;
-    for (const d of this.all) { d.b = d.end; if (d.from > b + AHEAD + 20 && this.has(d)) this.give(d); }
+    for (const d of this.all) { d.b = d.end; if (d.from > b + AHEAD + 20 && !this.stays(d) && this.has(d)) this.give(d); }
     this.done = this.all.slice(); this.start = b; this.advance(b, 14);
   }
+  stays(d) { return d.t ? this.album : d.its.some(it => it.keep); }         // (sent before the start, and there to the end)
   has(d) { return d.g ? onCard(d.g) || !!(d.kin && [...d.kin].some(onCard)) || !!(d.strips && d.strips.some(s => s.userData.forms.some(onCard))) : this.renderer.properties.has(d.t); }
+  // a shape leaves the card, but not the numbers that another one there draws with
+  off(g) {
+    const at = g.attributes, I = g.index, C = this.common, need = (a) => { const L = C.get(a); if (L) for (const h of L) if (h !== g && onCard(h)) return true; return false; }, keep = {}; let less = false;
+    for (const k in at) if (need(at[k])) less = true; else keep[k] = at[k]; if (less) g.attributes = keep; if (I && need(I)) g.index = null; try { g.dispose(); } finally { g.attributes = at; g.index = I; }
+  }
   give(d) {
     if (d.t) { d.t.dispose(); return; }
-    this.given += geoBytes(d.g); if (d.strips) for (const s of d.strips) { this.up.delete(s); for (const g of s.userData.forms) g.dispose(); s.dispose(); } d.g.dispose(); if (d.kin) for (const g of d.kin) g.dispose(); for (const it of d.its) for (const s of it.inst) if (s.geometry === d.g) { this.up.delete(s); s.dispose(); }
+    this.given += geoBytes(d.g); if (d.strips) for (const s of d.strips) { this.up.delete(s); for (const g of s.userData.forms) this.off(g); s.dispose(); } this.off(d.g); if (d.kin) for (const g of d.kin) this.off(g); for (const it of d.its) for (const s of it.inst) if (s.geometry === d.g) { this.up.delete(s); s.dispose(); }
   }
   want(it, soon) { if (it.done) return; it.done = true; const add = (e) => { (soon ? this.hot : this.queue).push(e); };        // (first asked, first sent)
     const by = new Map(); for (const s of it.inst) { const g = s.userData.forms ? s.userData.forms[0] : s.geometry; by.set(g, [...(by.get(g) || []), s]); }
@@ -184,7 +214,7 @@ export class Stream {
   trim() { for (const t of this.empty || []) { t.source.dataReady = true; t.dispose(); } this.empty = null; }
   // everything the first bars show, before the start; the title or the card is up, so the helpings are larger
   prime(b, onStep = null) {
-    this.trim(); this.advance(b, 14); while (this.at < this.fit) { const it = this.items[this.at++]; if (this.whole || it.b1 >= this.start - BEHIND) this.want(it, false); } return this.flush(onStep); }
+    this.trim(); if (this.album) for (const t of this.views(this.items).L) this.queue.push({ t }); for (const it of this.heavy) this.want(it, false); this.advance(b, 14); while (this.at < this.fit) { const it = this.items[this.at++]; if (this.whole || it.b1 >= this.start - BEHIND) this.want(it, false); } return this.flush(onStep); }
   // (rehearse.js goes through all of it: where there is no room, what it has passed is given back at once; from: the place the line will start at)
   shed(b, from) { for (const d of this.all) { if (d.end + BEHIND > b) break; if (d.g && d.from > from + 14 && this.has(d)) this.give(d); } }
   flush(onStep = null) {
@@ -203,7 +233,7 @@ export class Stream {
     if (this.hot.length || this.queue.length) this.send(this.hot.length ? MUCH : HELP);
     else if (this.at < this.items.length) for (let n = 0; n < 6 && this.done.length && this.done[0].b + BEHIND < Math.min(b, this.floor); n++) {
       const d = this.done.shift();
-      if (!this.has(d)) continue;
+      if (this.stays(d) || !this.has(d)) continue;
       if (d.its.some(it => C.sees(it.q.x, it.q.y, it.q.z, it.q.r + 20))) { d.b = b - BEHIND + 4; const i = this.done.findIndex(e => e.b > d.b); this.done.splice(i < 0 ? this.done.length : i, 0, d); continue; }   // (still in the picture: asked again in a while)
       this.give(d);
     }
