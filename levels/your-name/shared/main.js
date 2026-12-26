@@ -318,8 +318,11 @@ const progress = new Progress(['build', 'pack', 'programs', 'send', 'warm', 'reh
 // The whole part once, before anybody sees it, in strides of a quarter of a beat (engine/rehearse.js). Then all of it goes back to where it was
 async function rehearse(T, onStep) {
   const gl = renderer.getContext(), was = opened, from = R.cp.b, to = END + 6; newRun({ b: OPEN, crowns: 0, gems: 0, first: true }); let t = performance.now(), slow = t, shed = 0, js = 0; const t0 = t; culler.lines = LOOKCFG.phone ? 0 : canvas.height; CURTAIN.down = true;
-  const news = ahead && ahead.news, known = news && new Set(LOOKCFG.phone && stream.whole ? news.kinds : [...news.kinds, ...news.shapes]); let i = -1;      // (the strides that bring something new, engine/early.js; not known: all are looked at)
-  for (let b = OPEN; b < to; b += STRIDE) { i++; const look = !known || i % 4 === 0 || known.has(i);
+  // (the strides that bring something new, engine/early.js; not known: all are looked at. sure: not a letter has been changed since they were written down, and this screen is no wider
+  // than that one was: then these alone, in that one's view, and a phone need not look for its shapes either)
+  const news = ahead && ahead.news, sure = !!news && !!news.view && ahead.sure() && (innerHeight > innerWidth) === LOOKCFG.phone && cam.aspect <= news.view * 1.02, told = sure && LOOKCFG.phone ? stream.told(news.used) : null;
+  const known = news && new Set(LOOKCFG.phone && (stream.whole || told) ? news.kinds : [...news.kinds, ...news.shapes]); let i = -1; if (sure) { cam.aspect = news.view; cam.updateProjectionMatrix(); }
+  for (let b = OPEN; b < to; b += STRIDE) { i++; const look = !known || !sure && i % 4 === 0 || known.has(i);
     const dt = secAt(b + STRIDE) - secAt(b); if (b < END) { stepLine(b); collect(b); } else { R.steer.head(b, R.head); R.beat = b; }
     lineGroup.visible = b >= START; LOOK.uLkHead.value.set(R.head.x, R.head.z); LOOK.uLkLine.value.set(lineColour(b)); world.update(b, dt, R.head); tick(dt); guide.update(b, SET.guide || GUIDE, dt, R.head); if (look) { drawLine(); drawOther(b); aim(b, dt); const { made, kinds } = T;
     if (world.instead) draw(b, dt); else T.picture(scene, cam, culler, world.pre); T.note(i, made, kinds); }
@@ -327,7 +330,7 @@ async function rehearse(T, onStep) {
     if (!stream.whole && b > shed) { shed = b + 4; stream.shed(b, from); }
     const now = performance.now(); if (now - t > 24) { js += now - t; onStep((b - OPEN) / (to - OPEN)); if (now - slow > 400) { await caughtUp(gl); slow = performance.now(); } else await rest(); t = performance.now(); }
   }
-  CURTAIN.down = false; if (ahead) ahead.heard(T.news); opened = was; await caughtUp(gl); T.took = { script: Math.round(js), all: Math.round(performance.now() - t0), made: T.made };
+  CURTAIN.down = false; if (Q.has('record')) { T.news.view = cam.aspect; T.news.used = stream.tell(T.used, T.worn); } if (ahead) ahead.heard(T.news); opened = was; await caughtUp(gl); T.took = { script: Math.round(js), all: Math.round(performance.now() - t0), made: T.made, sure }; return told;
 }
 async function load() {
   const at = (name) => { mark(name); progress.at(name); }, step = (name) => (k) => progress.at(name, k);
@@ -339,7 +342,7 @@ async function load() {
   at('programs'); await compileAll(renderer, scene, cam, culler, step('programs')); strip(renderer, (f) => culler.shapes(f)); if ((LOOKCFG.phone || low()) && !Q.has('whole')) smaller(renderer, scene); stream.learn();
   at('send'); if (stream.whole) await stream.prime(R.cp.b, step('send')); else stream.hollow(scene, R.cp.b);
   const T = REHEARSE ? new Rehearsal(renderer, post) : null; at('warm'); await warmUp(renderer, scene, culler, 260, step('warm'), T);
-  at('rehearse'); if (T) { stream.tall = innerHeight > innerWidth; await rehearse(T, step('rehearse')); T.end(); window.__review.rehearsal = T.took; if (!stream.whole) stream.only(T.used, T.worn); reset(fresh()); resize(); } else if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); }
+  at('rehearse'); if (T) { stream.tall = innerHeight > innerWidth; const told = await rehearse(T, step('rehearse')); T.end(); window.__review.rehearsal = T.took; if (!stream.whole) stream.only(T.used, T.worn, told); reset(fresh()); resize(); } else if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); }
   at('fill'); if (!stream.whole || stream.every) await stream.prime(R.cp.b, (k) => progress.at('fill', k * 0.7)); if (REHEARSE) { suit(); draw(R.cp.b, 0); post.keep(); post.show(post.kept, 0.5); post.drop(); draw(R.cp.b, 0); await caughtUp(renderer.getContext()); }
   mark('song'); await tune; if (ahead) ahead.end(); progress.end(REHEARSE); await ui.closed(); document.documentElement.classList.remove('loading');
   mark('ready'); { const B = window.__bring; if (B) { B.end(); if (Q.has('times') || Q.has('debug')) B.show(); } } set('title'); canvas.classList.add('on'); const on = film('ready', play, !!SET.auto, () => state === 'play' ? (secAt(END) - secAt(R.beat)) / music.rate : Infinity), goes = on === 'go' && await music.can(); if (on) document.body.classList.add('film'); const place = soon !== null ? { pct: soon } : on && film('place'); if (place && place.pct > 0) { if (WATCH) reset({ b: beatOf(place.pct), crowns: 0, gems: 0, jump: true }); else jump(place.pct); } if (on === 'go' && !goes) film('title');
