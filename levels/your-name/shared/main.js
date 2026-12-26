@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { tick, tween, stopTweens, clamp, lerp } from 'models/core.js';
 import { Acts } from './engine/acts.js';
 import { SIDE, met } from './engine/side.js';
-import { secAt, P, MPB, TAPS, START, END, SPB, BPM, BAR, LINE_W, LASTC, HOPS, posAt, yAt, hopAt, distToPath, pctAt, lineAt, TAIL, OPEN, WATCH } from './engine/path.js';
+import { secAt, P, MPB, TAPS, START, END, SPB, BPM, BAR, LINE_W, LASTC, HOPS, BENDS, posAt, yAt, hopAt, distToPath, pctAt, lineAt, TAIL, OPEN, WATCH } from './engine/path.js';
 import { CHART } from './engine/chart.js';
 import { Steer, Judge, flip } from './engine/steer.js';
 import { lineMat, piece, place, GHOST, LINETURN, lineTurn } from './engine/linelook.js';
@@ -39,6 +39,7 @@ import { kinds } from './engine/kinds.js';
 import { Progress } from './engine/progress.js';
 import { walk, rest } from './engine/steps.js';
 import * as ui from './engine/ui.js';
+import { save } from './engine/store.js';
 import { LEVEL } from 'level/level.js';
 import { PLACES } from 'level/places.js';
 
@@ -49,6 +50,9 @@ const WINDOW = LATE / SPB, GRACE = 0.035 / SPB, TWICE = 0.05;      // beats earl
 // What ends a run is what is seen: the line touches something that is drawn (solids.js). Being off the way is no fall by
 // itself: only a line that has clearly left, with nothing there to stop it, is out at STRAY; up to BACK the right tap puts it on the way again
 const STRAY = 5, BACK = 2.4;      // metres
+// Perfect (Jerry, 12-26): the whole song in one go, every crown and gem taken, the line never more than ROAD metres off the way
+// (that is where the road ends: engine/road.js HALF), and at most SLIPS taps more or fewer than the song has corners
+const ROAD = 2, SLIPS = 10;
 
 // ---------------------------------------------------------------- the picture
 const SET = ui.SET; if (Q.has('auto') || AT !== null) SET.auto = +Q.get('auto') || SET.auto || 1;      // (SET.auto: 0, or the speed at which the level plays itself)
@@ -138,7 +142,7 @@ const SAVES = [...(CHART.saves || CHART.checkpoints || []).map(s => ({ ...s })),
 let opened = false;      // (what comes before the song is seen once: after a fall one starts at the song)
 const fresh = () => ({ b: AT !== null ? Math.max(OPEN, AT - 8) : FROM === OPEN && opened ? START : FROM, crowns: 0, gems: 0, first: true });
 function newRun(cp) {
-  R = { cp, steer: new Steer(Math.max(START, cp.b)), head: {}, beat: cp.b, alive: true, hop: 0, auto: false, crowns: cp.crowns, gems: cp.gems, save: SAVES.findIndex(s => s.beat > cp.b), last: null, tapped: -9, own: cp.own ?? -1e9, revived: !cp.first, jump: !!cp.jump };
+  R = { cp, steer: new Steer(Math.max(START, cp.b)), head: {}, beat: cp.b, alive: true, hop: 0, auto: false, crowns: cp.crowns, gems: cp.gems, save: SAVES.findIndex(s => s.beat > cp.b), last: null, tapped: -1e9, own: cp.own ?? -1e9, revived: !cp.first, jump: !!cp.jump };
   if (R.save < 0) R.save = SAVES.length; while (R.hop < HOPS.length && HOPS[R.hop].b <= cp.b) R.hop++;
   for (const c of [...lineGroup.children]) if (c !== live && c !== tail) lineGroup.remove(c); bars = []; R.steer.head(Math.max(START, cp.b), R.head);
 }
@@ -169,7 +173,12 @@ function fall() {
   if (!R.alive) return; R.alive = false; fails++; music.stop(0.6, true); burst(R.head); set('dead'); const pct = Math.floor(pctAt(R.beat)), run = R; ui.stopped(pct);
   busy = new Promise(done => setTimeout(() => { if (R !== run) return done(); result(pct, false); setTimeout(() => { if (R === run && state === 'card') { hold(); reset(run.last || fresh()); } done(); }, 350); }, 700));
 }
-const tally = (pct, end) => { const all = (CHART.gems || []).length; return { pct, end, crowns: R.crowns, gems: R.gems, allGems: all, perfect: end && !R.revived && !R.auto && !R.jump && R.gems === all, revived: R.revived, revive: !!(R.last && !end), auto: R.auto, jump: R.jump }; };
+// how it went; why: what the card says at the end of the song. How far off and how many taps is read from the line as it was drawn
+const tally = (pct, end) => {
+  const all = (CHART.gems || []).length, L = R.steer.pts, off = +Math.max(...L.map(p => distToPath(p.x, p.z))).toFixed(1), slips = Math.abs(L.length - 1 - BENDS.length - LASTC);
+  const why = R.auto ? 'demoDone' : R.jump || R.gems < all ? 'done' : R.revived ? 'nearly' : off > ROAD ? 'strayed' : slips > SLIPS ? 'slips' : 'perfect';
+  return { pct, end, crowns: R.crowns, gems: R.gems, allGems: all, why, perfect: end && why === 'perfect', off, slips, ROAD, SLIPS, revive: !!(R.last && !end), auto: R.auto, jump: R.jump };
+};
 function result(pct, end) { set('card'); R.next = end ? fresh() : R.last || fresh(); ui.card(tally(pct, end)); if (end) ui.stopped(0); }
 async function begin(cp) { if (state === 'starting') return; if (busy) { const w = busy; busy = null; set('starting'); await w; } if (R.cp !== cp || R.beat !== cp.b || !R.alive) { hold(); reset(cp); } release(); freshRun(); play(); }
 // To any place of the song (title, pause): the nearest stretch of the way that runs straight for a while, and a short run-up to
@@ -265,7 +274,7 @@ function frame(now, blind = false) {
   if (state !== 'pause') { LOOK.uLkHead.value.set(R.head.x, R.head.z); LOOK.uLkLine.value.set(lineColour(b)); world.update(b, dt, R.head); tick(dt); }
   if (ACTS) ui.ask(state === 'play' && acts.long); ui.passing(state === 'play' && (WATCH || b < START)); if (SCORE) { if (b < CUTB - 3) cutNow = false; music.score(state === 'play' && b >= SCORE.beat && b < CUTB && !cutNow ? (b - SCORE.beat) * SPB : null); } music.ambient(state === 'play' ? b : null); if (LEVEL.says) ui.say(state === 'play' ? (LEVEL.says.find(q => b >= q[0] && b < q[1]) || [])[2] || null : null);
   guide.update(b, (SET.guide || GUIDE) && state !== 'title', dt, R.head);
-  drawLine(); drawOther(b); aim(b, dt); if (!blind) draw(b, dt); lift(dt); if (over) { over = false; if (!WATCH && !R.jump && !R.auto) ui.stopped(0); const sum = tally(100, true); if (!film('next', canvas, { ...sum, watch: WATCH, part: R.jump, all: sum.allGems, falls: fails, word: ui.verdict(sum), marks: (CHART.crowns || []).map(c => pctAt(c.beat)) })) { result(100, true); set('end'); } }      // (now, while the picture is still there to be kept)
+  drawLine(); drawOther(b); aim(b, dt); if (!blind) draw(b, dt); lift(dt); if (over) { over = false; if (!WATCH && !R.jump && !R.auto) ui.stopped(0); const sum = tally(100, true); if (sum.perfect) save('perfect', true); if (!film('next', canvas, { ...sum, watch: WATCH, part: R.jump, all: sum.allGems, falls: fails, word: ui.verdict(sum), marks: (CHART.crowns || []).map(c => pctAt(c.beat)) })) { result(100, true); set('end'); } }      // (now, while the picture is still there to be kept)
   guide.look(renderer, post, cam, now, R.head); stream.tick(b); govern(gap);
 }
 
