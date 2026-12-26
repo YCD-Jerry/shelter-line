@@ -23,7 +23,7 @@ const touch = (p, [pl, pw], q, [ql, qw], room) => { const x = q[0] - p[0], y = q
 
 export function* rushhour({ lanes, way, eyes, B0, B1, kinds, seed = 5 }) {
   const r = rng(seed), n = Math.ceil((B1 - B0) / STEP), all = [], cam = Array.from({ length: n + 1 }, (_, i) => eyes(B0 + i * STEP)), spot = (b) => way[max(0, min(way.length - 1, Math.round((b - way[0][0]) / (way[1][0] - way[0][0]))))];
-  const drawn = Array.from({ length: n + 1 }, (_, i) => way.filter((q) => q[0] <= B0 + i * STEP + 0.6)), ahead = Array.from({ length: n + 1 }, (_, i) => [0, 0.5, 1, 1.6].map((d) => spot(B0 + i * STEP + d)));
+  const drawn = Array.from({ length: n + 1 }, (_, i) => way.filter((q) => q[0] <= B0 + i * STEP + 0.6)), ahead = Array.from({ length: n + 1 }, (_, i) => [0, 0.5, 1, 1.6, 2.2, 2.7].map((d) => spot(B0 + i * STEP + d)));
   const fits = (c) => { c.Q = new Array(n + 1).fill(null); let seen = 0; for (let i = 0; i <= n; i++) { const d = c.d(B0 + i * STEP); if (d < 1 || d > c.T.L - 1) continue; const q = c.T.at(d), z = c.size; seen++;
       for (const p of drawn[i]) if (abs(p[1] - q[0]) < 14 && abs(p[2] - q[1]) < 14 && from(q, z, p[1], p[2]) < 1.25) return false;
       for (const e of cam[i]) { if (from(q, z, e[0], e[1]) < 3 && e[2] < z[2] + 3) return false; const f = (z[2] - 0.5) / max(0.6, e[2] - 0.5); for (const p of ahead[i]) for (const t of [0.33, 0.66, 1]) if (from(q, z, p[1] + (e[0] - p[1]) * f * t, p[2] + (e[1] - p[2]) * f * t) < 0.25) return false; }
