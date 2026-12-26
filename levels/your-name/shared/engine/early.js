@@ -30,7 +30,7 @@ export function early(gl, url, kind) {
   // (few at a time: the card also draws the waiting screen)
   const feed = async (D) => {
     const { lines } = D, texts = new Array(D.texts.length), text = (i) => { if (texts[i]) return texts[i]; const L = [], R = D.texts[i]; let at = 0; for (let k = 0; k < R.length; k += 2) { at += R[k]; for (let j = 0; j < R[k + 1]; j++) L.push(lines[at++]); } return texts[i] = L.join('\n'); };
-    const flight = new Set(), most = KHR ? 6 : 2; queue = (D.sets[kind()] || []).slice(); COUNT.listed = queue.length;
+    const flight = new Set(), most = KHR ? 6 : 2, size = (i) => D.texts[D.programs[i][1]].reduce((a, n, k) => k % 2 ? a + n : a, 0); queue = (D.sets[kind()] || []).slice().sort((a, b) => size(b) - size(a)); COUNT.listed = queue.length;      // (the longest first: they take most)
     while ((queue.length || flight.size) && !over && !gl.isContextLost()) {
       for (const p of flight) if (done(p)) { flight.delete(p); COUNT.ready++; if (p.sync) gl.deleteSync(p.sync); }
       while (queue.length && flight.size < most) { const [v, f, b] = D.programs[queue.shift()], V = text(v), F = text(f), B = b || '', k = key(V, F, B); if (wanted.has(k) || ready.has(k)) continue; const p = own.createProgram.call(gl); make(V, F, B, p); if (!KHR) p.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); ready.set(k, p); flight.add(p); gl.flush(); }
@@ -43,6 +43,6 @@ export function early(gl, url, kind) {
   const me = { news: null, heard(L) { if (!url) COUNT.news = L; },
     // the start: what nobody asked for is thrown away
     end() { over = true; COUNT.left = ready.size; for (const p of ready.values()) own.deleteProgram.call(gl, p); ready.clear(); } };
-  if (!url) COUNT.texts = []; else fetch(url).then(r => r.ok ? r.json() : null).then(D => { if (!D) return; me.news = (D.news || {})[kind() === 'pc' ? 'pc' : 'phone'] || null; return feed(D); }).catch(() => {});
+  if (!url) COUNT.texts = []; else fetch(url).then(r => r.ok ? r.json() : null).then(D => { if (!D) return; me.news = (D.news || {})[kind() === 'pc' ? 'pc' : 'phone'] || null; return feed(D); }).catch(e => console.warn('programs.json', e));
   return me;
 }
