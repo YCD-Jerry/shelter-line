@@ -18,6 +18,8 @@
 //   when      [[from, to], ...] in beats: this crowd is only there then, as where the hours of a day fly past and nobody stands for long. They come and go one by one, each fading in or out,
 //             the last of them `over` (1) beats after the first. What comes in place of them begins when they end
 //   shift     crowds that take turns at one place (one for each hour) get a number each: they need not make room for each other
+//   street    (x, z) => metres: a street without pavements (centergai.js), where those on foot go from wall to wall, and how high it lies there, because it climbs (one such street in a place); each in the list is
+//             told his height there as well. Without it they are taken for people on the road as soon as others stand on a pavement near by, and what lies higher than those below is a wall to them
 //   pairs   0..1: how many of those who walk have somebody with them (without it as many as is usual with these clothes): pupils and friends who talk,
 //           couples hand in hand, a grown-up with a child, two old people. They are taken from the list, whoever is near and goes the same way;
 //           in one's own words: { who: 'casualF', with: { who: 'casualM' }, how: 'hand' }      (how: hand, talk, lead; back: he carries the other on his back,
@@ -67,7 +69,7 @@ import { CLEAR, shelter } from './folkrain.js';
 export { SEAT, SEATBACK, DESK, COUNTER } from './folkrig.js';
 import { FADE, LAG, LANE, NOW, ROUND, SCREEN, TALL, TICK, behind, changing, clockAt, paint } from './folkpaint.js';
 import { secAt, START, END } from '../engine/path.js';
-import { lanes, where, phase, shortest } from './folklanes.js';
+import { lanes, where, phase, shortest, STROLL } from './folklanes.js';
 import { SHARE, TIRED, BESIDE, kindOf, social, bears, child, odd, pairing, carry, alone } from './folkpairs.js';
 import { lookUp, films } from './folkup.js';
 import { close, leafed } from './folkclose.js';
@@ -299,8 +301,8 @@ const some = (m, n) => { const k = n > 0 ? 1 : 0; if (m.layers.mask !== k) m.lay
 const hidden = (o) => { for (; o; o = o.parent) if (!o.visible) return true; return false; };
 
 // ---------------------------------------------------------------- a crowd's meshes: one set for each kind of clothes and hair, and one for whoever is far off
-function build(W, P, plain, up, shift, when, over, aboard) {
-  const M = new Map(), all = [], wet = [], groups = [], C = { P, all, groups, plain, up, shift, when, over, aboard, now: [[], []], front: [], ball: ballOf(P) }; P.forEach((p, n) => { p.n = n; p.crowd = C; const k = p.who + p.cut; if (!M.has(k)) M.set(k, []); M.get(k).push(p); });
+function build(W, P, plain, up, shift, when, over, aboard, street) {
+  const M = new Map(), all = [], wet = [], groups = [], C = { P, all, groups, plain, up, shift, when, over, aboard, street, now: [[], []], front: [], ball: ballOf(P) }; P.forEach((p, n) => { p.n = n; p.crowd = C; const k = p.who + p.cut; if (!M.has(k)) M.set(k, []); M.get(k).push(p); });
   const make = (F, cut, k, D, cap, mat, name, { lined = false, count = 1, ball, shade = null } = {}) => { const A = attrs(cap, D), lod = cut.lods[k], q = { A, cap, m: mesh(shape(F, cut.skin, false, lod.skin, A), mat.skin, A, count, name, { depth: mat.depth, ball, shadow: !!shade }), o: lined ? mesh(shape(F, cut.line, true, lod.line, A), mat.edge, A, count, 'people outline', { ball }) : null }; if (shade) q.m.userData.shade = shade; all.push(q.m); if (q.o) all.push(q.o); return q; };
   // (at first the middle ones are all of them, each in his place in the list: so other files find them. The others hold one, to be sent and tried out before the start)
   for (const L of M.values()) {
@@ -324,15 +326,17 @@ export function person({ who = 'summerF', pose = 'stand', seed = 1, go = 0, hair
   const legs = F.R.move(p.move); if (legs.far > 0) { let step = null; G.userData.ran = (m) => { step ||= tread(G); step(legs, G.userData.rounds = p.ph + m / legs.far / G.scale.x); }; }
   G.userData.does = { who, move: p.move }; return G;
 }
-// A paper lantern in the hand of one who runs (person({ pose: 'run' }), his left hand is held out for it): ribs, two black rings, a loop of wire. It swings with his steps, and its light goes along with
+// A paper lantern by itself: ribs, two black rings, a loop of wire. It hangs from (0, 0, 0), in the body's own metres (0.37 long, its middle at -0.21)
+export const handLantern = () => new THREE.Mesh(once('hand lantern', () => {
+  const n = 15, R = (t) => 0.052 + 0.062 * sin(PI * (0.10 + 0.80 * t)) ** 0.6, P = [], C = [], I = [], ring = (r, h, c) => { for (let j = 0; j <= n; j++) { const a = j / n * TAU; P.push(r * cos(a), h, r * sin(a)); C.push(...c); } }, top = -0.055, tall = 0.27, black = [0.016, 0.014, 0.018];
+  ring(0.001, top, black); ring(0.066, top, black); ring(0.066, top - 0.022, black); for (let i = 0; i <= 22; i++) { const t = i / 22, h = 1 - (2 * t - 1) ** 2, rib = i % 2 ? 1 : 0.86; ring(R(t) * (i % 2 ? 1 : 0.955), top - 0.022 - tall * t, [rib * (1.15 + 1.25 * h), rib * (0.50 + 0.92 * h), rib * (0.14 + 0.42 * h)]); } ring(0.066, top - 0.022 - tall, black); ring(0.066, top - 0.044 - tall, black); ring(0.001, top - 0.044 - tall, black);
+  const rows = P.length / 3 / (n + 1); for (let i = 0; i + 1 < rows; i++) for (let j = 0; j < n; j++) { const a = i * (n + 1) + j, b = a + n + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
+  const w = P.length / 3; for (let j = 0; j <= 6; j++) { const a = PI * j / 6; for (const e of [-1, 1]) { P.push(0.062 * cos(a), top + 0.055 * sin(a), 0.004 * e); C.push(...black); } } for (let j = 0; j < 6; j++) { const a = w + 2 * j; I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3, a, a + 2, a + 1, a + 2, a + 3, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeBoundingSphere(); return g; }), once('hand lantern paper', () => new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+// A paper lantern in the hand of one who runs (person({ pose: 'run' }), his left hand is held out for it). It swings with his steps, and its light goes along with
 // him: on himself, on the ground, on whoever runs beside him.  from: the beat it is lit at
 export function lantern(W, o, { from = -1e9, colour = 0xffa04c, reach = 4.6, k = 0.9 } = {}) {
-  const [x, y, z] = [0.30, 0.90, 0.15], hangs = new THREE.Group(), body = new THREE.Mesh(once('hand lantern', () => {
-    const n = 15, R = (t) => 0.052 + 0.062 * sin(PI * (0.10 + 0.80 * t)) ** 0.6, P = [], C = [], I = [], ring = (r, h, c) => { for (let j = 0; j <= n; j++) { const a = j / n * TAU; P.push(r * cos(a), h, r * sin(a)); C.push(...c); } }, top = -0.055, tall = 0.27, black = [0.016, 0.014, 0.018];
-    ring(0.001, top, black); ring(0.066, top, black); ring(0.066, top - 0.022, black); for (let i = 0; i <= 22; i++) { const t = i / 22, h = 1 - (2 * t - 1) ** 2, rib = i % 2 ? 1 : 0.86; ring(R(t) * (i % 2 ? 1 : 0.955), top - 0.022 - tall * t, [rib * (1.15 + 1.25 * h), rib * (0.50 + 0.92 * h), rib * (0.14 + 0.42 * h)]); } ring(0.066, top - 0.022 - tall, black); ring(0.066, top - 0.044 - tall, black); ring(0.001, top - 0.044 - tall, black);
-    const rows = P.length / 3 / (n + 1); for (let i = 0; i + 1 < rows; i++) for (let j = 0; j < n; j++) { const a = i * (n + 1) + j, b = a + n + 1; I.push(a, a + 1, b, b, a + 1, b + 1); }
-    const w = P.length / 3; for (let j = 0; j <= 6; j++) { const a = PI * j / 6; for (const e of [-1, 1]) { P.push(0.062 * cos(a), top + 0.055 * sin(a), 0.004 * e); C.push(...black); } } for (let j = 0; j < 6; j++) { const a = w + 2 * j; I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3, a, a + 2, a + 1, a + 2, a + 3, a + 1); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeBoundingSphere(); return g; }), once('hand lantern paper', () => new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+  const [x, y, z] = [0.30, 0.90, 0.15], hangs = new THREE.Group(), body = handLantern();
   body.name = 'people: a paper lantern'; const g = glow(colour, 1.0, 0.9); g.position.y = -0.21; hangs.position.set(x, y, z); hangs.add(body, g); o.add(hangs); const l = W.lamp(0, 0, { colour, reach, k });
   W.each((b) => { const on = o.visible ? min(1, max(0, (b - from) / 0.6)) : 0, S = o.scale.x, c = cos(o.rotation.y), s = sin(o.rotation.y), a = TAU * (o.userData.rounds || 0); l.st.k = on; if (!on) return; g.scale.setScalar(0.3 + 0.7 * on); hangs.rotation.set(0.17 * sin(2 * a + 1.1), 0, 0.10 * sin(a)); l.x = o.position.x + (x * c + z * s) * S; l.z = o.position.z + (z * c - x * s) * S; });
 }
@@ -370,7 +374,7 @@ function posed(F, C, p) {
 }
 
 // ---------------------------------------------------------------- a crowd
-export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null, hurry = false, fine = 1, cuts = 9, pairs = SHARE[wear] ?? 0.4, tired = TIRED[wear] ?? 0, up = null, scramble = false, shift = 0, when = null, over = 1, umbrellas = 0, aboard = false } = {}) {
+export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null, hurry = false, fine = 1, cuts = 9, pairs = SHARE[wear] ?? 0.4, tired = TIRED[wear] ?? 0, up = null, scramble = false, shift = 0, street = null, when = null, over = 1, umbrellas = 0, aboard = false } = {}) {
   const r = rng(seed * 71 + 9), r2 = rng(seed * 53 + 11), seen = {}, all = CAST[wear] || CAST.town, P = [], gap = (x, z) => W.gap ? W.gap(x, z) : 99;
   // so much of his way must be clear of the line's, with him in it
   const clear = (x, z, t, long) => { const on = (d) => gap(x + sin(t) * d, z + cos(t) * d) >= 2.6; let a = 0, b = 0; if (!on(0)) return false; while (a > -10 && on(a - 0.5)) a -= 0.5; while (b < 10 && on(b + 0.5)) b += 0.5; return b - a > long; };
@@ -400,7 +404,8 @@ export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null
 
   let load = rng(seed * 29 + 3)();
   list.forEach(([x, z, t, w = 1, , own, y7], i) => {
-    if (taken.has(i)) return; const told = /^(walk|run|stroll|tray)$/.test(own?.pose || '') || /^waiter/.test(own?.who || ''), walks = w > 0 && !(own?.pose && !told) && clear(x, z, t, shortest({ told }) * LIFE + 1.7), pose = walks ? 'walk' : own?.pose && own.pose !== 'walk' ? own.pose : WORK[own?.who] || idle[turn++ % idle.length], o = { own: own || {}, y7, walks, told, pose, k: one(own, x, z) };
+    if (taken.has(i)) return; if (street && w > 0 && gap(x, z) < STROLL && !clear(x, z, t, shortest({}) * LIFE + 1.7)) return;      // (nobody stands about in the middle of a street, between us and the line)
+    const told = /^(walk|run|stroll|tray)$/.test(own?.pose || '') || /^waiter/.test(own?.who || ''), walks = w > 0 && !(own?.pose && !told) && clear(x, z, t, shortest({ told }) * LIFE + 1.7), pose = walks ? 'walk' : own?.pose && own.pose !== 'walk' ? own.pose : WORK[own?.who] || idle[turn++ % idle.length], o = { own: own || {}, y7, walks, told, pose, k: one(own, x, z) };
     // now and then one has a child on his back (they need no more room than he does)
     if (!own && !hurry && tired && bears(o.k.who) && /^(walk|sky|stand|turn)$/.test(pose) && (load += tired) >= 1 && pair(i, o, 'back')) { load -= 1; return; }
     if ((own ? own.with : !hurry && social(o.k.who) && r2() < (walks ? pairs : /^(sky|stand)$/.test(pose) ? pairs * 0.6 : 0)) && pair(i, o)) return; const p = put(x, z, t, o);
@@ -421,5 +426,5 @@ export function crowd(W, list, { seed = 1, y = 0, wear = 'town', do: does = null
   // (some have a telephone with them that nobody sees before they get it out)
   if (up?.at) P.forEach((p, n) => { p.n = n; if (films(p, figure(p.who).kits.has(KIT.phone))) { p.late = true; p.kits = [...p.kits, KIT.phone].sort((a, b) => a - b); } });
   if (umbrellas || P.some(p => p.own.umbrella)) { shelter(P, umbrellas, { seed, snow: wear === 'winter' }); for (const p of P) if (p.roof) roofed(p); }
-  return build(W, P, fine === 0, up, shift, when, over, aboard);
+  return build(W, P, fine === 0, up, shift, when, over, aboard, street);
 }
