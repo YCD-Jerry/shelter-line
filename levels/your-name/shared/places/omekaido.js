@@ -12,7 +12,8 @@ import { Kit, craft, mesh, once, held, METAL, PAINT as FLAT } from 'models/core.
 import { groundMat } from '../engine/ground.js';
 import { rng, PI } from './land.js';
 import { sign } from './tokyoparts.js';
-import { ROAD, SLABS, house } from './streetside.js';
+import { ROAD, SLABS, house, plan } from './streetside.js';
+import { FH, G0 } from './blocks.js';
 import { damp, Strokes } from './damp.js';
 import { track, off, turn, plate, kerbs, Marks, Pools, LIT } from './crossroads.js';
 import { farCar } from './rails.js';
@@ -95,7 +96,7 @@ export function* omekaido(W, { at, put, RY }, { y: AV, glow, low, plot, dress, u
         [-w, w].forEach((x, i) => { const X = q.x + fx * z + fz * x, Z = q.z + fz * z - fx * x; c.f[i](X, y, Z, away ? 1.7 : 3.4, away ? 0xff2214 : 0xffedd2, away ? 1.0 : 1.5); (i ? c.g : c.h)(X, y, Z, away ? 0.55 : 0.8, away ? 0xff2a18 : 0xffe6c0, away ? 0.75 : 0.9); }); } for (const im of ims) im.instanceMatrix.needsUpdate = true; }); } yield;
 
   // ---- the row of small houses, their shops open, on the north side of the western arm
-  { const T = track(ROW, 2), n0 = 9; let d = -6; for (let i = 0; i < n0; i++) { const h = house(i * 3 + 1, { big: true, night: 1, tall: i % 3 }), [u, s, hu, hs] = T.at(max(0, d + h.w / 2)), nu = hs, ns = -hu, back = 5.2 + h.d / 2, o = dress(underSnow(h.k.mesh('house of the row', skinMat(null, { night: 0.75, on: 0.34, warm: 0.5, name: 'row' })), 0.95), { tone: 0.74 }); put(o, u + hu * min(0, d + h.w / 2) - nu * back, s + hs * min(0, d + h.w / 2) - ns * back, AV + KERB, turn(nu, ns)); list.push(o); lamp(u - nu * 2.4, s - ns * 2.4, 3, 9, i % 3 ? 0xffd9a0 : 0xdfeaff, 0.9, 0, 0); const q = at(u - nu * 4.6, s - ns * 4.6); strokes.next()(q.x, AV + 3.4, q.z, 4.2, i % 3 ? 0xffcf90 : 0xcfe0ff, 0.5); d += h.w + 0.4; yield; } }
+  { const T = track(ROW, 2), n0 = 9, kind = (i) => ({ big: true, night: 1, tall: i % 3 }), high = (i) => i < 0 || i >= n0 ? 0 : G0 + plan(i * 3 + 1, kind(i)).n * FH; let d = -6; for (let i = 0; i < n0; i++) { const h = house(i * 3 + 1, { ...kind(i), snug: [high(i - 1), high(i + 1)] }), [u, s, hu, hs] = T.at(max(0, d + h.w / 2)), nu = hs, ns = -hu, back = 5.2 + h.d / 2, o = dress(underSnow(h.k.mesh('house of the row', skinMat(null, { night: 0.75, on: 0.34, warm: 0.5, name: 'row' })), 0.95), { tone: 0.74 }); put(o, u + hu * min(0, d + h.w / 2) - nu * back, s + hs * min(0, d + h.w / 2) - ns * back, AV + KERB, turn(nu, ns)); list.push(o); lamp(u - nu * 2.4, s - ns * 2.4, 3, 9, i % 3 ? 0xffd9a0 : 0xdfeaff, 0.9, 0, 0); const q = at(u - nu * 4.6, s - ns * 4.6); strokes.next()(q.x, AV + 3.4, q.z, 4.2, i % 3 ? 0xffcf90 : 0xcfe0ff, 0.5); d += h.w + 0.4; yield; } }
 
   // ---- beside the row a house of offices from the seventies; on its roof a name in lights
   { const k = new Skin(), { H } = highrise(k, { kind: 'bands', w: 35, d: 24, n: 7, fh: 7.2, g: 9, seed: 12, share: 3, bay: 3.8, pier: [0.22, 0.5], sill: [3.0, 0.6], head: 0.5, ledge: 0.1, deep: 0.7, corner: 2.6, crown: 2.4, col: 0x9a8f80, trim: 0xb5ab9c, skin: TILE }), o = new THREE.Group(); k.on(0, 9.5); k.box(0, H + 3, 0, 29, 8.2, 0.7, 0x30353a, PLAIN, { ao: 0, back: true }); for (const a of [-12, -6, 0, 6, 12]) for (const d of [0, -3]) k.box(a, H, d, 0.3, 9, 0.3, 0x4a4f54, PLAIN, { back: true });

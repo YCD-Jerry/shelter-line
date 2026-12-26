@@ -55,6 +55,8 @@ export function roof(k, w, d, H, r, { board = null, tank = true, hut = true, sun
 
 // a narrow house full of tenants: every floor another shop, their names in a stack at its edge. snug: how high the neighbours are that stand wall to wall with it, toward +x and toward -x (0: none)
 const NOTHING = { box() {}, pane() {} };
+// what `snug` is for a house of a row: place(x, depth to its middle) gives its [u, s, ry]; so high are the next one and the one before. Does the row go on toward its +x or its -x?
+export function beside(place, x, d, next = 0, last = 0) { const [u, s, ry] = place(x, d / 2), [u1, s1] = place(x + 1, d / 2); return Math.sin(ry) * (u - u1) + Math.cos(ry) * (s - s1) > 0 ? [next, last] : [last, next]; }
 export function tenants(k, { w = 13, d = 15, n = 7, seed = 1, kind = 'piers', col = 0xcfc8ba, side = 1, board = 0, top = null, cloth = null, cover = null, foot: ft = true, pw = 0.2, bare = false, snug = [0, 0] } = {}) {
   const r = rng(seed * 97 + 3), H = G0 + n * FH; k.seed = seed; k.on(0, d / 2 - 0.42); if (ft) foot(k.on(0, d / 2), w, r, { board, wall: 0x77736c, cloth, shut: 0.12 }); k.on(0, d / 2 - 0.42); wall(k, w, G0, n, r, { kind, col, junk: 0.2, plain: 0.06 });
   // the flanks and the back: few windows, much wall, everything that has to go somewhere

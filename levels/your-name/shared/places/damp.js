@@ -21,7 +21,7 @@ const smoothstep = (x) => { const t = Math.min(1, Math.max(0, x / 0.4)); return 
 export function inTheWet(W, list, b0, b1, { y = 0, wet = null } = {}) { const now = [], away = () => list.some((o) => (o.userData.clip || []).some((p) => p.constant < -1e8)); reflects(W, now, b0, b1, y); W.each(() => { now.length = 0; if ((!wet || wet.value > 0.01) && !away()) now.push(...list); }); }
 
 export function damp(m, wet, { mirror = true, dry = 0, slush = false, rim = 1, clear = 0.05, size = 1, where = '1.0' } = {}) {
-  const D = dry.toFixed(2), LOW = (0.50 - 0.16 * rim).toFixed(3), C = clear.toFixed(3), G = (1 / size).toFixed(3), DEEP = (0.50 - 0.16 * smoothstep(clear)).toFixed(3);
+  const D = dry.toFixed(2), LOW = (0.50 - 0.16 * rim).toFixed(3), C = clear.toFixed(3), G = (1 / size).toFixed(3), DEEP = (0.50 - 0.16 * smoothstep(clear - 0.05)).toFixed(3);
   const old = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.onBeforeCompile = function (s, r) { old.call(this, s, r); Object.assign(s.uniforms, skyUniforms(), MIRROR, { dpW: wet });
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float dpW;\n' + SKY_GLSL + MIRROR_GLSL).replace('#include <opaque_fragment>', `{ vec2 p = vGp.xz; float fell = dpW * (${where}); if (fell > 0.004) {
       vec3 v = normalize(vGp - cameraPosition); float n = texture2D(skN, p * ${G} * 0.017).r * 0.6 + texture2D(skN, p * ${G} * 0.061 + 0.3).r * 0.4, film = smoothstep(${LOW}, 0.50, n), pool = smoothstep(0.525, 0.56, n), coarse = mix(1.0, 0.12, pool);

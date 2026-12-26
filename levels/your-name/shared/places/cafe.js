@@ -21,7 +21,7 @@ import { posAt } from '../engine/path.js';
 import { frame, manholes } from './tokyoparts.js';
 import { makeUtilityPole, makeCornerMirror, makeVendingMachine } from 'models/street.js';
 import { Skin, skinMat, sunMap, picture, PLAIN, TILE, PANEL, SHOP } from './cityskin.js';
-import { wall, machine, pipe, tenants } from './blocks.js';
+import { wall, machine, pipe, tenants, beside, FH, G0 } from './blocks.js';
 import { towers, wires } from './city.js';
 import { docomo } from './landmarks.js';
 import { sunOf, eyeAt, ground, ROAD, SLABS, worn, paint, figures, parked } from './streetside.js';
@@ -160,7 +160,8 @@ const bikeGeo = (col, load = false) => once('cafebike' + col + load, () => { con
 
 // ---------------------------------------------------------------- the neighbours: low houses, two to four floors, a shop below, nothing on their roofs but tanks and washing
 const WALLS = [0xe3d6c0, 0xcfd3cc, 0xd9c7a8, 0x9c6a52, 0xf0ebe0, 0x7d8b8c, 0xb98a6a, 0xdcc9ae], KINDS = ['grid', 'piers', 'grid', 'ribbon', 'grid', 'piers', 'grid'], BLINDS = [0x2d6a50, 0xb4483a, 0x2f5580, 0xc08a34];
-function* street(from, to, place, n0, { near = 0, most = () => 3 } = {}) { const L = []; for (let d = from, i = n0; d < to; i++) { const k = new Skin(), w = [11, 13.5, 10, 12.5, 14, 9.5][i % 6], dp = 13 + i % 3, n = Math.min(most(d), 1 + (i * 5 + 1) % 3), H = tenants(k, { w, d: dp, n, seed: i + 5, kind: KINDS[i % 7], col: WALLS[i % 8], side: i === n0 && near ? 0 : i % 3 === 0 ? 1 : 0, board: i % 4, cloth: i % 2 ? BLINDS[i % 4] : null, pw: 0.12 }), [u, s, ry] = place(d + w / 2, dp / 2); L.push({ k, w, d: dp, H, u, s, ry, i }); d += w + 0.8; yield; } return L; }
+function* street(from, to, place, n0, { near = 0, most = () => 3 } = {}) { const L = [], N = []; for (let d = from, i = n0; d < to; i++) { const w = [11, 13.5, 10, 12.5, 14, 9.5][i % 6], n = Math.min(most(d), 1 + (i * 5 + 1) % 3); N.push({ i, w, d: 13 + i % 3, n, x: d + w / 2, high: G0 + n * FH }); d += w + 0.8; }
+  for (const [j, { i, w, d: dp, n, x }] of N.entries()) { const k = new Skin(), H = tenants(k, { w, d: dp, n, snug: beside(place, x, dp, N[j + 1]?.high, N[j - 1]?.high), seed: i + 5, kind: KINDS[i % 7], col: WALLS[i % 8], side: i === n0 && near ? 0 : i % 3 === 0 ? 1 : 0, board: i % 4, cloth: i % 2 ? BLINDS[i % 4] : null, pw: 0.12 }), [u, s, ry] = place(x, dp / 2); L.push({ k, w, d: dp, H, u, s, ry, i }); yield; } return L; }
 
 // ================================================================ the café in its street
 export function* cafe(W, B0, B1, { at: mid = null, people = true, seed = 5, name = 'café' } = {}) {
