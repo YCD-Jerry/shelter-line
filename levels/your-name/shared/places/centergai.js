@@ -14,7 +14,7 @@ import { cyl, ball, once, rng, mesh } from 'models/core.js';
 import { PI, TAU, lerp } from './land.js';
 import { crowd } from './folk.js';
 import { Skin, WIDE, TALL, BANNER, PLATE, PLAIN, TILE, PANEL, WINDOW, CAFE, SHOP, RIB, PICTURE } from './cityskin.js';
-import { tenants, wall, roof, framed, hanging, machine, pipe, FH, G0 } from './blocks.js';
+import { setBack, tenants, wall, roof, framed, hanging, machine, pipe, FH, G0 } from './blocks.js';
 import { bicycle } from './kerbside.js';
 import { cafe, back, end } from './lookin.js';
 import { openShop, burger, shine, FRONTS, SIGN, CAPSULES, SHOES, VINTAGE, CHEMIST, BURGERS, CLAWS, FRUIT, FACES } from './shopfronts.js';
@@ -66,7 +66,7 @@ function burgers(e, night) {
   k.on(0, d / 2 - 0.35); k.box(0, y1, 0, w, 0.9, 0.75, red, PANEL); Object.assign(g, { c: k.c, s: k.s, o: k.o, x: k.x, z: k.z }); for (let i = 0; i < 4; i++) cafe(k, g, seats, (i - 1.5) * b, b, () => b, { y: y1 + 0.55, top: y1 + 4.65, o: -0.02, deep: -DEEP, lit, r: q }); back(k, 'cafe', 0, y1 + 0.55, -DEEP, w - 0.8, 4.1, 0.72 * lit); for (const s of [-1, 1]) end(k, s * (w / 2 - 0.45), y1 + 0.55, 0, -DEEP, 4.1, -s, lit); for (let i = 0; i <= 4; i++) k.box((i - 2) * b, y1 + 0.9, 0, 0.14, 3.7, 0.3, 0xf4efe4); for (const s of [-1, 1]) k.box(s * (w / 2 - 0.25), y1, 0, 0.5, H - y1, 0.5, 0xf1e6d0, PANEL); k.box(0, y1 + 4.6, 0, w, 1.8, 0.8, red, PANEL); k.box(0, y1 + 4.6, 0, w + 0.04, 0.22, 0.86, 0xffcf3a);
   blank(k, w, d, H, 0xe9dcc4); k.on(0, 0); roof(k, w, d, H, r, { tank: false }); k.on(0, 0); k.box(0, H, d / 2 - 4.8, 3.4, 1.3, 3.4, red, PANEL, { back: true }); burger(k, 0, H + 1.3, d / 2 - 3.1, 2.5); return { k, g, seats, w, d, H, name: 'the low house', cloth: true };
 }
-const blank = (k, w, d, H, col, skin = TILE, free = G0 + 1) => { for (const [ry, o, l] of [[PI / 2, w / 2, d], [-PI / 2, w / 2, d], [PI, d / 2, w]]) { k.on(ry, o); k.box(0, 0, -0.42, l, H, 0.42, col, skin); pipe(k, l / 2 - 0.9, 0, H); if (ry !== PI) for (let y = free; y < H - 3; y += FH) machine(k, -l * 0.2, y, 0); } };
+const blank = (k, w, d, H, col, skin = TILE, free = G0 + 1) => { for (const [ry, o, l] of setBack(w, d)) { k.on(ry, o); k.box(0, 0, -0.42, l, H, 0.42, col, skin); pipe(k, l / 2 - 0.9, 0, H); if (ry !== PI) for (let y = free; y < H - 3; y += FH) machine(k, -l * 0.2, y, 0); } };
 // the side wall that whoever comes down the street sees over a lower house or past a gap: one great picture on it
 const flank = (k, e, w, d, piece, night) => { k.on(e * PI / 2, w / 2); framed(k, -e * 1.2, G0 + 7.4, 0.05, 7.4, 12.95, piece, { deep: 0.45, power: 0.12 + 0.6 * night }); pipe(k, e * (d / 2 - 1.0), 0, G0 + FH * 4); pipe(k, e * (d / 2 - 1.5), 2.5, G0 + FH * 4, 0x8d9296, 0.14); for (const y of [G0 + 0.4, G0 + 3.6]) for (const a of [-1, 1.2]) machine(k, a, y, 0); [0, 3, 5].forEach((j, i) => k.pic(e * (d / 2 - 5.6 - i * 1.7), 1.4, 0.03, 1.56, 2.73, TALL(j), 0.04 + 0.2 * night)); k.box(-e * (d / 2 - 2.2), 0, 0, 1.6, 4.0, 0.08, 0x4d6272); k.box(-e * (d / 2 - 2.2), 4.0, 0, 2.2, 0.14, 0.9, 0x5f6569); };
 // what most of them are: a narrow house full of tenants over an open shop, one or two signs hanging out. signs: [[across from the near edge, y, wide, high, piece], ...]

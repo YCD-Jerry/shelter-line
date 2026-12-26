@@ -178,7 +178,7 @@ export class Culler {
   // and what is spread out over a ground (userData.over: a carpet of leaves) comes before the ground it hides
   place(i) {
     const o = i.object, g = o.geometry, E = this.eye; let B = o.isInstancedMesh && o.boundingSphere || g.boundingSphere, d;
-    if (o.userData.batch) d = o.userData.near; else { if (!B) { if (g.boundingSphere === null) g.computeBoundingSphere(); B = g.boundingSphere; } const r = B.radius * o.matrixWorld.getMaxScaleOnAxis(); V.copy(B.center).applyMatrix4(o.matrixWorld); d = Math.max(Math.hypot(V.x - E.x, V.y - E.y, V.z - E.z) - r, 0.5 * r); }
+    if (o.userData.near !== undefined) d = o.userData.near; else { if (!B) { if (g.boundingSphere === null) g.computeBoundingSphere(); B = g.boundingSphere; } const r = B.radius * o.matrixWorld.getMaxScaleOnAxis(); V.copy(B.center).applyMatrix4(o.matrixWorld); d = Math.max(Math.hypot(V.x - E.x, V.y - E.y, V.z - E.z) - r, 0.5 * r); }
     i.of = o; i.when = this.count; return i.step = (d < 1e9 ? step(d) : 999) - (o.userData.over ? 0.5 : 0);
   }
   order = (a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || (a.when === this.count && a.of === a.object ? a.step : this.place(a)) - (b.when === this.count && b.of === b.object ? b.step : this.place(b)) || a.material.id - b.material.id || a.z - b.z || a.id - b.id;

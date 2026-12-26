@@ -27,6 +27,7 @@ import { sunShadow } from './engine/shadow.js';
 import { Rewind } from './engine/rewind.js';
 import { Culler } from './engine/cull.js';
 import { makeTwins } from './engine/twins.js';
+import { joinWoods } from './engine/woods.js';
 import { Stream } from './engine/stream.js';
 import { smaller } from './engine/smaller.js';
 import { pack, strip } from './engine/pack.js';
@@ -314,7 +315,7 @@ async function load() {
   const at = (name) => { mark(name); progress.at(name); }, step = (name) => (k) => progress.at(name, k);
   at('build'); document.body.classList.toggle('watch', WATCH); ui.init({ sides: !!LEVEL.hers, skip, pause, resume, again, home, next, auto, where: () => R ? Math.round(pctAt(R.beat)) : 0, leap, film: () => { const f = film('chapters'); return f && f.names ? f : null; }, quality: () => { GOV.i = GOV.cap = 0; resize(); } }, music); resize(); ui.show('title'); auto(); const tune = music.prepare();
   await walk(world.build(), step('build'));
-  at('pack'); await walk(pack(world.root)); await walk(makeTwins(world.root));
+  at('pack'); if (!Q.has('tiles')) await walk(joinWoods(scene, world.root)); await walk(pack(world.root)); await walk(makeTwins(world.root));
   world.update(OPEN, 0, { x: 0, y: 0, z: 0 }); twoFaces(renderer, (f) => scene.traverse(f)); rewind = new Rewind([world], [renderer, scene, lineGroup, guide.g, post]); culler = new Culler(scene, world.root, world.sun); renderer.setOpaqueSort(culler.order); await walk(rewind.take()); culler.mark();
   stream = new Stream(renderer, culler, OPEN, END, ROOM); newRun(fresh()); scene.updateMatrixWorld();
   at('programs'); await compileAll(renderer, scene, cam, culler, step('programs')); strip(renderer, (f) => culler.shapes(f)); if ((LOOKCFG.phone || low()) && !Q.has('whole')) smaller(renderer, scene); stream.learn();
