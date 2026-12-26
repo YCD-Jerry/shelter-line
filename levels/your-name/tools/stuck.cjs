@@ -20,7 +20,7 @@ const inPage = async () => {
     // those who are by themselves, and the two leads: whoever moves them does it beat by beat, so they are taken where they are at the stop (--step 0.25 for somebody who runs)
     W.root.traverse((o) => { const { does, ran } = o.userData; if (!(does || ran) || !shown(o)) return; o.updateWorldMatrix(true, true); let h = 0; o.traverse((m) => { h = Math.max(h, m.userData.one?.tall || 0); }); h ||= 1.62;
       const sits = does && MOVES[does.move]?.sit !== undefined, lap = sits ? 0.18 : 0, [lo, hi] = sits ? [0.42, 0.70] : [0.22, 0.93], P = []; for (let i = 0; i <= 8; i++) P.push(new T.Vector3(0, h * (lo + (hi - lo) * i / 8), -lap).applyMatrix4(o.matrixWorld));
-      const d = cam.position.distanceTo(P[4]); if (d < far && !gone(o, P[4]) && (eye.containsPoint(P[4]) || eye.containsPoint(P[8]))) out.push({ s: 0, id: does ? `alone.${o.id} ${does.who} ${does.move}` : `lead.${o.id} ${o.name}`, place: placeOf(o), H: h * o.getWorldScale(v).y, P, d, two: !does, own: o }); });
+      const d = cam.position.distanceTo(P[4]); if (d < far && !gone(o, P[4]) && (eye.containsPoint(P[4]) || eye.containsPoint(P[8]))) out.push({ s: 0, id: does ? `alone.${o.id} ${does.who} ${does.move}` : `lead.${o.id} ${o.name}`, place: placeOf(o), H: h * o.getWorldScale(v).y, P, d, two: !does && !o.userData.where, own: o }); });
     return out; };
   // the sprays of a tree turn toward us, each about its middle (models/leaves.js: aMid)
   window.__leaves = (least, far, beat, step) => { const L = who(far, secAt(beat + step) - secAt(beat)), hits = []; for (const w of L) { w.c = w.P[8].clone(); w.n = 0; }
