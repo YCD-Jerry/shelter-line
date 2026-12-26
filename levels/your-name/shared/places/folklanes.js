@@ -152,7 +152,7 @@ export function lanes(S, does) {
     const k = o.userData.place ?? -1, fixed = W.solids.bodies.some(b => C.all.includes(b.o)); if (!by.has(k)) by.set(k, []); for (const p of C.P) if (!p.gone && !p.rides) { by.get(k).push({ p, x: p.x + e[12], y: p.y + e[13], z: p.z + e[14], ox: e[12], oy: e[13], oz: e[14], fixed, shift: C.shift, street: C.street }); if (p.go > 0) n++; } }
   n = max(1, n + (does.more || 0)); const T = new Float32Array(n * WIDE * 4), tex = new THREE.DataTexture(T, WIDE, n, THREE.RGBAFormat, THREE.FloatType); tex.name = 'folk ways'; tex.needsUpdate = true; BENDS.value.dispose(); BENDS.value = tex; const st = { next: 0, T, ...does };
   for (const [k, L] of by) { const hill = L.find(w => w.street)?.street; if (hill) for (const w of L) { w.rise = hill(w.x, w.z); w.y -= w.rise; }
-    L.sort((a, b) => a.y - b.y); for (let i = 0, j = 0; i < L.length; i = j) { for (j = i + 1; j < L.length && L[j].y - L[j - 1].y < 0.6; j++); storey(W, k, L.slice(i, j), st, hill); }
+    L.sort((a, b) => a.y - b.y); for (let i = 0, j = 0; i < L.length; i = j) { for (j = i + 1; j < L.length && L[j].y - L[j - 1].y < FOOT; j++); storey(W, k, L.slice(i, j), st, hill); }
     if (hill) for (const { p, ox, oz, rise } of L) p.y += hill(p.x + ox, p.z + oz) - rise; }
   return st;
 }
