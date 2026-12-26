@@ -190,7 +190,8 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - **开始前整章彩排一遍**（`engine/rehearse.js`，Jerry 2026-12-25：“我愿意一开始的等候时间稍微长一点，以换取游戏进程的流畅”）：线按四分之一拍一步从头走到尾，镜头、影子、倒影、后期都照真的来，每一种画法只画一个三角形，然后全部退回开头。这样着色器、贴图、模型都在等候时准备好，演的时候不现编译、不送、不还。场景代码不用管，只要守四条：
   - 演的时候才出现的东西，要由拍数或 `held()` 里的状态决定（彩排时也会出现）；不要用 `setTimeout`、不要等真的点击才造。
   - 演的时候不要新建材质、几何、贴图，不要改 `material.needsUpdate`、灯的盏数、`castShadow` 的灯。倒影里要亮着的光就把 `W.sun, W.sun.target, W.hemi` 放进名单，别的灯不要加。
-  - 一章全部的模型和贴图：电脑一次送完；手机能用的约 420 MB（`main.js` 的 `ROOM`），超过的才边演边送，所以手机尽量别超。
+  - 一章全部的模型和贴图：电脑一次送完；手机能用的约 480 MB（`main.js` 的 `ROOM`）。手机装不下时（`stream.js` 的 `only`），彩排里从没画到的不送，贴图和特别大的模型全部先送，剩下的边演边送小块；玩到一半转屏，会改成边演边送全部。所以画什么、画哪一种精细程度，要由拍数和远近决定，不能看帧率。
+  - 同样的数字在两个模型里只送一次（`pack.js`），同一张树皮也是（`pictures.js` 的 `surface`），所以同一种东西尽量用同一个种子、同一份做法。
   - 进度由 `main.js` 报给 `ui.loading(k, secs)`：k 从 0 到 1，全好了才到 1；secs 是大约还剩几秒（`engine/progress.js` 记得这台设备上次每一步花了多久）。
 - 量卡顿：`tools/hitch.cjs --url …/ch2/ [--on pc,phone] [--beats 100-140] [--plain]` 逐帧录：哪一拍慢、慢在哪（现编译、送显卡、内存）。演的时候“programs”和“sent”应该是 0。改了共用材质或倒影就跑一遍。`--plain` 是不彩排的样子。带 `?fixed ?check ?at ?debug` 的页面不彩排，加 `?rehearse` 就彩排。
 - 同一种材质用在单件和成批的东西上没关系（`engine/kinds.js`）；透明的双面材质照常写 `DoubleSide`（`engine/faces.js` 自己分两遍画，不用管）。
@@ -225,7 +226,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `realcity.js` `real`、`real/*.js` | `real(W, 一块, F, { but, keep, paint, high, k, y, lit, on, air })` | **真的街区**：政府实测的每栋楼，位置、高低、外墙颜色都是真的。已经切好六块：西新宿 `west`、中央通り `chuo`、新宿南口 `south`、千驮谷 `sendagaya`、四谷 `yotsuya`、青山到六本木 `aoyama`。要新的一块，用 `tools/plateau.mjs` 切，见 `real/README.md` |
 | `highrise.js`、`metropolis.js`、`rooftop.js` | | 站在脚下抬头看的摩天楼（窗框和竖肋真的凸出来）；从高处看的整个东京（真的路网、铁路、河、公园）；高楼的平屋顶（积水、栏杆、空调、水箱）。`rooftop(…, { flats: { gate: [左, 右] }, wash: -1, wet: 0, lit: 0, hut: 0 })` 是公寓楼的屋顶：透空的栏杆，线从开口出去，晾着的床单和被子、花箱、躺椅，楼梯间在镜头后面投下影子。**从屋顶看城市要分三层**：近处屋顶有一片阴影，中间最亮，远处越远越淡：`metropolis` 的 `air` 写 2（大于 1 就是雾色从多近开始，2 就是近一倍），太阳低低地从侧后方来（y 大约是水平距离的六成），主角的塔两边各空出一栋楼的宽度，天上只留一大朵云。样子看第 1 章 131 拍 |
 | `crossroads.js` | | **宽马路和路口用这个铺**：`track` 顺着路中线的一条路（问哪里、朝哪边），`plate` `kerbs` 一块块人行道和路缘石，`Marks` 斑马线、停止线、车道线，`Pools` 一次把几十盏路灯照在地上的光画好（不跟着点击变）。地块从 `real/*-ground.js` 来。样子看 `signals.js`、`omekaido.js` |
-| 东京的零件 | | `kerbside.js` 细杆红绿灯、只给行人的灯 `walkLight`、路灯、自行车、公交站牌、花岗岩路缘；`citybus.js` 东京的公交车（`cityBus({ band, night, no, to, ad })`：前后门、线路灯牌，夜里车窗亮着、看得见坐着的人）；`letters.js` 站名立体字；`neon.js` 楼顶招牌字；`gates.js` 闸机、售票机、指示牌；`rails.js` 铁轨、高速、跑动的电车和车流（`trains` 的 `tracks` 写每条轨道离中线几米、`rail` 写轨面多高，就能放到别的铁路上）；`snow.js` 落雪、冬天的树、`bareKeyaki`；`hedge.js` 修剪过的树篱和伸进画面的枝叶；`mirrorglass.js` 照得出街景的玻璃墙；`damp.js` 会慢慢干的湿路（`damp(材质, 湿, { dry: 1 })` 只留水洼，别处是干的）；`city.js` 的 `wires(…, { near: 6 })` 电线在镜头前 12 到 6 米淡掉，不会横在画面里，也不会断在半空；`roundbeam.js` 圆形信号灯梁。用法都写在各自的文件头 |
+| 东京的零件 | | `kerbside.js` 细杆红绿灯、只给行人的灯 `walkLight`、路灯、自行车、公交站牌、花岗岩路缘；`citybus.js` 东京的公交车（`cityBus({ band, night, no, to, ad })`：前后门、线路灯牌，夜里车窗亮着、看得见坐着的人）；`letters.js` 站名立体字；`neon.js` 楼顶招牌字；`gates.js` 闸机、售票机、指示牌；`rails.js` 铁轨、高速、跑动的电车和车流（`trains` 的 `tracks` 写每条轨道离中线几米、`rail` 写轨面多高，就能放到别的铁路上）；`snow.js` 落雪、冬天的树、`bareKeyaki`，`underSnow` 给一件东西顶上盖雪、`drift` 顺着一条边积起来的雪（栏杆顶、路缘）；`hedge.js` 修剪过的树篱和伸进画面的枝叶；`mirrorglass.js` 照得出街景的玻璃墙；`damp.js` 会慢慢干的湿路（`damp(材质, 湿, { dry: 1 })` 只留水洼，别处是干的；`{ slush: true }` 压脏的雪泥不反光，车辙还是湿的）；`city.js` 的 `wires(…, { near: 6 })` 电线在镜头前 12 到 6 米淡掉，不会横在画面里，也不会断在半空；`roundbeam.js` 圆形信号灯梁。用法都写在各自的文件头 |
 | `shibuya.js` `shibuya` | `time: 'day' \| 'dusk' \| 'night'`，`cross`（路口在这一段的几成处，默认 0.5） | 涩谷，照真实地理搭（2016 年的样子）：五组斑马线，只有一组是斜的；对面是玻璃楼，大屏幕下面一排看得见人的咖啡窗；岔路口立着银色圆筒楼；几条街都从谷底往上爬，右边是铁路高架。玻璃楼和广告楼之间是**中心街**（`centergai.js`，照真的搭）：白管子弯成的门、写着街名的灯柱、一整条砖路、敞着门的店，最后是岔路口那栋切角的石头楼；路过了路口就直接走进去。路两边那两组斑马线上的人会走。招牌自编。白天配 `light.crossing`（太阳在左后方，前面一朵大积雨云），夜里配 `light.cityNight`；镜头用 `{ sky: 0.47, turn: 2, far: 1.5, fov: 12, line: 0.76 }` 最好看，至少给 20 拍。还回 `{ at(往前, 往右), len, cross }`。黄昏是雨后的，配 `light.magic`（陈列室 `?show=shibuyadusk`） |
 | `cityskin.js` | | 楼的外皮，一种材质管全部：瓷砖、墙板、玻璃（映天、看得见屋里）、店面、大屏幕、招牌；`sunMap / shaded` 让楼的影子落在整片街上，`{ leaves: [[x, z, 多宽, 多高]] }` 再加上树荫的碎影。影子的边是直的、干净的（12-25 改），地图粗一点（每米两点）也不会有锯齿。图在 `tex/*.webp`，**打包可玩版时要一起带上**。`glow: { value }` 让整栋楼的招牌跟着时间亮灭；`own: [图, 图, 图]` 最多三张自己的图；`sheer: true` 是看得进去的玻璃（配 `lookin.js`） |
 | `blocks.js` | | 搭楼：`tenants`（杂居楼）、`office`、`foot`（店面）、`roof`、`framed`、`hanging`、`stair`、`machine`。人有 3.5 米高，所以一层楼 5.2 米、底层 7.2 米，别再用 3.5 米 |
@@ -266,6 +267,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 | `shintai.js` `shintai` | `hour: 'summer' \| 'autumn' \| 'rain'`，`light: true`（水里的倒影用） | 御神体，照电影：断成高低两截的巨石、贴着右端垂到地面的树干、右边几乎垂到草上的树冠。高 20 米、宽 32 米，正面朝着来的人；要看全它，镜头离开至少 45 米 |
 | `models/carve.js` `carve` | 一个“离石头多远”的函数 | 任何形状的石头：几块相加相减就有台阶、裂口、洞，棱是硬的。`plane / body / without / facets` 是零件 |
 | `models/crown.js` `crown` `thrift` | 一串 `[x, y, z, 半径]` 的叶团，`leaf` 叶子大小 | 成团的树叶，给树冠、灌木、垂在墙上的绿用；`thrift()` 让影子只画大块，不碎 |
+| `places/lightshade.js` `front` `throws` `spare` `onlyWet` | `front(k, () => k.add(…))` 里加的零件替整件东西投影子；`spare(东西)` 零件太碎的不投；`onlyWet(W, 替身, [[x, y, z, ry], …])` 只在水里出现的简单替身 | 画面不变，影子和倒影变轻。瓦片、雕花、长椅这类零件多的东西用：台阶前那条街最重的一拍从 110 万个三角形减到 89 万。先用 `tools/weight.cjs` 看哪几样最重（写着 shadow 的那几行） |
 | `places/canopy.js` `leafy` | `seed`，`height`，`far` 成片时用，`colours` 用 `DAY` 或 `NIGHT` | 有体积的树：从上面看、站在旁边看都行。`woods.js` 的树是一张对着镜头的画，从上面看会变成鱼鳞 |
 | `places/kumi.js` `beside`（加 `end: true`：屋子左边那头也用纸门关上，镜头顺着屋子看时才需要） | `side`（1 路右，-1 路左），`off` 离路几米，`k` 放大几倍，`her: false` 不要人 | 她在编绳：纸门、旧地板、榻榻米上的光斑、一圈小锤子的圆编绳台、红绳绕过她手心；`beside(W, 拍)` 一句就摆好，每点一下 `它.userData.react()`，小锤子换位。光用 `LOOM`，路用 `kind: 'light', half: 0.8`，镜头横着看过去：`{ turn: 84, sky: 0.34, far: 0.95, fov: -6, tall: 72, tallSky: 0.34, tallFar: 0.95 }`。只要台子用 `marudai()` |
 | `places/cub.js` `cub` | `riders: false` 只要车，`lamp` 车灯多亮（0–1） | 敕使河原的摩托，她坐在后面抱着他：从背后看是车灯前的两个黑影和一盏红尾灯，光晕和路上的光都带着。真实大小，朝 +z 开，放大 2.5–2.9 倍；`它.userData.roll(米)` 转轮子，`lean(角度)` 压弯，`lamp(k)` 调亮暗。两个人约 5.2 万个三角形，车 1.9 万；只从背后和侧面看，头盔里他的脸是借瀧的 |
@@ -376,6 +378,7 @@ node levels/your-name/tools/weight.cjs --url http://localhost:8765/levels/your-n
 - `东西.userData.entire = true`：这一件不切开，前沿碰到它就整件消失或出现，例如台灯，不然灯罩会悬在天上。
 - `W.whole(东西, …)`：远处的楼群、屋顶下面的城、整片地面，不让前沿切开，换景一开始就整个在那里，藏在旧场景后面。写在 `W.add` 后面。
 - **新地方的路提前 1.2 拍铺好：`way(W, B0 - 1.2, ...)`。** 从第一拍才铺，换景那一瞬前方的路会断开，下一个拐角看不见。
+- **旧地方的路也要多铺 2 拍多：`way(W, B0 - 1.2, B1 + 2.4, ...)`**（地面还接着往前的地方）。只铺到最后一拍，换景前两三拍路就断在画面中间，像没做完。从城里换到乡下（`inward: true`）不用：远处先换成了新地方，那里有新的路。
 - **从城里换到乡下，永远 `inward: true`**（先来远山，近处最后换）；从乡下换到城里永远不写它（先来近处的街）。反过来，高楼就会立在老房子后面，看着像没做完（Jerry 2026-12-25）。`gone: 0.6`：前沿走到六成，旧地方剩下的远山一下收掉，不留一条悬在半空。
 - 地方那一行：`rush: 2.4` 前沿一下子冲到天边（默认 5，越小越快）；`light: 0.5` 天光在前半段就换好，免得夜景先被照成白天；`light: [0.55, 1]` 反过来，天光留到后半段才换，免得黑夜里的山林先被下一条街的灯照得翠绿；`back: 78` 前沿从身后多远的地方开始（默认 45 米）。镜头停着不动、线自己跑远的那几段（`LEVEL.still`），`back` 要盖过镜头脚下，新地方也要一直铺到镜头脚下，屋顶用 `schoolroof` 的 `before`。
 - 换景那一刻镜头正好会穿过的东西就别放，例如小镇的大鸟居：`town`、`lakeside` 写 `torii: false`。

@@ -64,7 +64,7 @@ function resize() {
   const w = innerWidth, h = innerHeight, q = SET.quality, want = q === 'low' || low() ? (phone ? 1.25 : 1) : q === 'high' ? (phone ? 3.5 : 2) : Math.min(phone ? 2.5 : 2, most(phone ? 2.4e6 : 5e6));
   const pr = Math.min(devicePixelRatio, want) * STEPS[GOV.i], out = phone ? Math.max(pr, Math.min(devicePixelRatio, most(4.8e6))) : pr;
   if (renderer.getPixelRatio() !== out) renderer.setPixelRatio(out); if (canvas.width !== Math.floor(w * out) || canvas.height !== Math.floor(h * out)) { renderer.setSize(w, h, false); still = 0; }        // (setting it empties the screen: only when it changes; and a kept picture is shown again at once)
-  post.resize(Math.round(w * pr), Math.round(h * pr), canvas.width, canvas.height); cam.aspect = w / h; cam.updateProjectionMatrix();
+  post.resize(Math.round(w * pr), Math.round(h * pr), canvas.width, canvas.height); cam.aspect = w / h; cam.updateProjectionMatrix(); if (stream && stream.every && stream.tall !== h > w) stream.wider();
 }
 // An even step looks smoother than a high average: a picture shown for one turn of the screen, then two, then one is felt as
 // a stutter, at 90 a second as much as at 45. So pictures are drawn at every turn of the screen, or at every second, third,
@@ -294,7 +294,7 @@ addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('bl
 const mark = (n) => performance.mark('load ' + n);      // (tools/load.cjs reads the marks)
 // How much of a part may lie on the graphics card at once, in bytes. A computer takes all of it before the start; so does a
 // large phone, nearly; a browser that does not say how much memory there is (an iPhone) is taken for a small one
-const ROOM = coarse ? (navigator.deviceMemory >= 8 ? 420e6 : 200e6) : (navigator.deviceMemory || 8) >= 8 ? 1.5e9 : 450e6;
+const ROOM = coarse ? (navigator.deviceMemory >= 8 ? 480e6 : 200e6) : (navigator.deviceMemory || 8) >= 8 ? 1.5e9 : 450e6;
 const REHEARSE = Q.has('rehearse') || !(Q.has('fixed') || Q.has('check') || AT !== null || Q.has('debug')), STRIDE = 0.25;      // (the tools look at single pictures, and the check wants a first run that is one)
 const progress = new Progress([['build', 9], ['pack', 1.5], ['programs', 6], ['send', 2], ['warm', 4], ['rehearse', REHEARSE ? 24 : 0.1], ['fill', 0.5], ['song', 0.3]], (k, secs) => ui.loading(k, secs));
 // The whole part once, before anybody sees it, in strides of a quarter of a beat (engine/rehearse.js). Then all of it goes back to where it was
@@ -304,7 +304,7 @@ async function rehearse(T, onStep) {
     const dt = secAt(b + STRIDE) - secAt(b); if (b < END) { stepLine(b); collect(b); } else { R.steer.head(b, R.head); R.beat = b; }
     lineGroup.visible = b >= START; LOOK.uLkHead.value.set(R.head.x, R.head.z); LOOK.uLkLine.value.set(lineColour(b)); world.update(b, dt, R.head); tick(dt); guide.update(b, SET.guide || GUIDE, dt, R.head); drawLine(); drawOther(b); aim(b, dt);
     if (world.instead) draw(b, dt); else T.picture(scene, cam, culler, world.pre);
-    const load = T.tris + T.calls * 600; if (stream.whole && GOV.on && !document.hidden && load > Math.max(4e5, gauge.load * 1.2)) { gauge.load = load; await weigh(b); }
+    const load = T.tris + T.calls * 600; if (GOV.on && !document.hidden && load > Math.max(4e5, gauge.load * 1.2)) { gauge.load = load; await weigh(b); }
     if (!stream.whole && b > shed) { shed = b + 4; stream.shed(b, from); }
     const now = performance.now(); if (now - t > 24) { js += now - t; onStep((b - OPEN) / (to - OPEN)); if (now - slow > 400) { await caughtUp(gl); slow = performance.now(); } else await rest(); t = performance.now(); }
   }
@@ -320,8 +320,8 @@ async function load() {
   at('programs'); await compileAll(renderer, scene, cam, culler, step('programs')); strip(renderer, (f) => culler.shapes(f)); if ((LOOKCFG.phone || low()) && !Q.has('whole')) smaller(renderer, scene); stream.learn();
   at('send'); if (stream.whole) await stream.prime(R.cp.b, step('send')); else stream.hollow(scene, R.cp.b);
   const T = REHEARSE ? new Rehearsal(renderer, post) : null; at('warm'); await warmUp(renderer, scene, culler, 260, step('warm'), T);
-  at('rehearse'); if (T) { await rehearse(T, step('rehearse')); T.end(); window.__review.rehearsal = T.took; reset(fresh()); } else if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); }
-  at('fill'); if (!stream.whole) await stream.prime(R.cp.b, step('fill')); if (REHEARSE) { suit(); draw(R.cp.b, 0); post.keep(); post.show(post.kept, 0.5); post.drop(); draw(R.cp.b, 0); await caughtUp(renderer.getContext()); }
+  at('rehearse'); if (T) { stream.tall = innerHeight > innerWidth; await rehearse(T, step('rehearse')); T.end(); window.__review.rehearsal = T.took; if (!stream.whole) stream.only(T.used, T.worn); reset(fresh()); resize(); } else if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); }
+  at('fill'); if (!stream.whole || stream.every) await stream.prime(R.cp.b, step('fill')); if (REHEARSE) { suit(); draw(R.cp.b, 0); post.keep(); post.show(post.kept, 0.5); post.drop(); draw(R.cp.b, 0); await caughtUp(renderer.getContext()); }
   at('song'); await tune; progress.end();
   mark('ready'); set('title'); canvas.classList.add('on'); const on = film('ready', play, !!SET.auto, () => state === 'play' ? (secAt(END) - secAt(R.beat)) / music.rate : Infinity), goes = on === 'go' && await music.can(); if (on) document.body.classList.add('film'); const place = on && film('place'); if (place && place.pct > 0) { if (WATCH) reset({ b: beatOf(place.pct), crowns: 0, gems: 0, jump: true }); else jump(place.pct); } if (on === 'go' && !goes) film('title');
   requestAnimationFrame(turning); if (Q.has('check') || on === 'check') inspect(); else if (goes || WATCH && on && on !== 'rest' || SET.auto && (AT !== null || Q.has('go'))) play();      // (in the film one part goes on into the next by itself: the door opens on a line that already runs)

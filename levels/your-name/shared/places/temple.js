@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { Kit, box, once, tube, lathe, WOOD, METAL, PAINT as FLAT } from 'models/core.js';
 import { aged, thin } from 'models/lanehouse.js';
+import { front, throws } from './lightshade.js';
 
 const { sin, cos, PI, min, max, abs, hypot, round, floor } = Math, TAU = PI * 2;
 export const BAY = 3.6, WALLH = 4.9, HALL = { w: 23, d: 19, h: 15.4 };
@@ -32,14 +33,14 @@ export const tileMat = () => once('temple tiles', () => {
         float moss = smoothstep(0.60, 0.80, tN(q * 0.8 + 9.0) * 0.6 + tN(q * 3.1) * 0.4) * step(vTu.x, 0.0); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.23, 0.12), moss * 0.55); }`); };
   m.customProgramCacheKey = () => 'temple tiles'; return m; });
 export class Tiles {
-  constructor() { this.P = []; this.N = []; this.U = []; this.C = []; this.I = []; this.m = new THREE.Matrix4(); }
+  constructor() { this.P = []; this.N = []; this.U = []; this.C = []; this.I = []; this.shade = 0; this.m = new THREE.Matrix4(); }
   v(p, n, u, t, c) { const e = this.m.elements, P = (x, y, z, w) => [0, 1, 2].map((i) => e[i] * x + e[i + 4] * y + e[i + 8] * z + w * e[i + 12]); this.P.push(...P(...p, 1)); this.N.push(...P(...n, 0)); this.U.push(u, t); this.C.push(c.r, c.g, c.b); return this.P.length / 3 - 1; }
   // everything f draws is set down at x, y, z and turned by ry
   at(x, y, z, ry, f) { const was = this.m.clone(); this.m.multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z)); f(this); this.m.copy(was); return this; }
   mesh(name) { const { P, N, I } = this, g = new THREE.BufferGeometry();
     // (every triangle is turned round, if need be, to look where its corners say it looks)
     for (let i = 0; i < I.length; i += 3) { const [a, b, c] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3], q = cross([P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]]); if (q[0] * (N[a] + N[b] + N[c]) + q[1] * (N[a + 1] + N[b + 1] + N[c + 1]) + q[2] * (N[a + 2] + N[b + 2] + N[c + 2]) < 0) [I[i + 1], I[i + 2]] = [I[i + 2], I[i + 1]]; }
-    for (const [k, a, n] of [['position', this.P, 3], ['normal', this.N, 3], ['uv', this.U, 2], ['color', this.C, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setIndex(this.I); g.computeBoundingSphere(); const o = new THREE.Mesh(g, tileMat()); o.castShadow = o.receiveShadow = true; o.name = name; return o; }
+    for (const [k, a, n] of [['position', this.P, 3], ['normal', this.N, 3], ['uv', this.U, 2], ['color', this.C, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setIndex(this.I); g.computeBoundingSphere(); const o = new THREE.Mesh(g, tileMat()); o.castShadow = o.receiveShadow = true; o.name = name; return throws(o, this.shade); }
 }
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], unit = (a) => { const l = hypot(...a) || 1; return a.map((v) => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], plus = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 // how a surface at(u, t) lies at a spot: across, up the slope, out of it
@@ -49,7 +50,9 @@ export function tiled(T, at, { lo, hi, n, step = 0.6, r = 0.155, rows = 6, round
   // the stretch of the slope that a row laid at u covers: from the eave up to where a hip cuts it off
   const reach = (u) => { if (u >= lo(n) - 1e-6 && u <= hi(n) + 1e-6 && u >= lo(0) - 1e-6) return [0, n]; let t = 0; while (t < n && u >= lo(t) - 1e-6 && u <= hi(t) + 1e-6) t += 0.02; return [0, t]; };
   // what they lie on: a dark sheet a hand below, so that no light comes through where a hip cuts the rows off
-  { const o = T.P.length / 3, q = 8, k = rows + 2; for (let j = 0; j <= k; j++) for (let i = 0; i <= q; i++) { const t = n * j / k, a = lo(t), F = frameAt(at, a + (hi(t) - a) * i / q, min(t, n - 0.01)); T.v(plus(F.p, F.n, -0.07), F.n, -0.5, 0.3, dark); } for (let j = 0; j < k; j++) for (let i = 0; i < q; i++) { const a = o + j * (q + 1) + i; T.I.push(a, a + q + 1, a + 1, a + 1, a + q + 1, a + q + 2); } }
+  // (it throws the roof's shadow: lightshade.js. So do the round ones, which draw their stripes on those beside them: a tent of two planes in each, too deep inside to be seen)
+  front(T, () => { const o = T.P.length / 3, q = 8, k = rows + 2; for (let j = 0; j <= k; j++) for (let i = 0; i <= q; i++) { const t = n * j / k, a = lo(t), F = frameAt(at, a + (hi(t) - a) * i / q, min(t, n - 0.01)); T.v(plus(F.p, F.n, -0.07), F.n, -0.5, 0.3, dark); } for (let j = 0; j < k; j++) for (let i = 0; i < q; i++) { const a = o + j * (q + 1) + i; T.I.push(a, a + q + 1, a + 1, a + 1, a + q + 1, a + q + 2); }
+    for (let i = 0; i <= m; i++) { const u = lo(0) + i * d, [t0, t1] = reach(u); if (t1 - t0 < 0.12) continue; const k = max(1, Math.ceil(rows * (t1 - t0) / n)), o = T.P.length / 3; for (let j = 0; j <= k; j++) { const F = frameAt(at, u, t0 + (t1 - t0) * j / k); for (const [x, y] of [[-0.74, 0], [0, 0.84], [0.74, 0]]) T.v(plus(plus(F.p, F.a, x * r), F.n, y * r), F.n, -0.5, 0.3, dark); } for (let j = 0; j < k; j++) for (const e of [0, 1]) { const a = o + j * 3 + e; T.I.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); } } });
   for (let i = 0; i <= m; i++) {
     const u = lo(0) + i * d, [t0, t1] = reach(u);      // the round ones
     if (t1 - t0 > 0.12) { const k = max(1, Math.ceil(rows * (t1 - t0) / n)), o = T.P.length / 3; for (let j = 0; j <= k; j++) { const t = t0 + (t1 - t0) * j / k, F = frameAt(at, u, t); for (let s = 0; s <= seg; s++) { const a = PI * s / seg, x = cos(a) * r, y = sin(a) * r * 1.05, N = unit(plus(F.n.map((v) => v * sin(a)), F.a, cos(a))); T.v(plus(plus(F.p, F.a, x), F.n, y), N, i + 1, t, c); } }
@@ -65,21 +68,23 @@ export function ridge(T, line, { h = 0.5, w = 0.34, tone = 0x68717b, face = [0, 
   const c = new THREE.Color(tone), n = max(2, round(h / 0.13)), dir = (i) => unit(sub(line[min(line.length - 1, i + 1)], line[max(0, i - 1)])), side = line.map((_, i) => unit(cross(dir(i), [0, 1, 0]))), J = [];
   for (let j = 0; j < n; j++) { const y = h * j / n; J.push([w / 2 - (j % 2 ? 0.035 : 0), y, 0.70 + 0.3 * (j % 2 ? 0 : 1)], [w / 2 - (j % 2 ? 0.035 : 0), y + h / n, 0.70 + 0.3 * (j % 2 ? 0 : 1)]); }
   for (const s of [-1, 1]) for (let j = 0; j < J.length; j += 2) { const o = T.P.length / 3, k = c.clone().multiplyScalar(J[j][2]); line.forEach((p, i) => { for (const [x, y] of [J[j], J[j + 1]]) T.v(plus([p[0], p[1] + y, p[2]], side[i], s * x), side[i].map((v) => v * s), 0.5, i * 0.62 + 0.3, k); }); for (let i = 0; i < line.length - 1; i++) T.I.push(o + i * 2, o + i * 2 + 1, o + i * 2 + 2, o + i * 2 + 2, o + i * 2 + 1, o + i * 2 + 3); }
+  front(T, () => { const o = T.P.length / 3, x = w / 2 - 0.06, y = h + w * 0.42; line.forEach((p, i) => { for (const [a, b] of [[-x, 0], [-x, y], [x, y], [x, 0]]) T.v(plus([p[0], p[1] + b, p[2]], side[i], a), [0, 1, 0], 0.5, 0.3, c); }); for (let i = 0; i < line.length - 1; i++) for (let s = 0; s < 3; s++) { const q = o + i * 4 + s; T.I.push(q, q + 4, q + 1, q + 1, q + 4, q + 5); } });      // (its shadow)
   const o = T.P.length / 3, R = w * 0.40, seg = 6; line.forEach((p, i) => { for (let s = 0; s <= seg; s++) { const a = -0.25 + (PI + 0.5) * s / seg, N = unit(plus([0, sin(a), 0], side[i], cos(a))); T.v(plus([p[0], p[1] + h + R * 0.3, p[2]], N, R), N, 3, i * 0.62, c); } }); for (let i = 0; i < line.length - 1; i++) for (let s = 0; s < seg; s++) { const q = o + i * (seg + 1) + s; T.I.push(q, q + seg + 1, q + 1, q + 1, q + seg + 1, q + seg + 2); }
   [0, line.length - 1].forEach((i, e) => { const K = face[e]; if (!K) return; const p = line[i], d = dir(i).map((v) => v * (e ? 1 : -1)), S = side[i], q = [[-0.62, -0.35], [0.62, -0.35], [0.70, 0.10], [0.46, 0.44], [0.30, 0.74], [0.13, 0.60], [-0.13, 0.60], [-0.30, 0.74], [-0.46, 0.44], [-0.70, 0.10]];
     for (const [z, k] of [[0.16, 1.0], [-0.10, 0.6]]) { const b = T.P.length / 3, C = c.clone().multiplyScalar(k * 1.1); T.v(plus([p[0], p[1] + h * 0.4, p[2]], d, z), d.map((v) => v * Math.sign(z)), 0.5, 0.3, C); for (const [x, y] of q) T.v(plus(plus([p[0], p[1] + y * K * h / 0.5, p[2]], S, x * K), d, z), d.map((v) => v * Math.sign(z)), 0.5, 0.3, C); for (let s = 0; s < q.length; s++) T.I.push(b, b + 1 + s, b + 1 + (s + 1) % q.length); }
     const b = T.P.length / 3; q.forEach(([x, y], s) => { const N = unit(plus([0, y - 0.3, 0], S, x)); for (const z of [0.16, -0.10]) T.v(plus(plus([p[0], p[1] + y * K * h / 0.5, p[2]], S, x * K), d, z), N, 0.5, 0.3, c); }); for (let s = 0; s < q.length; s++) { const a = b + s * 2, e2 = b + (s + 1) % q.length * 2; T.I.push(a, a + 1, e2, e2, a + 1, e2 + 1); } });
 }
-const old = (k, amount, name) => { const o = new THREE.Mesh(k.geo(0.12, 1.2), aged(amount)); o.castShadow = o.receiveShadow = true; o.name = name; return o; };
+const old = (k, amount, name) => { const o = new THREE.Mesh(k.geo(0.12, 1.2), aged(amount)); o.castShadow = o.receiveShadow = true; o.name = name; return throws(o, k.shade); };
 
 // ---------------------------------------------------------------- the wall
 export const earthWall = (far = false) => once('temple wall' + far, () => {
   const g = new THREE.Group(), k = new Kit(7), T = new Tiles(), L = BAY, H = 3.86, r = k.r;
   // a foot of cut stone in two courses, boards before the plaster as high as one's hip, posts, a beam under the eaves
   if (far) k.add(thin(L, 0.8, 0.86), STONE, FLAT, 0, 0.4, 0); else for (const [y, h, off] of [[0, 0.44, 0], [0.44, 0.36, 0.5]]) for (let i = -1; i < 4; i++) { const a = max(-L / 2, -L / 2 + (i + off) * 1.2), b = min(L / 2, -L / 2 + (i + 1 + off) * 1.2); if (b - a < 0.2) continue; k.add(box(b - a - 0.025, h - 0.02, 0.88 - y * 0.10, 0.045), STONE, FLAT, (a + b) / 2, y + h / 2, 0, { v: 0.20 }); }
-  k.add(thin(L, H - 0.8, 0.56), CREAM, FLAT, 0, (H + 0.8) / 2, 0, { v: 0.05 });
+  front(k, () => k.add(thin(L, H - 0.8, 0.56), CREAM, FLAT, 0, (H + 0.8) / 2, 0, { v: 0.05 }));
   for (const s of [-1, 1]) { if (far) k.add(thin(L, 1.12, 0.05), BOARD, WOOD, 0, 1.36, s * 0.30); else k.add(thin(L, 1.12, 0.02), 0x2e211a, FLAT, 0, 1.36, s * 0.29); if (!far) for (let i = 0; i < 10; i++) k.add(thin(L / 10 - 0.02, 1.12, 0.05), BOARD, WOOD, -L / 2 + (i + 0.5) * L / 10, 1.36, s * (0.30 + 0.012 * (i % 2)), { v: 0.26, g: 1 }); k.add(thin(L, 0.12, 0.13), POST, WOOD, 0, 1.96, s * 0.31); k.add(thin(L, 0.15, 0.16), POST, WOOD, 0, 0.86, s * 0.31); k.add(thin(L, 0.24, 0.15), POST, WOOD, 0, H - 0.12, s * 0.30); k.add(thin(0.27, H - 0.8, 0.10), POST, WOOD, -L / 2, (H + 0.8) / 2, s * 0.32, { g: 1 }); }
-  k.add(thin(L, 0.10, 1.62), 0x6b5240, WOOD, 0, H + 0.05, 0); if (!far) for (let i = 0; i < 9; i++) k.add(thin(0.10, 0.12, 1.66), 0x7a5f48, WOOD, -L / 2 + (i + 0.5) * L / 9, H - 0.02, 0, { g: 2 });
+  front(k, () => k.add(thin(L, 0.10, 1.62), 0x6b5240, WOOD, 0, H + 0.05, 0)); if (!far) for (let i = 0; i < 9; i++) k.add(thin(0.10, 0.12, 1.66), 0x7a5f48, WOOD, -L / 2 + (i + 0.5) * L / 9, H - 0.02, 0, { g: 2 });
+  front(k, () => k.add(thin(L, 0.8, 0.78), STONE, FLAT, 0, 0.4, 0));      // (inside the cut stones: their shadow)
   g.add(old(k, 0.95, 'temple wall'));
   // the coping: both ways down from the middle
   const run = 0.98, up = 0.44, at = (u, t) => [u, H + 0.12 + up * t / run, -run + 0.12 + t * 0.92];
@@ -87,6 +92,10 @@ export const earthWall = (far = false) => once('temple wall' + far, () => {
   for (const ry of [0, PI]) T.at(0, 0, 0, ry, () => { const c = new THREE.Color(0x727b85).multiplyScalar(0.62); for (const e of [-1, 1]) { const q = T.P.length / 3; for (const [u, t] of [[e * L / 2, 0], [e * (L / 2 - 0.2), 0], [e * L / 2, run], [e * (L / 2 - 0.2), run]]) T.v(at(u, t), [0, 0.9, -0.43], -9, t, c); T.I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } });
   ridge(T, [[-L / 2 - 0.01, H + 0.50, 0], [0, H + 0.50, 0], [L / 2 + 0.01, H + 0.50, 0]], { h: 0.26, w: 0.34 });
   const t = T.mesh('temple wall tiles'); g.add(t); g.name = 'temple wall'; return g; });
+
+// the wall as a pool in the lane shows it, one bay: no board and no tile of it (onlyWet, lightshade.js)
+export const wallWet = () => once('temple wall in the wet', () => { const k = new Kit(7), L = BAY, H = 3.86, g = new THREE.Group(); k.add(thin(L, 0.8, 0.86), STONE, FLAT, 0, 0.4, 0); k.add(thin(L, H - 0.8, 0.56), CREAM, FLAT, 0, (H + 0.8) / 2, 0); k.add(thin(L, 1.12, 0.62), BOARD, WOOD, 0, 1.36, 0); k.add(thin(L, 0.24, 0.72), POST, WOOD, 0, H - 0.12, 0);
+  k.add(thin(0.27, H - 0.8, 0.70), POST, WOOD, -L / 2, (H + 0.8) / 2, 0, { g: 1 }); k.add(thin(L, 0.10, 1.62), 0x6b5240, WOOD, 0, H + 0.05, 0); for (const e of [-1, 1]) k.add(thin(L, 0.08, 1.04), 0x646d76, FLAT, 0, H + 0.36, e * 0.46, { rx: e * 0.42 }); k.add(thin(L, 0.34, 0.34), 0x5d656e, FLAT, 0, H + 0.68, 0); g.add(old(k, 0.95, 'temple wall in the wet')); g.name = 'temple wall in the wet'; return g; });
 
 // ---------------------------------------------------------------- a gable roof across: ridge along x, w long, d deep (eaves and all), from y up by h
 function gableRoof(T, k, { w, d, y, h, step = 0.6, bow = 0.30, wall = true, r = 0.155 }) {
@@ -133,9 +142,9 @@ export const templeHall = () => once('temple hall', () => {
     for (const e of [-1, 1]) for (let i = 0; i < 7; i++) { const t0 = IN - 0.2 + (Z - IN + 0.2) * i / 7, t1 = IN - 0.2 + (Z - IN + 0.2) * (i + 1) / 7, a = E + rise(t0), b = E + rise(t1); k.add(thin(0.16, 0.62, hypot(b - a, t1 - t0) + 0.06), POST, WOOD, s * (RX - 0.18), (a + b) / 2 - 0.42, e * -(Z - (t0 + t1) / 2), { rx: e * Math.atan2(b - a, t1 - t0) * -1, g: 2 }); } k.add(box(0.16, 1.5, 0.9, 0.08), POST, WOOD, s * (RX - 0.05), R0 - 1.35, 0); k.add(box(0.17, 0.6, 1.6, 0.08), POST, WOOD, s * (RX - 0.05), R0 - 1.15, 0); }
   // under the eaves: rafters all round, a beam, brackets on the posts
   for (const [n, A, ry] of [[36, X, 0], [36, X, PI], [30, Z, PI / 2], [30, Z, -PI / 2]]) k.at(0, 0, 0, { ry }, () => { const D = A === X ? Z : X; for (let i = 0; i <= n; i++) { const u = (i / n - 0.5) * 2 * (A - 0.35); const l = min(3.4, A - abs(u)); if (l > 0.5) k.add(thin(0.15, 0.18, l), 0x8a6e58, WOOD, u, E - 0.20 + l * 0.24 + lift(u, A, 0) * 0.8, -D + 0.05 + l / 2, { rx: -0.46, g: 2 }); } k.add(thin(A * 2 - 0.4, 0.2, 0.26), POST, WOOD, 0, E - 0.10, -D + 0.32); });
-  k.add(thin(w * 2 + 2.6, 0.12, d * 2 + 2.6), 0x6f5846, WOOD, 0, E + 1.15, 0);
+  front(k, () => k.add(thin(w * 2 + 2.6, 0.12, d * 2 + 2.6), 0x6f5846, WOOD, 0, E + 1.15, 0));
   // the platform, the veranda with its rail, posts, white paper behind lattice, plaster above; the steps, the box for coins, the thick rope of the gong
-  k.add(box(w * 2 + 3.4, 0.5, d * 2 + 3.4, 0.05), STONE, FLAT, 0, 0.25, 0, { v: 0.1 }); k.add(box(w * 2 + 2.6, 0.22, d * 2 + 2.6, 0.03), 0x9a7a5c, WOOD, 0, BASE, 0); k.add(thin(w * 2 - 0.2, E - BASE + 0.8, d * 2 - 0.2), WHITE, FLAT, 0, (E + BASE + 0.8) / 2, 0);
+  front(k, () => { k.add(box(w * 2 + 3.4, 0.5, d * 2 + 3.4, 0.05), STONE, FLAT, 0, 0.25, 0, { v: 0.1 }); k.add(box(w * 2 + 2.6, 0.22, d * 2 + 2.6, 0.03), 0x9a7a5c, WOOD, 0, BASE, 0); k.add(thin(w * 2 - 0.2, E - BASE + 0.8, d * 2 - 0.2), WHITE, FLAT, 0, (E + BASE + 0.8) / 2, 0); });
   for (const [n, A, ry, D] of [[5, w, 0, d], [5, w, PI, d], [4, d, PI / 2, w], [4, d, -PI / 2, w]]) k.at(0, 0, 0, { ry }, () => { const s = A * 2 / n; for (let i = 0; i <= n; i++) { k.add(box(0.44, E - BASE + 0.9, 0.44, 0.06), POST, WOOD, -A + i * s, (E + BASE + 0.9) / 2, -D, { g: 1 }); k.add(box(1.3, 0.34, 0.5, 0.05), POST, WOOD, -A + i * s, E + 0.45, -D - 0.1); }
     for (const y of [BASE + 0.35, E - 1.35, E + 0.1]) k.add(thin(A * 2, 0.26, 0.34), POST, WOOD, 0, y, -D - 0.05, { g: 0 });
     for (let i = 0; i < n; i++) { const x = -A + (i + 0.5) * s, y0 = BASE + 0.48, h = E - 1.95 - BASE; k.add(thin(s - 0.44, h, 0.06), 0xfaf4e4, FLAT, x, y0 + h / 2, -D - 0.02); for (let j = 0; j <= 8; j++) k.add(thin(0.06, h, 0.08), 0x6e4e3a, WOOD, x + (j / 8 - 0.5) * (s - 0.5), y0 + h / 2, -D - 0.08, { g: 1 }); for (let j = 0; j <= 4; j++) k.add(thin(s - 0.44, 0.07, 0.08), 0x6e4e3a, WOOD, x, y0 + h * j / 4, -D - 0.08); } });
@@ -145,11 +154,11 @@ export const templeHall = () => once('temple hall', () => {
 
 // ---------------------------------------------------------------- the bell
 export const belfry = () => once('temple belfry', () => {
-  const g = new THREE.Group(), k = new Kit(17), T = new Tiles(), H = 5.4, a = 2.35, b = 1.95; for (const [w, h, y] of [[7.0, 0.55, 0.27], [6.2, 0.55, 0.80]]) k.add(box(w, h, w, 0.06), STONE, FLAT, 0, y, 0, { v: 0.1 });
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { k.add(tube([[sx * a, 1.05, sz * a], [sx * b, 1.05 + H, sz * b]], 0.27, 2, 10), POST, WOOD, 0, 0, 0, { g: 1 }); k.add(box(0.9, 0.24, 0.9, 0.05), STONE, FLAT, sx * a, 1.16, sz * a); }
-  for (const y of [2.4, 5.0, 6.3]) { const q = a - (a - b) * (y - 1.05) / H; for (const s of [-1, 1]) { k.add(box(q * 2 + 0.9, 0.34, 0.24, 0.03), POST, WOOD, 0, y, s * q, { g: 0 }); k.add(box(0.24, 0.34, q * 2 + 0.9, 0.03), POST, WOOD, s * q, y, 0, { g: 2 }); } } k.add(box(0.4, 0.46, b * 2, 0.04), POST, WOOD, 0, 6.35, 0, { g: 2 });
+  const g = new THREE.Group(), k = new Kit(17), T = new Tiles(), H = 5.4, a = 2.35, b = 1.95; for (const [w, h, y] of [[7.0, 0.55, 0.27], [6.2, 0.55, 0.80]]) front(k, () => k.add(box(w, h, w, 0.06), STONE, FLAT, 0, y, 0, { v: 0.1 }));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { front(k, () => k.add(tube([[sx * a, 1.05, sz * a], [sx * b, 1.05 + H, sz * b]], 0.27, 2, 10), POST, WOOD, 0, 0, 0, { g: 1 })); k.add(box(0.9, 0.24, 0.9, 0.05), STONE, FLAT, sx * a, 1.16, sz * a); }
+  for (const y of [2.4, 5.0, 6.3]) { const q = a - (a - b) * (y - 1.05) / H; for (const s of [-1, 1]) front(k, () => { k.add(box(q * 2 + 0.9, 0.34, 0.24, 0.03), POST, WOOD, 0, y, s * q, { g: 0 }); k.add(box(0.24, 0.34, q * 2 + 0.9, 0.03), POST, WOOD, s * q, y, 0, { g: 2 }); }); } k.add(box(0.4, 0.46, b * 2, 0.04), POST, WOOD, 0, 6.35, 0, { g: 2 });
   gableRoof(T, k, { w: 7.6, d: 7.0, y: 6.75, h: 2.7, bow: 0.42 });
   // the bell itself: bands round it, a row of knobs above them, the round spot where it is struck
-  const c = 0x4f6f60; k.add(lathe([[0, 2.1], [0.45, 2.08], [0.74, 1.94], [0.86, 1.70], [0.90, 1.2], [0.94, 0.5], [1.02, 0.10], [1.04, 0]], 24), c, METAL, 0, 3.0, 0); for (const y of [0.32, 0.82, 1.32, 1.80]) k.add(lathe([[0.93, y - 0.05], [1.0, y], [0.93, y + 0.05]], 24), 0x5f8271, METAL, 0, 3.0, 0); for (let i = 0; i < 24; i++) for (const y of [1.46, 1.62]) k.add(box(0.09, 0.09, 0.09, 0.04), 0x5f8271, METAL, cos(i / 24 * TAU) * 0.90, 3.0 + y, sin(i / 24 * TAU) * 0.90); k.add(tube([[-0.22, 5.05, 0], [-0.2, 5.4, 0], [0, 5.55, 0], [0.2, 5.4, 0], [0.22, 5.05, 0]], 0.08, 14, 7), c, METAL); k.add(tube([[0, 5.5, 0], [0, 6.2, 0]], 0.06, 3, 6), 0x3a3f3d, METAL);
+  const c = 0x4f6f60; front(k, () => k.add(lathe([[0, 2.1], [0.45, 2.08], [0.74, 1.94], [0.86, 1.70], [0.90, 1.2], [0.94, 0.5], [1.02, 0.10], [1.04, 0]], 24), c, METAL, 0, 3.0, 0)); for (const y of [0.32, 0.82, 1.32, 1.80]) k.add(lathe([[0.93, y - 0.05], [1.0, y], [0.93, y + 0.05]], 24), 0x5f8271, METAL, 0, 3.0, 0); for (let i = 0; i < 24; i++) for (const y of [1.46, 1.62]) k.add(box(0.09, 0.09, 0.09, 0.04), 0x5f8271, METAL, cos(i / 24 * TAU) * 0.90, 3.0 + y, sin(i / 24 * TAU) * 0.90); k.add(tube([[-0.22, 5.05, 0], [-0.2, 5.4, 0], [0, 5.55, 0], [0.2, 5.4, 0], [0.22, 5.05, 0]], 0.08, 14, 7), c, METAL); k.add(tube([[0, 5.5, 0], [0, 6.2, 0]], 0.06, 3, 6), 0x3a3f3d, METAL);
   g.add(old(k, 0.8, 'belfry'), T.mesh('belfry tiles'));
   const s = new THREE.Group(), q = new Kit(18); q.add(tube([[0, 0, -1.5], [0, 0, 1.5]], 0.17, 2, 10), 0xa98660, WOOD, 0, 0, 0, { g: 2 }); for (const z of [-0.9, 0.9]) q.add(tube([[0, 0.1, z], [0, 2.4, z]], 0.035, 3, 5), 0xd8c8a4, FLAT); const m = old(q, 0.4, 'the beam'); m.position.y = -2.4; s.position.set(0, 6.2, -2.95); s.add(m); g.add(s); s.name = 'beam on ropes'; g.name = 'belfry'; return g; });

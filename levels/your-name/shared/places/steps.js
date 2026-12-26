@@ -25,6 +25,7 @@ import { aged, thin, laneHouse, entrance, plate, cooler, pots } from 'models/lan
 import { rng, PI, TAU } from './land.js';
 import { wires } from './city.js';
 import { Blocks, FLATS, PUNCH, RIBBON } from './skyline.js';
+import { front, throws } from './lightshade.js';
 import { groundMat, PAINT } from '../engine/ground.js';
 
 const N = 36, RISE = 0.40, TREAD = 0.62, HW = 4.2, HT = N * RISE, LEN = N * TREAD, on = (z) => Math.max(0, Math.min(HT, z / TREAD * RISE));
@@ -49,12 +50,12 @@ function flight() {
   const o = old(k.geo(0, 1), 0.9); o.name = 'stairs'; o.userData.joins = true; return o;
 }
 // three rails: posts, a hand rail that turns down at both ends, two thinner bars below it; broken once, as they are
-function rails() {
+function rails(plain = false) {      // (plain: as the wet street shows them)
   const k = new Kit(10), top = 1.80, bars = [[top, 0.045], [1.16, 0.028], [0.54, 0.028]], parts = [[0.1, 7.6], [8.1, 15.2], [15.7, LEN + 1.6]], y = (z) => z < 0 ? 0 : on(z) + RISE * 0.5, post = once('steps post', () => { const g = new THREE.CylinderGeometry(0.034, 0.034, 1, 8); g.deleteAttribute('uv'); return g; });
   for (const x of [-HW + 0.30, 0, HW - 0.30]) for (const [a, b] of parts) {
-    for (const [h, q] of bars) { const P = [[x, y(a) + (h === top ? 0.02 : h), a - (h === top ? 0.02 : 0)]]; if (h === top) P.push([x, y(a) + h * 0.86, a - 0.03], [x, y(a) + h + 0.02, a + 0.16]); const n = 4; for (let i = 1; i < n; i++) { const z = a + (b - a) * i / n; P.push([x, y(z) + h, z]); } if (h === top) P.push([x, y(b) + h, b - 0.16], [x, y(b) + h * 0.86, b + 0.03], [x, y(b), b + 0.02]); else P.push([x, y(b) + h, b]); k.add(tube(P, q, 34, 8), RED, FLAT, 0, 0, 0, { v: 0 }); }
+    for (const [h, q] of bars) { const P = [[x, y(a) + (h === top ? 0.02 : h), a - (h === top ? 0.02 : 0)]]; if (h === top) P.push([x, y(a) + h * 0.86, a - 0.03], [x, y(a) + h + 0.02, a + 0.16]); const n = 4; for (let i = 1; i < n; i++) { const z = a + (b - a) * i / n; P.push([x, y(z) + h, z]); } if (h === top) P.push([x, y(b) + h, b - 0.16], [x, y(b) + h * 0.86, b + 0.03], [x, y(b), b + 0.02]); else P.push([x, y(b) + h, b]); k.add(tube(P, q, plain ? 10 : 34, plain ? 4 : 8), RED, FLAT, 0, 0, 0, { v: 0 }); }
     const n = Math.round((b - a) / 1.9); for (let i = 1; i < n; i++) { const z = a + (b - a) * i / n; k.add(post, 0xa85a58, FLAT, x, y(z) + top / 2, z, { sy: top, g: 1 }); k.add(thin(0.2, 0.05, 0.2), 0x8a8478, METAL, x, on(z) + RISE * 0.55, z); } }
-  const o = craft(k.geo(0, 1)); o.name = 'stair rails'; o.userData.joins = true; o.castShadow = false; return o;
+  const o = craft(k.geo(0, 1)); o.name = 'stair rails' + (plain ? ' in the wet' : ''); o.userData.joins = true; o.castShadow = false; return o;
 }
 
 // ---------------------------------------------------------------- the left side, close by the steps
@@ -98,16 +99,16 @@ function gap() {
 const WHITE = [10.5, 3.9, 7.2, 8.2], OUT = 14.6, TERRACE = { left: [[2.4, 0, 5.2], [10.4, 5.2, 10.2], [18.6, 10.2, HT]], right: [[14.8, 0, 10.6], [20.6, 10.6, HT]] };      // (WHITE: the boarded house: its middle, x and z, how wide, how deep)
 function walls() {
   const k = new Kit(12), r = rng(31), TON = [0xb09a86, 0x9d8875, 0xc2ad98, 0x8d7c6d, 0xa79c8a], MOSS = [0x7f8272, 0x6d7266, 0x8d8c7a, 0x747a5e, 0x93907f];
-  const blocks = (x0, x1, z, y0, y1) => { k.add(box(x1 - x0, y1 - y0, 0.5, 0.02), 0x5f554d, FLAT, (x0 + x1) / 2, (y0 + y1) / 2, z + 0.42); const h = 0.86; for (let y = y0, j = 0; y < y1 - 0.2; y += h, j++) for (let x = x0 + (j % 2 ? -0.5 : 0); x < x1; x += 1.28) { const a = Math.max(x0, x), b = Math.min(x1, x + 1.22); if (b - a < 0.2) continue; k.add(box(b - a, Math.min(h, y1 - y) - 0.06, 0.5, 0.06), TON[Math.floor(r() * 5)], FLAT, (a + b) / 2, y + Math.min(h, y1 - y) / 2, z + r() * 0.05 + (y - y0) * 0.05, { v: 0.16 }); } };
-  const plain = (x0, x1, z, y0, y1, c) => { k.add(box(x1 - x0, y1 - y0, 0.6, 0.02), c, FLAT, (x0 + x1) / 2, (y0 + y1) / 2, z + 0.3, { v: 0.08 }); for (let x = x0 + 3; x < x1; x += 3) k.add(thin(0.05, y1 - y0, 0.05), 0x8f857c, FLAT, x, (y0 + y1) / 2, z); k.add(box(x1 - x0 + 0.1, 0.22, 0.8, 0.03), 0xd6cabb, FLAT, (x0 + x1) / 2, y1 + 0.05, z + 0.3); };
+  const blocks = (x0, x1, z, y0, y1) => { front(k, () => k.add(box(x1 - x0, y1 - y0, 0.5, 0.02), 0x5f554d, FLAT, (x0 + x1) / 2, (y0 + y1) / 2, z + 0.42)); const h = 0.86; for (let y = y0, j = 0; y < y1 - 0.2; y += h, j++) for (let x = x0 + (j % 2 ? -0.5 : 0); x < x1; x += 1.28) { const a = Math.max(x0, x), b = Math.min(x1, x + 1.22); if (b - a < 0.2) continue; k.add(box(b - a, Math.min(h, y1 - y) - 0.06, 0.5, 0.06), TON[Math.floor(r() * 5)], FLAT, (a + b) / 2, y + Math.min(h, y1 - y) / 2, z + r() * 0.05 + (y - y0) * 0.05, { v: 0.16 }); } };
+  const plain = (x0, x1, z, y0, y1, c) => { front(k, () => k.add(box(x1 - x0, y1 - y0, 0.6, 0.02), c, FLAT, (x0 + x1) / 2, (y0 + y1) / 2, z + 0.3, { v: 0.08 })); for (let x = x0 + 3; x < x1; x += 3) k.add(thin(0.05, y1 - y0, 0.05), 0x8f857c, FLAT, x, (y0 + y1) / 2, z); k.add(box(x1 - x0 + 0.1, 0.22, 0.8, 0.03), 0xd6cabb, FLAT, (x0 + x1) / 2, y1 + 0.05, z + 0.3); };
   const F = 30; { const [a, b, c] = TERRACE.left; blocks(OUT, F, a[0], a[1], a[2]); plain(OUT, G, b[0], b[1], b[2], 0xb3a698); plain(OUT, G, c[0], c[1], c[2], 0xbfb2a4); } { const [a, b] = TERRACE.right; blocks(-F, -14, a[0], a[1], a[2]); plain(-G, -F, a[0], a[1], a[2], 0xa99c8e); plain(F, G, TERRACE.left[0][0], 0, 5.2, 0xa99c8e); plain(-G, -14, b[0], b[1], b[2], 0xb9ad9f); }
   // the blocks along the steps, as high as two men, dark in their own shade; earth behind them
-  const up = (z) => on(z) + 2.75, X = -HW - 0.36, h = 0.50; k.add(slab([[PARA + 0.1, 0], [PARA + 0.1, up(PARA) - 0.1], [LEN, up(LEN) - 0.1], [LEN + 2.6, up(LEN) - 0.1], [LEN + 2.6, 0]], -13.9, X - 0.2), 0x474a3e, FLAT);
+  const up = (z) => on(z) + 2.75, X = -HW - 0.36, h = 0.50; front(k, () => k.add(slab([[PARA + 0.1, 0], [PARA + 0.1, up(PARA) - 0.1], [LEN, up(LEN) - 0.1], [LEN + 2.6, up(LEN) - 0.1], [LEN + 2.6, 0]], -13.9, X - 0.2), 0x474a3e, FLAT));
   for (let y = 7.5, j = 0; y < HT + 2.7; y += h, j++) for (let z = PARA + (j % 2 ? -0.55 : 0); z < LEN + 2.5; z += 1.12) { const a = Math.max(PARA, z), b = Math.min(LEN + 2.6, z + 1.08), m = (a + b) / 2; if (b - a < 0.2 || y + h < on(m) - 0.2 || y > up(m) - 0.12) continue; k.add(box(0.42, h - 0.05, b - a, 0.05), MOSS[Math.floor(r() * 5)], FLAT, X - 0.06 - r() * 0.05 - (y - on(m)) * 0.03, y + h / 2, m, { v: 0.22 }); }
-  k.add(slab([[PARA - 0.05, up(PARA) - 0.05], [PARA - 0.05, up(PARA) + 0.17], [LEN, up(LEN) + 0.17], [LEN + 2.7, up(LEN) + 0.17], [LEN + 2.7, up(LEN) - 0.05], [LEN, up(LEN) - 0.05]], X - 0.75, X + 0.22), 0x9a9684, FLAT); k.add(box(1.0, up(PARA) + 0.9, 0.9, 0.05), 0xb2a994, FLAT, X - 0.18, (up(PARA) + 0.9) / 2, PARA - 0.2); k.add(box(1.25, 0.16, 1.15, 0.03), 0xc6bda6, FLAT, X - 0.18, up(PARA) + 0.95, PARA - 0.2);
+  front(k, () => { k.add(slab([[PARA - 0.05, up(PARA) - 0.05], [PARA - 0.05, up(PARA) + 0.17], [LEN, up(LEN) + 0.17], [LEN + 2.7, up(LEN) + 0.17], [LEN + 2.7, up(LEN) - 0.05], [LEN, up(LEN) - 0.05]], X - 0.75, X + 0.22), 0x9a9684, FLAT); k.add(box(1.0, up(PARA) + 0.9, 0.9, 0.05), 0xb2a994, FLAT, X - 0.18, (up(PARA) + 0.9) / 2, PARA - 0.2); }); k.add(box(1.25, 0.16, 1.15, 0.03), 0xc6bda6, FLAT, X - 0.18, up(PARA) + 0.95, PARA - 0.2);
   // a net fence along the upper edges
   for (const [x0, x1, z, y] of [[OUT, 40, 18.9, HT], [-40, -14, 20.9, HT], [OUT, 30, 10.8, 10.2]]) { for (const h of [0.5, 1.0, 1.7]) k.add(thin(x1 - x0, 0.06, 0.06), IRON, METAL, (x0 + x1) / 2, y + h, z); for (let x = x0; x < x1; x += 2.2) k.add(thin(0.08, 1.8, 0.08), IRON, METAL, x, y + 0.9, z); }
-  const o = old(k.geo(0, 1), 0.9); o.name = 'stair walls'; o.userData.joins = true; return o;
+  const o = throws(old(k.geo(0, 1), 0.9), k.shade); o.name = 'stair walls'; o.userData.joins = true; return o;
 }
 // the garden gate of the plastered house: a post of crumbling plaster, a wall with a cap of tiles, a small roof over the door; a round lamp
 function gate() {
@@ -150,7 +151,7 @@ const lowHouse = (i, w, d, h, door) => laneHouse({ w, d, h, tone: WALLS[i % 6], 
 export function* steps(W, { x: X, z: Z, ry = PI / 4, roofs = 18, lots = [], flats = true }, seen = []) {
   const [back, backR = back] = [].concat(roofs);
   const s = Math.sin(ry), c = Math.cos(ry), at = (l, i) => ({ x: X + c * l + s * i, z: Z - s * l + c * i }), put = (o, l, y, i, r = 0, wet = true) => { const p = at(l, i); W.add(o, p.x, p.z, { y, ry: ry + r }); if (wet) seen.push(o); return o; }, spot = (l, y, i, r = 0, k = 1) => { const p = at(l, i); return [p.x, y, p.z, ry + r, k]; };      // (wet: it shows in the wet street; what stands high up does not, and is not drawn twice)
-  put(flight(), 0, 0, 0); put(rails(), 0, 0, 0); yield; put(walls(), 0, 0, 0, 0, false); put(gap(), 0, 0, 0); yield; { const near = put(boulders(W.low), 0, 0, 0, 0, false), far = put(boulders(W.low, true), 0, 0, 0, 0, false); W.each((b, dt, t, head) => { near.visible = Math.hypot(head.x - X, head.z - Z) < 42; far.visible = !near.visible; }); } yield; for (const o of hanging()) { o.name = 'hanging green'; put(o, 0, 0, 0, 0, false); yield; }
+  put(flight(), 0, 0, 0); put(rails(), 0, 0, 0, 0, false); { const o = put(rails(true), 0, 0, 0); o.visible = false; o.userData.double = true; } yield; put(walls(), 0, 0, 0, 0, false); put(gap(), 0, 0, 0); yield; { const near = put(boulders(W.low), 0, 0, 0, 0, false), far = put(boulders(W.low, true), 0, 0, 0, 0, false); W.each((b, dt, t, head) => { near.visible = Math.hypot(head.x - X, head.z - Z) < 42; far.visible = !near.visible; }); } yield; for (const o of hanging()) { o.name = 'hanging green'; put(o, 0, 0, 0, 0, false); yield; }
   // the ground of every terrace, and of the hill's top
   const lawn = groundMat(PAINT.grass, { colour: 0x7c9a4c }); for (const [l0, l1, y, i0, i1] of [[OUT, G, 5.2, 2.7, 10.8], [OUT, G, 10.2, 10.9, 19], [-G, -14, 10.6, 15.2, 21], [HW + 1.6, OUT + 0.1, HT + 1.02, 16.4, LEN + 3], [-14, -HW - 0.8, HT + 2.68, LEN, LEN + 2.6], [HW + 0.5, G, HT, 18.9, 90], [-G, -HW - 0.5, HT, 20.9, 90]]) { const g = mesh(new THREE.PlaneGeometry(l1 - l0, i1 - i0).rotateX(-PI / 2), lawn, 0, 0, 0, false); g.name = 'hill'; g.userData.joins = true; const p = at((l0 + l1) / 2, (i0 + i1) / 2); W.add(g, p.x, p.z, { y: y - 0.02, ry }); }
   for (const [l0, l1, i0, y0, i1, y1] of [[HW + 1.9, OUT + 0.02, BOLD + 0.45, ridge(BOLD) - 0.36, 16.6, HT + 1.04], [-13.92, -HW - 0.85, PARA + 0.12, on(PARA) + 2.70, LEN, HT + 2.70]]) { const g = new THREE.PlaneGeometry(l1 - l0, Math.hypot(i1 - i0, y1 - y0)).rotateX(-PI / 2 - Math.atan2(y1 - y0, i1 - i0)), p = at((l0 + l1) / 2, (i0 + i1) / 2), o = mesh(g, lawn, 0, 0, 0, false); o.name = 'hill'; o.userData.joins = true; o.receiveShadow = true; W.add(o, p.x, p.z, { y: (y0 + y1) / 2, ry }); }

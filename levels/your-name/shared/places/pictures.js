@@ -32,7 +32,9 @@ export function cutout(im, { xs = [0, im.width], ys = [0, im.height], solid = fa
     out.push({ data: Q, width: w, height: h }); P = Q; }
   const t = new THREE.DataTexture(D, W, H); if (out.length > 1) t.mipmaps = out; t.generateMipmaps = false; t.magFilter = THREE.LinearFilter; t.minFilter = out.length > 1 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
+const SKINS = new WeakMap();          // (every kind of tree asks for its bark: the same picture goes to the card once)
 export function surface(im, { colour = false } = {}) {
+  let S = SKINS.get(im); if (!S) SKINS.set(im, S = {}); if (S[colour]) return S[colour];
   const { width: W, height: H, data: A } = im, D = new Uint8Array(W * H * 4); for (let y = 0; y < H; y++) D.set(A.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
-  const t = new THREE.DataTexture(D, W, H); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; if (colour) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
+  const t = new THREE.DataTexture(D, W, H); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; if (colour) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return S[colour] = t;
 }
