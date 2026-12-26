@@ -146,7 +146,9 @@ const BALL = new THREE.Sphere();
 export function byDistance(o, near = 34) {
   let was = null; const put = (g, q) => { was = g.drawRange; g.drawRange = q; }, back = (g) => { if (was) { g.drawRange = was; was = null; } };
   o.onBeforeRender = function (r, s, cam, g) { const P = g.userData.parts || o.geometry.userData.parts, b = this.isInstancedMesh ? this.boundingSphere : g.boundingSphere; if (!P || g.drawRange.count === 0) return; BALL.copy(b).applyMatrix4(this.matrixWorld); if (BALL.center.distanceTo(cam.position) - BALL.radius > near) put(g, P.far); };
-  o.onAfterRender = (r, s, c, g) => back(g); o.onBeforeShadow = (r, q, c1, c2, g) => { const P = g.userData.parts || o.geometry.userData.parts; if (P && g.drawRange.count) put(g, P.few || P.far); }; o.onAfterShadow = (r, q, c1, c2, g) => back(g); return o;
+  o.onAfterRender = (r, s, c, g) => back(g); o.onBeforeShadow = (r, q, c1, c2, g) => { const P = g.userData.parts || o.geometry.userData.parts; if (P && g.drawRange.count) put(g, P.few || P.far); }; o.onAfterShadow = (r, q, c1, c2, g) => back(g);
+  // (the same in numbers, for engine/batch.js: it draws all trees of one shape together. plain: metres are metres, whatever the tree's size)
+  const P = o.geometry.userData.parts; if (P) { o.onBeforeRender.levels = Object.assign([[P.near.start, P.near.count, near], [P.far.start, P.far.count, Infinity]], { plain: true }); o.onBeforeShadow.shade = P.few || P.far; } return o;
 }
 function tree(G, kind, o) { const g = new THREE.Group(), w = byDistance(mesh(G.wood, barkMat(kind)), o.near), m = needleMat(kind, o), l = byDistance(mesh(G.leaves, m), o.near); w.name = 'stem'; l.name = 'crown'; l.receiveShadow = o.shade ?? false; l.customDepthMaterial = DEPTH.get(m); g.add(w, l); g.name = kind; return g; }
 
