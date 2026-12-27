@@ -63,6 +63,6 @@ const AWAY = -0.55;      // (each turned a little from us: a shoulder, hair, no 
 export const dancing = (W) => {
   only(W, put(W, her('miko', 'dance'), { b: 117.2, x: 0.72, foot: 0.96, face: 'here', tall: { b: 118.4, x: 0.78 } }), 20, 118.9);
   only(W, put(W, her('miko', 'dance'), { b: 120.4, x: 0.30, foot: 0.94, face: -150, tall: { b: 120.2, x: 0.28 } }), 118.4); };
-export const waving = (W, H) => put(W, her('uniform', 'wave'), { b: 172.9, x: 0.76, foot: 0.98, ground: H, tall: { b: 172.9, x: 0.82 } });
+export const waving = (W, H) => put(W, her('uniform', 'wave'), { b: 173.4, x: 0.80, foot: 0.98, ground: H, tall: { b: 172.6, x: 0.20 } });
 // on the roof of his house, looking over the city to where he will fly
 export const leaving = (W) => only(W, put(W, him('uniform', 'back'), { b: 151, x: 0.69, foot: 0.775, tall: { b: 151.8, x: 0.30, foot: 0.72 } }), 148, 155.4);
