@@ -39,3 +39,14 @@ python3 pack.py puffs 2048 $T/puffs /tmp/cl/puffs.raw 1024
 - 头顶的碎云（`over`）按十步增加，**每一步多出几朵完整的云，绝不出半朵**，不然天上全是撕开的纸片。谁在第几步来由 `whole.py` 定：先把一朵一朵分开（按厚薄和远近），再照 `over.txt` 的轮次取整；`pack.py over` 会把每一步来的云列出来。看着不对的，在 `whole.py` 顶上的 `CHOSEN` 里写“这个方位、这个高度的云第几步来”；换了 `over.txt`，这张表要重新挑。
 - `over` 这张图宽 120 度，绕天空三圈，左右两边必须接得上：最后 16% 慢慢换成“早一圈”的那片天（`join`），连把云边吹弯的那阵风也要一起换，而且要跟着转 120 度。改了以后量一下最左、最右两列差多少：和图里相邻两列差不多（3 左右）才对，差到 20 天上就是一条竖切口。
 - 一个方向的光要取好几条路的平均（`clouds.cpp` 里的 `ways`）：只走一条路，每个小鼓包都会在云壁上拖下一道竖影子，像滴下来的蜡。
+
+## 《梦灯笼》开头的云海（平面画）
+
+Jerry 2026-12-27：“我们要的是尽可能还原原片”，靠建模堆质感不如一张好画。所以开头这一镜不搭场景，是几层平面画，每一秒看到什么、地平线在哪里都照原片排（`ch1/level/p_fall.js`，用 `W.instead` 直接画，不过后期）。画是 `plates.cpp` 算的真云，`plates.py` 上色、加笔触，装进 `shared/places/tex/fall-a.webp`、`fall-b.webp`。要重画某一张才用：
+
+```bash
+g++ -O3 -march=native -ffast-math -fopenmp plates.cpp -o /tmp/pl/plates
+/tmp/pl/plates day 2448 /tmp/pl/full/day.raw                       # 另有 brow night（2448）under scraps（2048）heap（1200）
+python3 plates.py day 2448 /tmp/pl/full/day.raw /tmp/pl/big/day.png  # lake 2448 - 和 wisps 2048 - 不用先算云
+python3 plates.py pack /tmp/pl/big ../../shared/places/tex
+```
