@@ -7,7 +7,7 @@ M, S, WORD, HIGH, LANE = 7.2, math.sqrt(0.5), 5.6, 2.2, 2.4       # metres a bea
 # how far to the side of the line to look (metres), how many beats earlier or later a sign may lie, how wide the open ground
 # is there (metres from the middle of the road to its edge), and the beat to look from, where the sign's own beat falls on a
 # seam between two places
-ROOM = {10: (4, 7, -3, 6.4, 12.6), 20: (4, 7.4, 3, 8), 30: (4, 8, 3, 9), 40: (4, 8, 3, 9), 50: (3.8, 5.6, 1.4, 8, 89), 60: (3.6, 6, 1.6, 7, 106.6), 70: (4, 8, 3, 9), 80: (3.8, 7, 2, 8, 145.4), 90: (4, 8, 3, 9, 162)}
+ROOM = {10: (4, 7, -3, 6.4), 20: (4, 7.4, 3, 8), 30: (4, 8, -3, 9), 40: (4, 8, 3, 9), 50: (3.8, 5.6, 1.4, 8, 109), 60: (4, 8, 2, 9, 122), 70: (4, 8, 3, 9), 80: (4, 8, -3, 9, 149), 90: (3.8, 7, 2, 8)}
 
 def path(c):
     x = z = d = 0; b = c['start_beat']; P = [(b, x, z)]; C = []
@@ -34,7 +34,7 @@ if __name__ == '__main__':
         for i in range(int(abs(reach) * 5) + 1):
             b = b0 + math.copysign(i / 5, reach)
             for j in range(int((hi - lo) * 5) + 1):
-                for side in ((-1,) if s['percent'] == 90 else (1, -1)):        # (at 90 % the other line runs on the right)
+                for side in (1, -1):
                     r = side * (lo + j / 5); way = 'z' if side > 0 else 'x'; off, out, spot = rate(P, C, b, r, way); v = 2 * min(spot, 1.9) + 0.5 * min(off, 3) - 0.15 * abs(r) - 0.3 * i / 5
                     if off >= LANE and out <= wide and (best is None or v > best[0]): best = (v, b, r, way, off, spot)
         if not best: print(s['percent'], 'no room'); continue

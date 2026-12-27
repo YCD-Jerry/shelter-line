@@ -1,7 +1,7 @@
 {
  "format": "dancing-line-chart",
  "version": 1,
- "note": "Taps: from Jerry's project for the song, not final (2026-12-24). tools/taps.py puts a new set in. audio.map says at which second of ch1.mp3 each fourth beat falls. The song itself is never in here.",
+ "note": "The song runs from the first picture on (Jerry, 2026-12-27): over the film before the line sets off nobody taps, so the taps before beat 36 are left out. audio.map says at which second of ch1.mp3 each fourth beat falls. The song itself is never in here.",
  "audio": {
   "file": null,
   "bpm": 87.535,
@@ -205,91 +205,53 @@
   "start_dir": "A",
   "width_m": 0.8
  },
- "start_beat": -4, "lead_beats": 36,
- "stop_beat": 183, "end_beat": 183,
+ "start_beat": 32,
+ "lead_beats": 33.15,
+ "stop_beat": 183,
+ "end_beat": 183,
  "sections": [
   {
    "id": "roof",
    "bars": [
-    1,
-    4
+    9,
+    13
    ],
    "difficulty": 1
   },
   {
    "id": "hill",
    "bars": [
-    4,
-    11
+    13,
+    20
    ],
    "difficulty": 2
   },
   {
    "id": "strangers",
    "bars": [
-    11,
-    15
-   ],
-   "difficulty": 3
-  },
-  {
-   "id": "cord",
-   "bars": [
-    15,
-    19
+    20,
+    24
    ],
    "difficulty": 3
   },
   {
    "id": "dawn",
    "bars": [
-    19,
-    21
+    24,
+    26
    ],
    "difficulty": 2
   },
   {
    "id": "bridge",
    "bars": [
-    21,
-    22
+    26,
+    28
    ],
    "difficulty": 2
   },
   {
    "id": "braid",
-   "bars": [
-    23,
-    24
-   ],
-   "difficulty": 3
-  },
-  {
-   "id": "dance",
-   "bars": [
-    24,
-    26
-   ],
-   "difficulty": 3
-  },
-  {
-   "id": "comet",
-   "bars": [
-    26,
-    27
-   ],
-   "difficulty": 3
-  },
-  {
-   "id": "beams",
-   "bars": [
-    27,
-    28
-   ],
-   "difficulty": 3
-  },
-  {
-   "id": "mist",
    "bars": [
     28,
     29
@@ -297,83 +259,123 @@
    "difficulty": 3
   },
   {
-   "id": "sky",
+   "id": "dance",
    "bars": [
     29,
-    30
+    31
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "comet",
+   "bars": [
+    31,
+    32
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "beams",
+   "bars": [
+    32,
+    33
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "mist",
+   "bars": [
+    33,
+    34
+   ],
+   "difficulty": 3
+  },
+  {
+   "id": "sky",
+   "bars": [
+    34,
+    35
    ],
    "difficulty": 3
   },
   {
    "id": "years",
    "bars": [
-    30,
-    33
+    35,
+    38
    ],
    "difficulty": 2
   },
   {
    "id": "flight",
    "bars": [
-    33,
-    36
+    38,
+    42
    ],
    "difficulty": 2
   },
   {
-   "id": "reach",
+   "id": "screens",
    "bars": [
-    37,
-    41
+    42,
+    43
    ],
-   "difficulty": 2
+   "difficulty": 3
   },
   {
-   "id": "apart",
+   "id": "meadow",
    "bars": [
-    41,
-    45
+    43,
+    44
    ],
-   "difficulty": 2
+   "difficulty": 3
+  },
+  {
+   "id": "hands",
+   "bars": [
+    44,
+    46
+   ],
+   "difficulty": 3
   }
  ],
  "hops": [],
  "gems": [
   {
-   "beat": 10
+   "beat": 42
   },
   {
-   "beat": 26
+   "beat": 54
   },
   {
-   "beat": 53
+   "beat": 66
   },
   {
-   "beat": 65
+   "beat": 84
   },
   {
-   "beat": 83
+   "beat": 98.5
   },
   {
-   "beat": 98
+   "beat": 103
   },
   {
-   "beat": 112
+   "beat": 118
   },
   {
-   "beat": 127
+   "beat": 132
   },
   {
-   "beat": 146
+   "beat": 147
   },
   {
-   "beat": 170
+   "beat": 166
   }
  ],
  "crowns": [
   {
-   "beat": 40,
-   "respawn_beat": 36,
+   "beat": 76,
+   "respawn_beat": 72,
    "mark": [
     6,
     4.4
@@ -381,8 +383,8 @@
    "up": 0.06
   },
   {
-   "beat": 105,
-   "respawn_beat": 101,
+   "beat": 125,
+   "respawn_beat": 121,
    "mark": [
     6,
     4.4
@@ -390,8 +392,8 @@
    "up": 0.06
   },
   {
-   "beat": 140,
-   "respawn_beat": 136,
+   "beat": 160,
+   "respawn_beat": 156,
    "mark": [
     6,
     4.4
@@ -401,118 +403,115 @@
  ],
  "saves": [
   {
-   "beat": 20,
-   "respawn_beat": 16
+   "beat": 56,
+   "respawn_beat": 52
   },
   {
-   "beat": 48,
-   "respawn_beat": 44
+   "beat": 64,
+   "respawn_beat": 60
   },
   {
-   "beat": 62,
-   "respawn_beat": 58
+   "beat": 88,
+   "respawn_beat": 84
   },
   {
-   "beat": 79,
-   "respawn_beat": 75
+   "beat": 99,
+   "respawn_beat": 95
   },
   {
-   "beat": 92,
-   "respawn_beat": 88
+   "beat": 112,
+   "respawn_beat": 108
   },
   {
-   "beat": 123,
-   "respawn_beat": 119
+   "beat": 143,
+   "respawn_beat": 139
   },
   {
-   "beat": 160,
-   "respawn_beat": 156
+   "beat": 170,
+   "respawn_beat": 166
   }
  ],
  "signs": [
   {
    "percent": 10,
-   "forward": -7,
-   "right": 2,
-   "way": "x",
+   "forward": 0,
+   "right": 5.6,
+   "way": "z",
    "ink": "#dfe8ff",
-   "up": 0.12,
-   "at": 12.6,
-   "from": 8.6,
-   "to": 13.4
+   "up": 0.05,
+   "at": 44.6
   },
   {
    "percent": 20,
-   "forward": 11.5,
-   "right": 5.5,
-   "way": "z",
+   "forward": 0,
+   "right": -5.8,
+   "way": "x",
    "ink": "#ffffff",
    "up": 0.05,
-   "at": 34.4
+   "at": 61.6
   },
   {
    "percent": 30,
-   "forward": 11,
-   "right": 1,
-   "way": "z",
-   "ink": "#3d4f94",
+   "forward": 0,
+   "right": -6.2,
+   "way": "x",
+   "ink": "#ffffff",
    "up": 0.05,
-   "at": 51.2
+   "at": 73.6
   },
   {
    "percent": 40,
-   "forward": 10.5,
-   "right": 2,
+   "forward": 0,
+   "right": -6.2,
    "way": "x",
-   "ink": "#3d4f94",
+   "ink": "#ffffff",
    "up": 0.05,
-   "at": 69.6
+   "at": 92.4
   },
   {
    "percent": 50,
    "forward": 0,
-   "right": 5.6,
-   "way": "x",
+   "right": 5.0,
+   "way": "z",
    "ink": "#ead9b4",
    "up": 0.05,
-   "at": 89.6
+   "at": 109.0
   },
   {
    "percent": 60,
-   "forward": 4,
-   "right": -5,
-   "way": "z",
-   "ink": "#2f4a68",
-   "up": 0.05,
-   "at": 106.95
-  },
-  {
-   "percent": 70,
-   "forward": -1,
-   "right": -2.5,
-   "way": "x",
-   "ink": "#8a6236",
-   "up": 0.05,
-   "at": 125.0
-  },
-  {
-   "percent": 80,
-   "forward": -3,
-   "right": 4,
-   "way": "z",
-   "ink": "#3f2815",
-   "up": 0.05,
-   "at": 145.4,
-   "to": 143.6
-  },
-  {
-   "percent": 90,
-   "forward": 9,
-   "right": -5,
+   "forward": 0,
+   "right": -5.0,
    "way": "x",
    "ink": "#ffffff",
    "up": 0.05,
-   "at": 163.0
+   "at": 122.0
+  },
+  {
+   "percent": 70,
+   "forward": 0,
+   "right": 5.6,
+   "way": "z",
+   "ink": "#ffffff",
+   "up": 0.05,
+   "at": 136.0
+  },
+  {
+   "percent": 80,
+   "forward": 0,
+   "right": 6.6,
+   "way": "z",
+   "ink": "#ffffff",
+   "up": 0.05,
+   "at": 149.0
+  },
+  {
+   "percent": 90,
+   "forward": 0,
+   "right": 5.8,
+   "way": "z",
+   "ink": "#ffffff",
+   "up": 0.05,
+   "at": 165.2
   }
  ],
  "rests": [
@@ -523,70 +522,6 @@
  ],
  "played_beat": 180,
  "taps": [
-  {"beat": 0.1036, "on": "instrument"},
-  {"beat": 1.117, "on": "instrument"},
-  {"beat": 3.0362, "on": "instrument"},
-  {"beat": 4.0171, "on": "instrument"},
-  {"beat": 5.0157, "on": "instrument"},
-  {"beat": 5.5435, "on": "instrument"},
-  {"beat": 6.0285, "on": "instrument"},
-  {"beat": 6.2996, "on": "instrument"},
-  {"beat": 6.5563, "on": "instrument"},
-  {"beat": 6.7846, "on": "instrument"},
-  {"beat": 7.3409, "on": "instrument"},
-  {"beat": 8.0113, "on": "instrument"},
-  {"beat": 8.4658, "on": "instrument"},
-  {"beat": 8.7476, "on": "instrument"},
-  {"beat": 8.9982, "on": "instrument"},
-  {"beat": 10.9281, "on": "instrument"},
-  {"beat": 12.522, "on": "instrument"},
-  {"beat": 14.0196, "on": "instrument"},
-  {"beat": 14.2715, "on": "instrument"},
-  {"beat": 14.5094, "on": "instrument"},
-  {"beat": 14.8733, "on": "instrument"},
-  {"beat": 15.0791, "on": "instrument"},
-  {"beat": 15.4192, "on": "instrument"},
-  {"beat": 16.0893, "on": "instrument"},
-  {"beat": 17.9348, "on": "instrument"},
-  {"beat": 18.9837, "on": "instrument"},
-  {"beat": 19.2672, "on": "instrument"},
-  {"beat": 19.6357, "on": "instrument"},
-  {"beat": 19.9759, "on": "instrument"},
-  {"beat": 20.4836, "on": "instrument"},
-  {"beat": 20.7515, "on": "instrument"},
-  {"beat": 21.2168, "on": "instrument"},
-  {"beat": 21.4706, "on": "instrument"},
-  {"beat": 22.0204, "on": "instrument"},
-  {"beat": 22.2319, "on": "instrument"},
-  {"beat": 22.4998, "on": "instrument"},
-  {"beat": 23.0074, "on": "instrument"},
-  {"beat": 24.0085, "on": "instrument"},
-  {"beat": 24.5607, "on": "instrument"},
-  {"beat": 24.8439, "on": "instrument"},
-  {"beat": 25.0846, "on": "instrument"},
-  {"beat": 26.5288, "on": "instrument"},
-  {"beat": 27.2651, "on": "instrument"},
-  {"beat": 27.4917, "on": "instrument"},
-  {"beat": 27.7324, "on": "instrument"},
-  {"beat": 27.9731, "on": "instrument"},
-  {"beat": 28.2301, "on": "instrument"},
-  {"beat": 28.473, "on": "instrument"},
-  {"beat": 28.6874, "on": "instrument"},
-  {"beat": 29.1161, "on": "instrument"},
-  {"beat": 29.9879, "on": "instrument"},
-  {"beat": 30.9596, "on": "instrument"},
-  {"beat": 32.0, "on": "voice"},
-  {"beat": 32.7504, "on": "voice"},
-  {"beat": 33.0, "on": "voice"},
-  {"beat": 33.5007, "on": "voice"},
-  {"beat": 33.7504, "on": "voice"},
-  {"beat": 34.0, "on": "voice"},
-  {"beat": 34.2496, "on": "voice"},
-  {"beat": 34.4993, "on": "voice"},
-  {"beat": 34.7504, "on": "voice"},
-  {"beat": 35.0, "on": "voice"},
-  {"beat": 35.4993, "on": "voice"},
-  {"beat": 35.7504, "on": "voice"},
   {"beat": 36.0, "on": "voice"},
   {"beat": 39.7494, "on": "voice"},
   {"beat": 40.0, "on": "voice"},

@@ -49,5 +49,5 @@ export function* yard(W, { air, loc, wall, y, on, shade = [] }) {
     const B = [1, 2, 3].map(i => broad({ kind: 'bush', seed: i, coarse: true, limbs: false, clump: 0.36, leaf: 0.78, clouds: 7, hue: 0.12 + 0.09 * i, own: 0.18 })), plant = (u, v, k, i) => { const o = B[i % 3].clone(); o.scale.setScalar(k); put(o, u, v, on(wall + u, v) - y - 0.15, r() * TAU); };
     for (let i = 0; i < 70; i++) { const v = lerp(V0 + 3, V1 - 3, r()), k = 0.9 + 2.0 * r() ** 2, u = -2.6 - 0.8 * k - 1.6 * r(); if (wave(v, 2, 0.12, 6) > 0.50 && free(v - 1) && free(v + 1)) plant(u, v, k, i); }
     for (let i = 0; i < 26; i++) { const e = i % 2; plant(lerp(-7, 6, r()), e ? V1 + 1.5 + 7 * r() : V0 - 1.5 - 7 * r(), 1.8 + 1.6 * r(), i); } } yield;
-  W.add(Y, ox, oz, { y, ry: -PI / 4 }); W.each((b) => { Y.visible = b > 139.0; }); return { base, green: Y, put };
+  W.add(Y, ox, oz, { y, ry: -PI / 4 }); W.each((b) => { Y.visible = b > 159.0; }); return { base, green: Y, put };
 }
