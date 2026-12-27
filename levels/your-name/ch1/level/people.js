@@ -32,7 +32,7 @@ const only = (W, o, from, to = 1e9) => { const F = [from, from].flat().slice(-2)
 // the night of the comet: he on a roof in Tokyo, she on a hill, the same sky
 export const onTheRoof = (W) => {
   only(W, put(W, him('boy', 'back'), { b: 39.5, x: 0.76, foot: 1.0, face: 15, tall: { b: 39.8, x: 0.22, foot: 0.80 } }), -9, 41.4);
-  only(W, put(W, him('boy', 'up'), { b: 44.2, x: 0.80, foot: 1.16, face: 25, tall: { b: 44.8, x: 0.70, foot: 0.90 } }), 41.4); };
+  only(W, put(W, him('boy', 'up'), { b: 45.2, x: 0.80, foot: 1.06, face: 25, tall: { b: 46, x: 0.20, foot: 0.72 } }), 41.4); };
 // (one girl, seen three times on the way: the next one is there as soon as the last is out of the picture, while she herself still is, or stands far off in the flowers)
 export const onTheHill = (W) => {
   only(W, put(W, her('yukata', 'back'), { b: 54.9, x: 0.24, foot: 0.82, face: 50, tall: { b: 54.6, x: 0.30, foot: 0.72 } }), 36, [56.8, 56.2]);
