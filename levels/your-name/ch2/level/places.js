@@ -66,7 +66,7 @@ const BLUEHOUR = [{ ...ROSE[0], sun: lowSun(0x8890c8, 0.1, 2.4), sky: 0x7480c8, 
 const dark = ([L]) => [{ ...L, sun: { ...L.sun, k: 0.004 } }];      // (the drawing shows a weak light as clearly as a strong one: only at next to nothing can it change sides unseen)
 const over = ([L, F], film) => [{ ...L, film: { ...L.film, ...film } }, F];
 const GATEDAY = lapse(T.OUTSIDE, T.FIRST - 0.9, [[0, ...over([NOON[0], DAYHOURS[0][2]], { cum: 0.56, deck: 0.22 })], [0.20, ...over([NOON[1], DAYHOURS[1][2]], { cum: 0.80, deck: 0.42 })], [0.38, ...over(SINKS, { cum: 0.72, deck: 0.36, disc: 1, zen: 0x1a56c0, mid: 0x64a4e6, hor: 0xe8ecdc })], [0.51, ...over(HONEY, { cum: 0.78, deck: 0.50, zen: 0x2a66cc, mid: 0xf6c88c, hor: 0xffdc94 })], [0.62, ...over(GOLD, { cum: 0.84, deck: 0.62 })], [0.73, ...over(ROSE, { deck: 0.58 })],
-  [0.75, ...BLUEHOUR], [0.82, ...dark(BLUEHOUR)], [0.86, ...dark(MOONRISE)], [0.95, MOONRISE[0]], [1, ...over(STARRY, { cum: 0.60, deck: 0.22 })]], { path: SUNWAY, wind: 3600 });
+  [0.75, ...BLUEHOUR], [0.82, ...dark(BLUEHOUR)], [0.86, ...dark(MOONRISE)], [0.95, MOONRISE[0]], [1, ...over(STARRY, { cum: 0.60, deck: 0.22 })]].map(([k, L, F]) => [k, { ...L, film: { ...L.film, disc: 0 } }, F]), { path: SUNWAY, wind: 3600 });      // (disc: 0: the sun is the one in gate.js, which can go down behind the mountain. The sky's own hangs a little beside it, and there were two)
 // the same day over the lake
 // (seen from the water: the sun goes over behind us and sinks into the lake, so that its last light lies on the houses)
 const OVERLAKE = [[-2, 26, 32, 5.0], [-14, 26, 25, 5.0], [-26, 20, 12, 3.4], [-28, 16, 8, 1.0], [-10, 26, 28, 1.3], [-10, 26, 28, 2.2]];
