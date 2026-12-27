@@ -40,6 +40,7 @@ import { kinds } from './engine/kinds.js';
 import { Progress } from './engine/progress.js';
 import { walk, rest, breath as breather, gated, tidy } from './engine/steps.js';
 import * as ui from './engine/ui.js';
+import { reel } from './reel.js';
 import { save } from './engine/store.js';
 import { LEVEL } from 'level/level.js';
 import { PLACES } from 'level/places.js';
@@ -287,7 +288,7 @@ function frame(now, blind = false) {
   guide.look(renderer, post, cam, now, R.head); stream.tick(b); govern(gap);
 }
 
-const turning = (now) => { if (checking || asleep) return; requestAnimationFrame(turning); if (far && turnedAt && now - turnedAt > turned.T * 1.6 + 1) late++; turnedAt = now; frame(now); if (far) told(true); };
+const turning = (now) => { if (checking || asleep) return; requestAnimationFrame(turning); if (far && turnedAt && now - turnedAt > turned.T * 1.6 + 1) late++; turnedAt = now; frame(now); if (far) told(true); else if (R) reel(R.beat, state, music.rate); };
 let turnedAt = 0, late = 0;      // (how many turns of the screen were missed: too many, and what is built beside this one must wait, two/shell.js)
 // the check takes the clock over and never makes a sound; in the film the next chapter goes on with it
 let checking = false;
@@ -359,7 +360,7 @@ async function load() {
   const T = REHEARSE ? new Rehearsal(renderer, post) : null; at('warm'); await warmUp(renderer, scene, culler, BEHIND ? 8 : 260, step('warm'), T);
   at('rehearse'); if (T) { stream.tall = innerHeight > innerWidth; const told = await rehearse(T, step('rehearse')); T.end(); window.__review.rehearsal = T.took; if (!stream.whole) stream.only(T.used, T.worn, told); reset(fresh()); resize(); } else if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); }
   at('fill'); if (!stream.whole || stream.every) await stream.prime(R.cp.b, (k) => progress.at('fill', k * 0.7)); if (REHEARSE) { suit(); draw(R.cp.b, 0); if (BEHIND) await rest(); post.keep(); post.show(post.kept, 0.5); post.drop(); draw(R.cp.b, 0); await caughtUp(renderer.getContext()); } stream.release(); if (BEHIND) { await rest(); tidy(); }
-  if (far && UNTIL < END && !BEHIND) await steady(); mark('song'); await tune; if (ahead) ahead.end(); progress.end(REHEARSE); { const shut = ui.closed(); if (far && !BEHIND) { await rest(); tidy(true); await rest(); } await shut; }      // (beside the page there is time for it while the page puts its loading screen away)
+  if (far && UNTIL < END && !BEHIND) await steady(); mark('song'); await tune; await reel.ready; if (ahead) ahead.end(); progress.end(REHEARSE); { const shut = ui.closed(); if (far && !BEHIND) { await rest(); tidy(true); await rest(); } await shut; }      // (beside the page there is time for it while the page puts its loading screen away)
   document.documentElement.classList.remove('loading');
   mark('ready'); { const B = window.__bring; if (B) { B.end(); if (Q.has('times') || Q.has('debug')) B.show(); } } set('title'); canvas.classList.add('on'); const on = film('ready', play, !!SET.auto, () => state === 'play' ? (secAt(END) - secAt(R.beat)) / music.rate : Infinity), goes = on === 'go' && await music.can(); if (on) document.body.classList.add('film'); const place = soon !== null ? { pct: soon } : on && film('place'); if (place && place.pct > 0) { if (WATCH) reset({ b: beatOf(place.pct), crowns: 0, gems: 0, jump: true }); else jump(place.pct); } if (on === 'go' && !goes) film('title');
   if (BEHIND) { gated(null); return; } requestAnimationFrame(turning); if (Q.has('check') || on === 'check') inspect(); else if (goes || WATCH && on && on !== 'rest' || SET.auto && (AT !== null || Q.has('go'))) play();      // (in the film one part goes on into the next by itself: the door opens on a line that already runs)

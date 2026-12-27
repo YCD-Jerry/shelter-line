@@ -1,13 +1,10 @@
-// Before the first song, one take, straight down: stars and a white trail; the sun on a sea of cloud; through it, and out at its
-// underside, that is drawn down into a point; a second sea, already night, with the lights of towns in its gaps, and the piece goes into
-// it; and under that, still, the whole round lake, with the comet lying in it as one stroke of light. Then the eyes go up, and it is
-// the roof. What is seen until then is painted (p_fall.js); here is only how long it takes, and how the look comes down from the sky to the
-// roof. Only numbers, no Three.js.
+// Before the first song: the comet comes down through the clouds. That is a take of film laid over the picture (shared/reel.js; chart.json,
+// "film", which is only in the private page). Under it one looks up at the night over the roof; where the film ends, the look comes down
+// from the sky to the roof. Here is only that look: numbers, no Three.js.
 const { min, max, sin, cos, PI, hypot } = Math, clamp = (v) => min(1, max(0, v)), quint = (t) => { t = clamp(t); return t * t * t * (t * (6 * t - 15) + 10); };
 
 export const SPB = 0.7205, LEAD = 36, SECS = LEAD * SPB;      // (how long it is: chart.json, lead_beats)
-export const TURN = SECS - 1.6 * SPB;                       // from here on it is the roof: nothing but sky is in the picture then
-export const RATE = 1.475;                                  // so many seconds of the take in one of ours (p_fall.js, F)
+export const TURN = SECS - 1.6 * SPB;                       // the film is over by then
 
 const norm = (v) => { const l = hypot(...v) || 1; return v.map(q => q / l); }, RAD = PI / 180;
 const TOP = 68, LENS = { wide: 52, tall: 72 };               // how far up one looks at the end, and the lens

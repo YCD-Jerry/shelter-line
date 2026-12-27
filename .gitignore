@@ -1,5 +1,6 @@
 # 音频不进仓库（版权）
 audio/
+*.mp4
 *.mp3
 *.wav
 *.flac

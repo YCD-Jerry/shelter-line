@@ -12,6 +12,7 @@ import * as ui from '../engine/ui.js';
 import { Music } from '../engine/audio.js';
 import { OPEN, END, START, secAt, pctAt } from '../engine/path.js';
 import { skin } from '../engine/skinset.js';
+import { reel } from '../reel.js';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), KEPT = /^your-name/, SHOWN = 6;      // (so many pictures it goes along unseen)
 const film = (what, ...a) => { try { if (parent !== window && parent.film) { return parent.film[what](...a) || true; } } catch { /* somebody else's page */ } return false; };
@@ -45,7 +46,7 @@ class Runner {
       case 'ui': if (d.f === 'loading') { [this.k, this.secs, this.guess] = d.a; if (mine && !waiting || waiting && this === next) ui.loading(this.k, this.secs); { const p = this === next ? now : this === after ? next : null; if (p && !p.ready && performance.now() - this.told > 200) { this.told = performance.now(); p.say('behind', { secs: this.guess }); } } } else if (mine && ui[d.f] && !(waiting && d.f === 'show')) ui[d.f](...d.a); break;
       case 'music': if (mine) music[d.f](...d.a); break;
       case 'start': if (mine) await music.start(d.beat); answer(clock()); break;
-      case 'tune': await tune; answer(); break;
+      case 'tune': await tune; await reel.ready; answer(); break;
       case 'can': answer(await music.can()); break;
       case 'closed': if (mine) await ui.closed(); answer(); break;
       case 'want': answer(await fetch(d.u).then(r => r.ok ? r.blob() : null).catch(() => null)); break;
@@ -142,7 +143,7 @@ let again = 0;
 // ---------------------------------------------------------------- what the page tells, picture by picture
 let bar, was = {}, wore = skin; const watched = ['quality', 'guide', 'calm', 'auto'];
 function flush() { for (const n of watched) if (was[n] !== ui.SET[n]) { was[n] = ui.SET[n]; for (const r of [now, next, after]) if (r) r.say('set', { n, v: was[n] }); } if (wore !== skin) { wore = skin; for (const r of [now, next, after]) if (r) r.say('kept', { all: kept() }); } }
-function turn(t) { if (over) return; requestAnimationFrame(turn); music.sync(t); flush(); const c = { ...clock(), k: 'clock' }; for (const r of [now, next, after]) if (r && r.st.state !== 'load') r.post(c); bar.at(now.st.b); }
+function turn(t) { if (over) return; requestAnimationFrame(turn); music.sync(t); flush(); const c = { ...clock(), k: 'clock' }; for (const r of [now, next, after]) if (r && r.st.state !== 'load') r.post(c); bar.at(now.st.b); reel(now.st.b, now.st.state, music.rate); }
 // (the settings lie over the game: it must know, or a key would go to both)
 function sheet(on) { film('sheet', on); Promise.resolve().then(() => { now.say('at', { at: ui.at() }); }); }
 
