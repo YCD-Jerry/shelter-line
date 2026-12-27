@@ -84,7 +84,7 @@ export function heroPose(o, b, portrait, drift = [0, 0, 0]) {
 }
 // before the song, and as it comes in: the chapter's own pictures (level.js LEVEL.lead: { till: beats after the start, pose(b, tall, o, where the line starts) })
 export function leadPose(o, b, portrait) { const L = LEVEL.lead; if (L && b < START + L.till) L.pose(b - START, portrait, o, posAt(START)); for (const q of TAKES) if (b >= q.from && b < q.to) q.pose(b, portrait, o); return o; }
-// pictures of their own in the middle of a chapter, somewhere else altogether, cut to on the beat: a place puts them in while it is built (places/fall.js): { from, to, pose(b, tall, o) }
+// pictures of their own in the middle of a chapter, somewhere else altogether, cut to on the beat: a place puts them in while it is built (ch1/level/people.js): { from, to, pose(b, tall, o) }
 export const TAKES = [];
 // the camera breathes with the music: on every beat the view draws in a little and lets go, a little more on the first of
 // a bar. Under one degree: felt, not seen. Falls silent where the player rests

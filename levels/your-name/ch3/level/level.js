@@ -3,12 +3,12 @@
 // The line in your hand is his (blue) up to beat 46 and hers (red) from there to the end.
 import { shot } from 'engine/shots.js';
 
-export const HERS = 46, SPLIT = 176, TRIP = 266, FALL = 267.6, HAND = 268.4, SIGNS = [272.666, 272.999, 273.332], AWAY = 280.4, FROM = 456.8, STRIKE = 463.4, BLANK = 467, OVER = 470;       // (FROM: the three pictures begin; STRIKE: it is in the lake; BLANK: all is white, and white it stays: the quiet passage after this song, mid3, begins in it)
+export const HERS = 46, SPLIT = 176, TRIP = 266, FALL = 267.6, HAND = 268.4, SIGNS = [272.666, 272.999, 273.332], AWAY = 280.4, FROM = 456.8, STRIKE = 467.4, BLANK = 471, OVER = 474;       // (FROM: the piece comes down, a film, ../../shared/reel.js: chart.json's `film` on the page; STRIKE: it is in the lake; BLANK: all is white, and white it stays: the quiet passage after this song, mid3, begins in it)
 
 export const LEVEL = {
   id: 'your-name-3', title: { zh: '火花', en: 'Sparkle', ja: 'スパークル' }, sub: { zh: '第三章', en: 'Chapter three', ja: '第三章' },
   line: 0x2f8fff, who: { a: 0x2f8fff, b: 0xe62a2a, swaps: [[HERS - 1.5, HERS + 2.5]] },
-  pale: [[STRIKE - 0.5, STRIKE + 0.2, 1], [BLANK - 0.4, OVER + 1, 1]],      // a white flash on purpose, a quarter of a second, and the white it ends in: the check (shared/engine/check.js) lets these pass
+  pale: [[BLANK - 0.4, OVER + 1, 1]],      // the white it ends in, on purpose: the check (shared/engine/check.js) lets it pass
   // the clear road over the clouds that chapter 2 ended on
   hero: { wide: { p: [-10, 2.6, -8.5], t: [9, 4.4, 4.5], fov: 46 }, tall: { p: [-13, 3.4, -7.5], t: [8, 5.2, 1.5], fov: 64 } },
 };
@@ -54,6 +54,6 @@ export const VIEWS = [
   { b: 425, ease: 9, sky: 0.46, turn: 15, far: 1.3, line: 0.82, fov: 6, tallSky: 0.42, tallFar: 1.3, tallLine: 0.78 },
   { b: 439, ease: 10, sky: 0.51, turn: 18, far: 1.0, line: 0.84, fov: 5, tallSky: 0.44, tallFar: 1.1, tallLine: 0.8 },       // between the walls
   { b: 454, ease: 11, sky: 0.56, turn: 38, far: 0.78, line: 0.8, fov: 0, tallSky: 0.48, tallFar: 0.95, tallLine: 0.82 },    // straight at the door: red light, and she before it
-  { b: 459, ease: 2, sky: 0.46, turn: 60, far: 1.4, fov: 6 },                                     // and where it comes down
+  { b: 459, ease: 2, sky: 0.46, turn: 60, far: 1.4, fov: 6 },                                     // (unseen under the film: it goes to where it is seen from. The trees keep out of its way from here on)
   { b: 463, ease: 2, sky: 0.40, turn: 84, far: 3.4, fov: 8, line: 0.9, tall: 70, tallSky: 0.4, tallFar: 3.2, tallLine: 0.86 },                                     // over the lake
 ];

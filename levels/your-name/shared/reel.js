@@ -1,6 +1,8 @@
-// A take of film before the song, shown as film: it lies over the game's picture, under the screens, and goes by the same clock as the
+// A take of film before the song, or in the middle of it where nobody taps, shown as film: it lies over the game's picture, under the screens, and goes by the same clock as the
 // music (in the page itself, not in a helper). Which one: chart.json, "film": { "file": "audio/opening.mp4", "beats": 34.2 }. Like the song it is never in here, only put beside the
 // page it is for. Without it, or where it cannot be shown, one sees what lies under it: the sky over the first place.
+// "from": the beat it is cut to (else it opens the chapter); "soft": so many seconds it takes to go over into the game's own picture;
+// "pan": [[second, which part of it an upright screen shows, 0 its left edge, 1 its right], ...]
 // "meet": what is bright in its last picture is laid upon the same thing in the game's own picture while the one goes over into the other: { "at": where it is in the film,
 // "wide" and "tall": [where it is in the game's picture on such a screen, how much larger, how many degrees to turn] }, places as parts of the width and the height
 //   reel(b, state, rate)     every picture: the beat, what the game does (main.js), how fast it goes
@@ -8,7 +10,8 @@
 import { CHART } from './engine/chart.js';
 import { OPEN, secAt } from './engine/path.js';
 
-const F = !window.__far && CHART.film && CHART.film.file ? CHART.film : null, SOFT = 1.3, MEET = 2.6;      // (so many seconds it takes to go over into the game's own picture, and to come to lie upon it)
+const F = !window.__far && CHART.film && CHART.film.file ? CHART.film : null, MEET = 2.6;      // (so many seconds it takes to come to lie upon the game's own picture)
+const FROM = F && (F.from ?? OPEN), SOFT = F && (F.soft ?? 1.3), PAN = F && (F.pan || [[0, 0.5]]);
 let v = null, good = false, seen = -1;
 const between = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -29,9 +32,9 @@ function lay(pan, k) {
 }
 
 export function reel(b, state, rate = 1) {
-  if (!good) return; const t = secAt(b) - secAt(OPEN), end = secAt(OPEN + F.beats) - secAt(OPEN), k = document.getElementById('cv').classList.contains('on') ? 1 - between(end - SOFT, end, t) : 0;
+  if (!good) return; const t = secAt(b) - secAt(FROM), end = secAt(FROM + F.beats) - secAt(FROM), k = (F.from === undefined || t >= 0) && document.getElementById('cv').classList.contains('on') ? 1 - between(end - SOFT, end, t) : 0;
   if (k !== seen) { seen = k; v.style.opacity = k; v.style.visibility = k > 0 ? '' : 'hidden'; }
-  lay((69 - 24 * between(2.5, 6, t) + 5 * between(20, 23, t)) / 100, F.meet ? between(end - MEET, end - 0.7, t) : 0);      // (upright: the comet, the sun beside it, the lake)
+  lay(PAN.reduce((p, [s, v], i) => i ? p + (v - PAN[i - 1][1]) * between(PAN[i - 1][0], s, t) : v, 0), F.meet ? between(end - MEET, end - 0.7, t) : 0);      // (upright: the comet, the sun beside it, the lake)
   if (k === 0) { if (!v.paused) v.pause(); return; }
   const off = t - v.currentTime, on = state === 'play' && t < v.duration - 0.05;
   if (!on) { if (!v.paused) v.pause(); if (Math.abs(off) > 0.05 && !v.seeking && t < v.duration) v.currentTime = Math.max(0, t); return; }
