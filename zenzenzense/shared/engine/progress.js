@@ -7,7 +7,8 @@
 import { load, save, NAME } from './store.js';
 import USUAL from './usual.js';
 
-const N = 32, STRAIGHT = Array.from({ length: N + 1 }, (_, i) => i / N), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+// (what a chapter's first stretch, or only its beginning, costs of what the whole of it does; until this device has measured one)
+const PART = { First: 0.42, Start: 0.16 }, N = 32, STRAIGHT = Array.from({ length: N + 1 }, (_, i) => i / N), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 // one thing that takes its time: secs, how long it is thought to take; curve[i], the share of that time that was over when i of N parts were done
 class Lane {
   constructor(secs, curve) { this.secs = secs; this.curve = curve || STRAIGHT; this.k = 0; this.seen = [[0, 0]]; }
@@ -23,7 +24,7 @@ export class Progress {
     this.kind = kind; const mine = load('pace' + kind, null), any = load('paceAny' + kind, null), usual = USUAL[NAME] || {}, there = any && (USUAL[any.of] || {}); this.known = !!(mine || any); this.show = show; this.names = ['files', ...stages]; this.took = {};
     // (as fast as the last one was: stage by stage, and what that one says nothing about as the whole of it)
     const whole = any ? Object.keys(any.pace).reduce(([a, b], n) => there[n] ? [a + any.pace[n].secs, b + there[n].secs] : [a, b], [0, 0]) : [1, 1], all = whole[1] > 0 ? whole[0] / whole[1] : 1;
-    const lane = (n) => { if (mine && mine[n]) return new Lane(mine[n].secs, mine[n].curve); const u = usual[n] || { secs: 0.3 }, r = any && any.pace[n] && there[n] && there[n].secs > 0.2 ? any.pace[n].secs / there[n].secs : all; return new Lane(u.secs * r, u.curve); };
+    const lane = (n) => { if (mine && mine[n]) return new Lane(mine[n].secs, mine[n].curve); const w = usual[n] || { secs: 0.3 }, u = { ...w, secs: w.secs * (any || n === 'files' || n === 'song' ? 1 : PART[kind] || 1) }, r = any && any.pace[n] && there[n] && there[n].secs > 0.2 ? any.pace[n].secs / there[n].secs : all; return new Lane(u.secs * r, u.curve); };
     this.lanes = this.names.map(lane); this.tune = lane('song'); this.i = 0; this.t = 0; this.top = 0; this.hidden = document.hidden; document.addEventListener('visibilitychange', () => { this.hidden = true; });
     this.sum = this.lanes.reduce((a, l) => a + l.secs, 0); this.ts = 0; this.sung = null;
   }
