@@ -76,7 +76,8 @@ export async function run(o) {
 }
 // (a processor with few cores: the first stretch is built first, and only what comes after that goes on side by side)
 const MANY = (navigator.hardwareConcurrency || 4) > 5; let pair = false;
-const CHAIN = MANY || Q.get('two') === '3';
+// (not on a phone: three at once take more memory there, and one stop in the middle of the song costs more than the three seconds won before it)
+const CHAIN = MANY && !coarse || Q.get('two') === '3';
 function behind(until = 0) { const c = document.createElement('canvas'); c.style.cssText = 'transition:none;opacity:1;visibility:hidden'; (next ? next.canvas : $('cv')).before(c); const r = new Runner({ canvas: c, until, behind: true }); if (next) after = r; else next = r; turns(); }
 // the second one is not needed any more, or cannot go on: the third moves up
 function skip() { const r = next; next = after; after = null; r.gone(); r.canvas.remove(); if (!next) behind(); turns(); }
