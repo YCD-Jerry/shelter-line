@@ -38,7 +38,7 @@ export const VIEWS = [
   { b: 127, sky: 0.56, turn: 0, tall: 0, far: 1.5, fov: 2, line: 0.86, tallSky: 0.46, tallLine: 0.74, tallFar: 1.2, ease: 2 },
   { b: 131.2, sky: 0.15, turn: -16, tall: 6, far: 2.0, fov: 4, line: 0.86, tallSky: 0.2, tallFar: 1.6, ease: 2.2 },
   { b: 135, ...LOOKUP, sky: 0.62, turn: 0, tall: 0, ease: 2.4 },
-  { b: 141, sky: 0.52, turn: 30, tall: 12, far: 0.95, fov: 6, line: 0.84, tallSky: 0.44, tallLine: 0.78, tallFar: 0.9, ease: 3 },
+  { b: 141, sky: 0.52, turn: 30, tall: 12, far: 0.95, fov: 6, line: 0.84, tallSky: 0.44, tallLine: 0.78, tallFar: 1.0, tallSide: 2.6, ease: 3 },
   { b: 151, sky: 0.55, turn: 7.5, tall: 7.5, far: 0.9, fov: 4, line: 0.81, tallSky: 0.42, tallLine: 0.72, tallFar: 0.8, ease: 2 },       // his roof: the red tower to the right, the city hall, where the way goes, to the left ...
   { b: 157, sky: 0.42, turn: -6, tall: -4, far: 1.6, fov: 14, line: 0.74, tallSky: 0.38, tallFar: 1.3, ease: 4 },      // ... one flight ...
   { b: 161, sky: 0.30, turn: -6, tall: -4, far: 1.7, fov: 14, line: 0.70, tallSky: 0.30, tallFar: 1.4, ease: 3.6 },
