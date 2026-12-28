@@ -104,7 +104,7 @@ function open() {
 // done there and while the film plays is done here (before), and the first helper, when it is ready, is put where the song is: under the film, nobody sees it come.
 // Not ready when the film ends: then it is waited for there, as at the end of the first stretch.
 //   pre: { state: 'title' | 'starting' | 'play' | 'pause' | 'wait', b: the beat; from: where the music was begun; sent: the game is on its way; skip: straight to the song }
-let pre = null, early = false; const LAST = reel.till - 2.6 / SPB;      // (by then the game must stand: the film begins to go over into it)
+let pre = null, early = false, told = 0; const LAST = reel.till - 2.6 / SPB;      // (by then the game must stand: the film begins to go over into it)
 async function ahead() {
   early = true; if (window.__bring && window.__bring.now) window.__bring.now(); const long = secAt(LAST) - secAt(OPEN); let here = false; Promise.all([tune, reel.ready]).then(() => { here = true; });
   for (;;) { if (!early || over) return; const more = now.guess * 0.8 - long; if (here && more <= 0) break; ui.loading(Math.min(0.97, heard * 0.7 + (here ? 0.2 : 0)), here ? more : -1); await nap(60); }
@@ -118,7 +118,8 @@ const before = {
   home() { music.stop(0.3); pre.state = 'title'; pre.b = OPEN; ui.passing(false); ui.show('title'); film('title'); },
   skip() { if (pre.state !== 'play' || pre.sent) return; if (now.ready) { drop(); now.say('straight'); } else { pre.skip = true; stay(); } },
   tap() { if (pre.state === 'title') before.go(OPEN); }, key(k) { if (k === 'Escape' || k === 'KeyP') before[pre.state === 'pause' ? 'resume' : 'pause'](); else if (k === 'KeyA') ui.setAuto(ui.SET.auto ? 0 : 1); },
-  at(t) { if (pre.state !== 'play') return; pre.b = Math.max(pre.from, music.beatAt(t) - music.latency * music.rate / SPB); if (pre.b >= LAST && !pre.sent) stay(); },
+  at(t) { if (pre.state === 'wait' && t - told > 500) { told = t; now.say('all fed'); } if (pre.state !== 'play') return;      // (waited for: it need not run smoothly first, main.js steady)
+    pre.b = Math.max(pre.from, music.beatAt(t) - music.latency * music.rate / SPB); if (pre.b >= LAST && !pre.sent) stay(); },
 };
 // the first one stands: it goes where the song is (the clock it is given is the one that runs already, 'start'), or takes up what was waiting for it
 function join() { if (pre.skip) { drop(); ui.show('play'); now.say('straight'); } else if (pre.state === 'play') { if (!pre.sent) { pre.sent = true; now.say('go'); } } else if (pre.state === 'wait') before.go(LAST); }
