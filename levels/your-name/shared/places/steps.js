@@ -11,7 +11,7 @@
 //   hill = { at(left, into) -> { x, z }, HT, LEN }        metres to the left of the middle and into the picture; how high they end, how long they are
 // In here everything stands in the stairs' own measure: x to the left as one looks up, y up, z into the hill.
 import * as THREE from 'three';
-import { mesh, Kit, craft, box, once, METAL, PAINT as FLAT, tube, ball, glowTex, canvasTex } from 'models/core.js';
+import { mesh, Kit, craft, box, once, METAL, PAINT as FLAT, tube, ball, glowTex, canvasTex, stuckOn } from 'models/core.js';
 import * as M from 'models/plants.js';
 import { broad, farBroad, heap, potted } from 'models/broad.js';
 import { cherry } from 'models/cherry.js';
@@ -150,7 +150,7 @@ const lowHouse = (i, w, d, h, door) => laneHouse({ w, d, h, tone: WALLS[i % 6], 
 
 // the two boards on the pole at the foot of the steps, white on green and on blue, as they hang in every quarter of Tokyo
 const GOTHIC = '"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans CJK JP","Noto Sans JP",sans-serif';
-const board = (name, w, h, draw) => once('steps board ' + name, () => { const o = mesh(new THREE.PlaneGeometry(w, h).rotateY(PI), new THREE.MeshStandardMaterial({ map: canvasTex(Math.round(w * 290), Math.round(h * 290), draw), roughness: 0.7 }), 0, 0, 0, false); o.receiveShadow = true; o.name = name; return o; });
+const board = (name, w, h, draw) => once('steps board ' + name, () => { const o = mesh(new THREE.PlaneGeometry(w, h).rotateY(PI), stuckOn(new THREE.MeshStandardMaterial({ map: canvasTex(Math.round(w * 290), Math.round(h * 290), draw), roughness: 0.7 })), 0, 0, 0, false); o.receiveShadow = true; o.name = name; return o; });
 const words = (g, list, x, y, size, step) => { g.fillStyle = '#f4f7f4'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${size}px ${GOTHIC}`; [...list].forEach((c, i) => step ? g.fillText(c, x, y + i * step) : 0); if (!step) g.fillText(list, x, y); };
 // one who runs, to the left, into a round white field: here one is safe
 const refuge = () => board('the way to safety', 0.705, 0.82, (g, w, h) => { g.fillStyle = '#23805a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f4f7f4'; g.lineWidth = w * 0.022; g.strokeRect(w * 0.04, w * 0.04, w * 0.92, h - w * 0.08);
