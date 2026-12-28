@@ -83,8 +83,10 @@ export function grows(s, r, gone = false) {
   homes(); const d = shore(s, r, gone); if (d < 3) return 0; if (gone && hypot(s - K2.s, r - K2.r) < K2.R + 30 + 70 * patch(s * 0.02 + 5, r * 0.02)) return 0; const along = s > MAP.lane.from && s < MAP.lane.to; if (along && r > -9 && r < 9) return 0; if (home(s, r) < 9.5) return 0;
   if (hypot(s - MAP.school.s, r - MAP.school.r) < 30 || r < 0 && r > -32 && (abs(s - MAP.shrine.s) < 5 || abs(s - MAP.hall.s) < 14)) return 0;
   if (d < 15 && bluff(s, r) > 0.4) return 0; const n = patch(s * 0.011, r * 0.011) * 0.7 + patch(s * 0.03 + 9, r * 0.03) * 0.3, m = wave(s, r, 0.055, 9);
-  if (along && s > -440 && r > -40 && r < 66 || home(s, r) < 22) return m > 0.62 ? 1 : m < 0.24 ? 2 : m < 0.44 ? 3 : 1;
-  if (r > K.r && river.near(s, r).d < half(river.near(s, r)) - 6 && n < 0.62) return 3; return n > 0.54 ? 2 : 1;
+  // (no field on a slope that falls more than a third of a metre in a metre: there are trees. Else the side of a hill stands bare in the middle of its wood)
+  const field = () => r < 66 || hypot(ground(s + 7, r, gone) - ground(s - 7, r, gone), ground(s, r + 7, gone) - ground(s, r - 7, gone)) < 14 * 0.36 ? 3 : 1;
+  if (along && s > -440 && r > -40 && r < 66 || home(s, r) < 22) return m > 0.62 ? 1 : m < 0.24 ? 2 : m < 0.44 ? field() : 1;
+  if (r > K.r && river.near(s, r).d < half(river.near(s, r)) - 6 && n < 0.62) return field(); return n > 0.54 ? 2 : 1;
 }
 // the waterline of the tongue of land from one side of its root round to the other: [s, r, ns, nr (toward the water), how high 0..1]
 export function bank() {

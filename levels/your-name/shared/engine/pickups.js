@@ -94,7 +94,8 @@ export class Pickups {
     this.n = 0; const { M, q, e, v, s } = this;
     for (const o of this.S.run) { o.t += dt; const t = o.t;
       if (o.kind === 'gem') {
-        const k = t / 0.5; if (k < 1) { const up = Math.min(1, k / 0.16), a = 1 - sm((k - 0.3) / 0.7); this.put(o.x, o.y, o.z, 0.8 + 2.3 * out(up), 0.72, 0.9, 1, a, 1, o.a + t * 1.2); this.put(o.x, o.y, o.z, 1.0 + 0.9 * k, 0.85, 0.95, 1, a * 0.9); }
+        const k = t / 0.5; if (k < 1) { const up = Math.min(1, k / 0.16), a = 1 - sm((k - 0.3) / 0.7); this.put(o.x, o.y, o.z, 0.6 + 1.0 * out(up), 0.72, 0.9, 1, a * 0.85, 1, o.a + t * 1.2); this.put(o.x, o.y, o.z, 0.6 + 0.35 * k, 0.85, 0.95, 1, a * 0.7);      // (small: the corner after it must be seen)
+        }
         // the ball: 0.3-0.75 s after the head, then once round it, then away to the right and up
         const u = t - 0.3; if (u > 0 && u < 1.5) { const c = sm(u / 0.42), w = u * 6.2 + o.a, rad = 0.95 * sm(u / 0.3), go = Math.max(0, u - 0.85);
           const hx = head.x + Math.cos(w) * rad, hy = (head.y || 0) + 1.05 + 0.25 * Math.sin(w * 1.3), hz = head.z + Math.sin(w) * rad, x = o.x + (hx - o.x) * c - S2 * go * go * 26, y = o.y + (hy - o.y) * c + 3.2 * go - 3 * go * go, z = o.z + (hz - o.z) * c + S2 * go * go * 26, a = Math.min(1, u * 8) * (1 - sm((u - 1.2) / 0.3));

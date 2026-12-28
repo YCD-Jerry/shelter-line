@@ -11,7 +11,7 @@
 //   hill = { at(left, into) -> { x, z }, HT, LEN }        metres to the left of the middle and into the picture; how high they end, how long they are
 // In here everything stands in the stairs' own measure: x to the left as one looks up, y up, z into the hill.
 import * as THREE from 'three';
-import { mesh, Kit, craft, box, once, METAL, PAINT as FLAT, tube, ball, glowTex } from 'models/core.js';
+import { mesh, Kit, craft, box, once, METAL, PAINT as FLAT, tube, ball, glowTex, canvasTex } from 'models/core.js';
 import * as M from 'models/plants.js';
 import { broad, farBroad, heap, potted } from 'models/broad.js';
 import { cherry } from 'models/cherry.js';
@@ -148,6 +148,16 @@ export function home({ w = 8, d = 8, h = 8, tone = 0xc8ccc4, trim = 0xf0ece2, ro
 const ROOFS = [0x5f8fa6, 0xa8674a, 0x6b7886, 0x7da2ae, 0x8a5a44, 0x55616e, 0xb87a52], WALLS = [0xe6e2d8, 0xd2c6b0, 0xc3cfd2, 0xe9dcc2, 0xb9c4bc, 0xd9d4cc];
 const lowHouse = (i, w, d, h, door) => laneHouse({ w, d, h, tone: WALLS[i % 6], roof: i % 5 === 3 ? 'flat' : 'gable', tile: ROOFS[i % 7], boards: i % 2 ? 0.42 : 0, door, seed: 40 + i });
 
+// the two boards on the pole at the foot of the steps, white on green and on blue, as they hang in every quarter of Tokyo
+const GOTHIC = '"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans CJK JP","Noto Sans JP",sans-serif';
+const board = (name, w, h, draw) => once('steps board ' + name, () => { const o = mesh(new THREE.PlaneGeometry(w, h).rotateY(PI), new THREE.MeshStandardMaterial({ map: canvasTex(Math.round(w * 290), Math.round(h * 290), draw), roughness: 0.7 }), 0, 0, 0, false); o.receiveShadow = true; o.name = name; return o; });
+const words = (g, list, x, y, size, step) => { g.fillStyle = '#f4f7f4'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${size}px ${GOTHIC}`; [...list].forEach((c, i) => step ? g.fillText(c, x, y + i * step) : 0); if (!step) g.fillText(list, x, y); };
+// one who runs, to the left, into a round white field: here one is safe
+const refuge = () => board('the way to safety', 0.705, 0.82, (g, w, h) => { g.fillStyle = '#23805a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f4f7f4'; g.lineWidth = w * 0.022; g.strokeRect(w * 0.04, w * 0.04, w * 0.92, h - w * 0.08);
+  const u = w / 100, line = (d, pts) => { g.lineWidth = d * u; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x * u, y * u) : g.moveTo(x * u, y * u)); g.stroke(); }; g.lineCap = g.lineJoin = 'round'; g.fillStyle = '#f4f7f4'; g.beginPath(); g.arc(43 * u, 19 * u, 6.6 * u, 0, 7); g.fill();
+  line(11, [[48, 33], [54, 50]]); line(5.5, [[46, 31], [33, 36], [28, 45]]); line(5.5, [[49, 31], [62, 37], [70, 32]]); line(7, [[54, 51], [40, 57], [36, 70]]); line(7, [[55, 51], [66, 61], [79, 62]]); line(3, [[20, 76], [80, 76]]); words(g, '避難場所', w / 2, h * 0.845, w * 0.175); });
+const quarter = (name) => board('the name of the quarter ' + name, 0.705, 1.655, (g, w, h) => { g.fillStyle = '#2b63a8'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f4f7f4'; g.lineWidth = w * 0.022; g.strokeRect(w * 0.04, w * 0.04, w * 0.92, h - w * 0.08); words(g, name, w / 2, h * 0.21, w * 0.60, h * 0.285); });
+
 export function* steps(W, { x: X, z: Z, ry = PI / 4, roofs = 18, lots = [], flats = true }, seen = []) {
   const [back, backR = back] = [].concat(roofs);
   const s = Math.sin(ry), c = Math.cos(ry), at = (l, i) => ({ x: X + c * l + s * i, z: Z - s * l + c * i }), put = (o, l, y, i, r = 0, wet = true) => { const p = at(l, i); W.add(o, p.x, p.z, { y, ry: ry + r }); if (wet) seen.push(o); return o; }, spot = (l, y, i, r = 0, k = 1) => { const p = at(l, i); return [p.x, y, p.z, ry + r, k]; };      // (wet: it shows in the wet street; what stands high up does not, and is not drawn twice)
@@ -175,10 +185,10 @@ export function* steps(W, { x: X, z: Z, ry = PI / 4, roofs = 18, lots = [], flat
   // ---- small things in front: the mirror, poles with their boards and a lamp, the barrier at the top
   const t = new Kit(16);
   for (const x of [-1.5, 1.5]) t.add(tube([[x - 0.8, HT, LEN + 3], [x - 0.8, HT + 1.5, LEN + 3], [x - 0.5, HT + 1.8, LEN + 3], [x + 0.5, HT + 1.8, LEN + 3], [x + 0.8, HT + 1.5, LEN + 3], [x + 0.8, HT, LEN + 3]], 0.07, 26, 7), 0xd8d4c4, METAL);
-  // the boards on the left pole: a runner on green, a row of bars on blue
-  const px = HW + 1.5, pz = -1.7; t.add(box(0.95, 1.1, 0.08, 0.02), 0x2f8f6a, FLAT, px, 4.0, pz - 0.30); t.add(box(0.95, 2.2, 0.08, 0.02), 0x2f6fb4, FLAT, px, 2.3, pz - 0.30); for (const [x, y, w, h, rz] of [[0.05, 4.32, 0.16, 0.16, 0.8], [0, 4.08, 0.14, 0.36, -0.3], [-0.12, 3.82, 0.34, 0.10, 0.7], [0.16, 3.80, 0.32, 0.10, -0.8], [0.18, 4.12, 0.26, 0.08, 0.4]]) t.add(thin(w, h, 0.03), 0xf4f6f2, FLAT, px + x, y, pz - 0.36, { rz }); for (let i = 0; i < 4; i++) t.add(thin(0.46, 0.09, 0.03), 0xf4f6f2, FLAT, px, 3.0 - i * 0.44, pz - 0.36), t.add(thin(0.09, 0.30, 0.03), 0xf4f6f2, FLAT, px + (i % 2 ? 0.1 : -0.1), 3.0 - i * 0.44, pz - 0.36);
+  // the boards on the left pole: the way to where one is safe, and the quarter's name
+  const px = HW + 1.5, pz = -1.7; t.add(box(0.72, 0.84, 0.08, 0.02), 0x23805a, FLAT, px, 3.9, pz - 0.30); t.add(box(0.72, 1.68, 0.08, 0.02), 0x2b63a8, FLAT, px, 2.6, pz - 0.30);
   t.add(tube([[px, 6.6, pz], [px - 0.8, 6.9, pz - 0.1], [px - 1.5, 6.9, pz - 0.1]], 0.05, 12, 6), IRON, METAL); t.add(box(1.7, 0.2, 0.34, 0.05), 0xdfe3e2, METAL, px - 2.0, 6.86, pz - 0.1); t.add(box(1.5, 0.06, 0.2, 0.02), 0xffffff, FLAT, px - 2.0, 6.74, pz - 0.1);
-  const small = craft(t.geo(0, 1)); small.name = 'stairs things'; put(small, 0, 0, 0); put(makeCornerMirror({}), -HW - 4.9, 0, -4.6, PI); yield;
+  const small = craft(t.geo(0, 1)); small.name = 'stairs things'; put(small, 0, 0, 0); for (const [o, y] of [[refuge(), 3.9], [quarter('須賀町'), 2.6]]) put(o, px, y, pz - 0.345); put(makeCornerMirror({}), -HW - 4.9, 0, -4.6, PI); yield;
   // (UP: how high they hold on to the plastered house. High: whoever stands on the steps is never seen with a wire across the face)
   const UP = 10.6, P = [[px, 0, pz], [HW + 1.5, on(BOLD) + 0.3, BOLD - 0.9], [-HW - 4.9, UP - 8.0, -2.3], [HW + 2.6, HT + 1, 23], [-HW - 2.8, HT, 25.6]]; P.forEach(([l, y, i], n) => { if (n !== 2) put(makeUtilityPole({ seed: 1 }), l, y, i); });
   { const k = new Kit(18), [l, , i] = P[2]; k.add(box(0.16, 1.3, 0.14, 0.02), IRON, METAL, l, UP - 0.35, -1.88); for (const y of [UP, UP - 0.7]) { k.add(thin(0.09, 0.09, 0.5), IRON, METAL, l, y - 0.12, -2.1); k.add(new THREE.CylinderGeometry(0.07, 0.10, 0.20, 9), 0xf2f0ea, FLAT, l, y, i); } const o = craft(k.geo(0)); o.name = 'wires on the wall'; put(o, 0, 0, 0); }      // (the third holds on to the house)
