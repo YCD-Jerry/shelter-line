@@ -1,0 +1,16 @@
+{
+ "format": "dancing-line-chart",
+ "version": 1,
+ "note": "A quiet passage between chapter 3 and 4: nothing is counted, the line finds its own way. One beat is one second. asks: what the player does himself: he opens his hand.",
+ "watch": true,
+ "audio": { "file": null, "bpm": 60, "offset_s": 0, "beats_per_bar": 4 },
+ "line": { "speed_mps": 2.2, "start_dir": "A", "width_m": 0.5 },
+ "start_beat": 0,
+ "end_beat": 39,
+ "stop_beat": 20.2,
+ "rests": [{ "from": 0.02, "to": 12.4, "down": 0.05, "up": 1.6 }],
+ "asks": [{ "beat": 8.6 }],
+ "sections": [{ "id": "dawn", "bars": [1, 4], "difficulty": 1 }, { "id": "bridge", "bars": [5, 9], "difficulty": 1 }],
+ "hops": [], "gems": [], "crowns": [], "saves": [], "signs": [],
+ "taps": [{ "beat": 13.0 }, { "beat": 14.0 }, { "beat": 15.0 }, { "beat": 16.0 }, { "beat": 17.0 }, { "beat": 18.0 }, { "beat": 19.0 }]
+}

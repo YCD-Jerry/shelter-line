@@ -1,5 +1,6 @@
 # 音频不进仓库（版权）
 audio/
+*.mp4
 *.mp3
 *.wav
 *.flac
@@ -34,3 +35,6 @@ pack/windows/node_modules/
 *.pass
 *.apk
 *.idsig
+
+# 《你的名字》：边玩边备用的成品，tools/files.cjs 每次重新做
+levels/your-name/**/*.made.js

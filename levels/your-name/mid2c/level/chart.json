@@ -1,0 +1,141 @@
+{
+ "format": "dancing-line-chart",
+ "version": 1,
+ "watch": true,
+ "note": "Between chapter 2 and 3: twilight on the rim. One beat is one second. The drawn way is his body's; hers is in level.js (others). Four things are done by hand: he writes three strokes in her palm; when it is her turn, nothing answers, and it is night.",
+ "audio": {
+  "file": null,
+  "bpm": 60,
+  "offset_s": 0,
+  "beats_per_bar": 4
+ },
+ "line": {
+  "speed_mps": 6,
+  "start_dir": "B",
+  "width_m": 0.5
+ },
+ "start_beat": 0,
+ "end_beat": 60,
+ "stop_beat": 27,
+ "tail_beats": 0,
+ "rests": [
+  {
+   "from": 8.3,
+   "to": 18.6,
+   "down": 0.8,
+   "up": 1.2
+  }
+ ],
+ "asks": [
+  {
+   "beat": 48.5
+  },
+  {
+   "beat": 50
+  },
+  {
+   "beat": 51.5
+  },
+  {
+   "beat": 54.5,
+   "dead": true
+  }
+ ],
+ "sections": [
+  {
+   "id": "wood",
+   "bars": [
+    1,
+    2
+   ],
+   "difficulty": 1
+  },
+  {
+   "id": "rim",
+   "bars": [
+    3,
+    15
+   ],
+   "difficulty": 1
+  }
+ ],
+ "hops": [],
+ "gems": [],
+ "crowns": [],
+ "saves": [],
+ "signs": [],
+ "taps": [
+  {
+   "beat": 1.1,
+   "on": "wood"
+  },
+  {
+   "beat": 2.3,
+   "on": "wood"
+  },
+  {
+   "beat": 3.2,
+   "on": "wood"
+  },
+  {
+   "beat": 4.4,
+   "on": "wood"
+  },
+  {
+   "beat": 5.6,
+   "on": "wood"
+  },
+  {
+   "beat": 6.7,
+   "on": "wood"
+  },
+  {
+   "beat": 7.7,
+   "on": "wood"
+  },
+  {
+   "beat": 19.4,
+   "on": "rim"
+  },
+  {
+   "beat": 20.1,
+   "on": "rim"
+  },
+  {
+   "beat": 20.9,
+   "on": "rim"
+  },
+  {
+   "beat": 21.6,
+   "on": "rim"
+  },
+  {
+   "beat": 22.4,
+   "on": "rim"
+  },
+  {
+   "beat": 23.1,
+   "on": "rim"
+  },
+  {
+   "beat": 23.8,
+   "on": "rim"
+  },
+  {
+   "beat": 24.6,
+   "on": "rim"
+  },
+  {
+   "beat": 25.3,
+   "on": "rim"
+  },
+  {
+   "beat": 26.0,
+   "on": "rim"
+  },
+  {
+   "beat": 26.5,
+   "on": "rim"
+  }
+ ]
+}

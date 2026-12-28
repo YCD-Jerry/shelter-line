@@ -1,0 +1,46 @@
+{
+ "format": "dancing-line-chart",
+ "version": 1,
+ "note": "A quiet passage between chapter 1 and 2: the line finds its own way; the player taps once, and the page turns. One beat is one second.",
+ "watch": true,
+ "audio": {
+  "file": null,
+  "bpm": 60,
+  "offset_s": 0,
+  "beats_per_bar": 4
+ },
+ "line": {
+  "speed_mps": 1.35,
+  "start_dir": "A",
+  "width_m": 0.36
+ },
+ "start_beat": 0,
+ "end_beat": 30,
+ "stop_beat": 10.3,
+ "asks": [
+  {
+   "beat": 20.2
+  }
+ ],
+ "sections": [
+  {
+   "id": "lesson",
+   "bars": [
+    1,
+    8
+   ],
+   "difficulty": 1
+  }
+ ],
+ "hops": [],
+ "gems": [],
+ "crowns": [],
+ "saves": [],
+ "signs": [],
+ "taps": [
+  {
+   "beat": 7.6,
+   "on": "her aisle"
+  }
+ ]
+}

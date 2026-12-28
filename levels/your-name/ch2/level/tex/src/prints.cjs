@@ -1,0 +1,26 @@
+// What is printed on the things on her desk (../../lesson.js): the cover of the textbook and the sleeve of the rubber, both invented, in one picture, ../lesson-print.webp:
+// 944 by 640 dots, the cover in the left 453, the sleeve from 464 on (its top above, the side of it below).
+//   node prints.cjs <folder with the packages @fontsource/shippori-mincho and @fontsource/noto-sans-jp, unpacked>      (both SIL Open Font License)
+const fs = require('fs'), path = require('path'), { chromium } = require('playwright'), dir = path.resolve(process.argv[2]), out = path.join(__dirname, '../lesson-print.webp');
+const draw = () => {
+  const W = 944, H = 640, S = 2, c = document.createElement('canvas'); c.width = W * S; c.height = H * S; const g = c.getContext('2d'); g.scale(S, S); let q = 7; const r = () => (q = q * 16807 % 2147483647) / 2147483647, PI = Math.PI, MIN = '"Shippori Mincho"', SANS = '"Noto Sans JP"';
+  const clip = (x, y, w, h, f) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); f(w, h); g.restore(); }, txt = (t, x, y, font, col, sp = 0) => { g.font = font; g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.letterSpacing = sp + 'px'; g.fillText(t, x + sp / 2, y); };
+  // ---- the old texts: a moon over the grasses of autumn, bands of mist before it
+  clip(0, 0, 453, 640, (w, h) => {
+    const G = g.createLinearGradient(0, 0, 0, h); G.addColorStop(0, '#24433f'); G.addColorStop(0.55, '#35605a'); G.addColorStop(1, '#4f7a6a'); g.fillStyle = G; g.fillRect(0, 0, w, h);
+    const m = g.createRadialGradient(286, 330, 60, 286, 330, 260); m.addColorStop(0, 'rgba(240,226,180,.42)'); m.addColorStop(1, 'rgba(240,226,180,0)'); g.fillStyle = m; g.fillRect(0, 0, w, h); g.fillStyle = '#f1e6c6'; g.beginPath(); g.arc(286, 330, 104, 0, PI * 2); g.fill();
+    const mist = (x, y, l, t, a) => { g.fillStyle = `rgba(214,196,142,${a})`; for (const [dx, dy, k] of [[0, 0, 1], [38, t * 0.86, 0.78], [-24, t * 1.72, 0.6]]) { g.beginPath(); g.roundRect(x + dx, y + dy, l * k, t, t / 2); g.fill(); } }; mist(-60, 252, 270, 17, 0.62); mist(250, 392, 300, 15, 0.70); mist(-40, 446, 210, 12, 0.5);
+    // grasses: a stalk that leans, and its plume, hair by hair
+    for (let i = 0; i < 34; i++) { const x = -20 + 500 * ((i * 0.618) % 1), L = 170 + 190 * r(), lean = 30 + 74 * r(), y0 = h + 8, dark = i < 16, col = dark ? '#1f3a36' : i % 3 ? '#a9b98c' : '#d9cd9c'; g.strokeStyle = col; g.lineWidth = dark ? 2.6 : 1.7; g.beginPath(); g.moveTo(x, y0); g.quadraticCurveTo(x + lean * 0.2, y0 - L * 0.62, x + lean, y0 - L); g.stroke();
+      if (i % 2) for (let j = 0; j < 46; j++) { const t = j / 46, px = x + lean * (0.62 + 0.38 * t), py = y0 - L * (0.78 + 0.22 * t), a = -PI / 2 + 0.5 + (r() - 0.3) * 0.9 + (1 - t) * 0.5; g.lineWidth = 1.1; g.globalAlpha = 0.85; g.beginPath(); g.moveTo(px, py); g.quadraticCurveTo(px + Math.cos(a) * 14, py + Math.sin(a) * 14, px + Math.cos(a + 0.7) * (22 + 10 * r()), py + Math.sin(a + 0.7) * 22); g.stroke(); g.globalAlpha = 1; } }
+    g.fillStyle = '#efe7d2'; g.fillRect(40, 44, 122, 226); g.strokeStyle = '#24433f'; g.lineWidth = 1.6; g.strokeRect(47, 51, 108, 212); txt('古', 101, 112, `700 88px ${MIN}`, '#20302e'); txt('典', 101, 206, `700 88px ${MIN}`, '#20302e');
+    txt('高等学校 国語科', 330, 62, `500 19px ${SANS}`, '#e9e0c6', 2); txt('万葉・古今・物語', 330, 92, `500 15px ${MIN}`, '#d6cba6', 2); g.fillStyle = 'rgba(28,48,44,.82)'; g.fillRect(0, 592, w, 48); txt('山 里 書 房', w / 2, 617, `500 19px ${MIN}`, '#e9e0c6', 3); });
+  // ---- the rubber's sleeve
+  clip(464, 0, 480, 640, (w, h) => { const v = Math.round(h * 1.87 / 3.09), C = ['#2f7d74', '#f4f1e8', '#1f4f58']; const side = (y, hh) => { g.fillStyle = C[1]; g.fillRect(0, y, w, hh); g.fillStyle = C[0]; g.fillRect(0, y, 70, hh); g.fillRect(w - 52, y, 52, hh); g.fillStyle = C[2]; g.fillRect(70, y, 12, hh); g.fillRect(w - 64, y, 12, hh); };
+    side(0, v); txt('けしごむ', 250, v * 0.40, `700 72px ${SANS}`, C[2], 1); txt('やわらかく、よく消える', 250, v * 0.66, `500 23px ${SANS}`, C[0], 1); g.fillStyle = C[0]; g.fillRect(112, v * 0.80, 276, 3);
+    side(v, h - v); txt('鉛筆・シャープペンシル用', 250, v + (h - v) * 0.34, `500 22px ${SANS}`, C[2]); txt('山里文具　日本製', 250, v + (h - v) * 0.62, `500 19px ${SANS}`, C[0]); });
+  const o = document.createElement('canvas'); o.width = W; o.height = H; const k = o.getContext('2d'); k.imageSmoothingQuality = 'high'; k.drawImage(c, 0, 0, W, H); return o.toDataURL('image/webp', 0.86);
+};
+(async () => { const css = [['shippori-mincho', 500], ['shippori-mincho', 700], ['noto-sans-jp', 500], ['noto-sans-jp', 700]].map(([p, w]) => fs.readFileSync(path.join(dir, p, w + '.css'), 'utf8').replace(/url\(\.\//g, `url(file://${dir}/${p}/`)).join('\n'), tmp = path.join(require('os').tmpdir(), 'prints.html'), all = '古典高等学校国語科万葉・今物語山里書房けしごむやわらかく、よく消える鉛筆・シャープペンシル用文具日本製';
+  fs.writeFileSync(tmp, `<meta charset="utf-8"><style>${css}</style>` + [500, 700].map((w) => `<p style="font:${w} 20px 'Shippori Mincho'">${all}</p><p style="font:${w} 20px 'Noto Sans JP'">${all}</p>`).join('')); const b = await chromium.launch(), p = await b.newPage(); await p.goto('file://' + tmp); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(500);
+  fs.writeFileSync(out, Buffer.from((await p.evaluate(draw)).split(',')[1], 'base64')); await b.close(); console.log(fs.statSync(out).size >> 10, 'KB'); })();

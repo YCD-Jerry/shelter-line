@@ -1,0 +1,49 @@
+<!doctype html><meta charset="utf-8"><title>cherry blossom</title>
+<!-- Grows the flowering twigs of a Somei Yoshino, the cherry of Japan's streets and river banks, as it stands before its leaves are out: on short spurs all along
+     the twigs umbels of three to five flowers on stalks of an inch, each with five notched petals round a darker heart. A full twig, one that is looser, with
+     buds, for the rim of a crown, and two yards of bough with their whole cloud, for trees further off; writes down what the light needs to know of them
+     (models/cherry.js). No light in the pictures: hue 0 is white, 0.3 pale pink, 0.6 a bud, 0.8 the red of calyx and stalk, 1 bark. grow.cjs runs it -->
+<script type="importmap">{ "imports": { "three": "../../../vendor/three.module.min.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { Heap, painter, rng, V, clamp, lerp, smooth, TAU, PI, sin, cos, min, max, round, floor, abs, hypot, sqrt } from './grow.js';
+
+const WOOD = 0.97, STALK = 0.76, CALYX = 0.82, HUE = (t) => clamp(t, 0.02, 0.84);
+// a petal: broad, round, a notch at its tip. rows: how far out and how wide there (parts of the flower's radius)
+const FINE = [[0.05, 0.07], [0.22, 0.24], [0.42, 0.40], [0.62, 0.47], [0.80, 0.43], [0.93, 0.30], [1.00, 0.16]], PLAIN = [[0.06, 0.10], [0.45, 0.42], [0.82, 0.42], [1.00, 0.18]];
+// a flower at c that looks toward n; s: its radius in metres; open: 0 half shut .. 1 flat
+function flower(H, r, c, n, s, tone, open, fine) {
+  const X = V().crossVectors(n, abs(n.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0)).normalize(), Y = V().crossVectors(n, X), a0 = r() * TAU, rows = fine ? FINE : PLAIN, cols = fine ? [-1, -0.55, 0, 0.55, 1] : [-1, 0, 1];
+  for (let i = 0; i < 5; i++) { const a = a0 + (i + 0.10 * (r() - 0.5)) / 5 * TAU, d = V().addScaledVector(X, cos(a)).addScaledVector(Y, sin(a)), e = V().addScaledVector(X, -sin(a)).addScaledVector(Y, cos(a)), up = lerp(1.05, 0.16, open) + 0.22 * (r() - 0.5), k = 1 + 0.10 * (r() - 0.5), cu = cos(up), su = sin(up), roll = (r() - 0.5) * 0.35, hue = tone + 0.05 * (r() - 0.5);
+    H.net(rows.length, cols.length, (j, q) => { const [u, w] = rows[j], v = cols[q], l = u - (u > 0.9 ? 0.13 * (1 - abs(v)) ** 1.4 * (u - 0.9) / 0.1 : 0), x = v * w * (1 - 0.10 * abs(v)), lift = 0.12 * v * v * w + 0.10 * sin(u * PI) + roll * x; return [V().copy(c).addScaledVector(d, s * k * (l * cu - lift * su)).addScaledVector(e, s * k * x).addScaledVector(n, s * k * (l * su + lift * cu)), HUE(hue + 0.24 * (1 - smooth(u / 0.45)) + 0.05 * smooth((u - 0.7) / 0.3)), 0, u, v]; }, n); H.leaves++; }
+  if (fine) { for (let i = 0; i < 9; i++) { const a = r() * TAU, t = 0.35 + 0.35 * r(), e = V().copy(c).addScaledVector(X, cos(a) * s * t * 0.85).addScaledVector(Y, sin(a) * s * t * 0.85).addScaledVector(n, s * 0.42); H.stick(V().copy(c).addScaledVector(n, s * 0.05), e, 0.0003, 0.0003, 0.30, 0, 3); H.stick(e, V().copy(e).addScaledVector(n, 0.0011), 0.0007, 0.0006, 0.42, 0, 4); } }
+  // (its heart, and the calyx behind it, seen where it turns its back)
+  H.net(2, 6, (j, q) => { const a = q / 5 * TAU; return [V().copy(c).addScaledVector(X, cos(a) * s * (j ? 0.17 : 0.01)).addScaledVector(Y, sin(a) * s * (j ? 0.17 : 0.01)).addScaledVector(n, s * 0.07), 0.60, 0, 0, 0]; }, n);
+  for (let i = 0; i < 5; i++) { const a = a0 + (i + 0.5) / 5 * TAU, d = V().addScaledVector(X, cos(a)).addScaledVector(Y, sin(a)); H.blade(V().copy(c).addScaledVector(n, -s * 0.06), d, V().copy(n).negate(), s * 0.42, (u) => 0.26 * (1 - u) + 0.02, { rows: 3, cols: [-1, 0, 1], hue: CALYX }); } H.leaves -= 5;
+  H.stick(V().copy(c).addScaledVector(n, -0.0065), V().copy(c).addScaledVector(n, -s * 0.02), 0.0011, 0.0016, CALYX, 0, 5);
+}
+function bud(H, r, c, n, s) { const X = V().crossVectors(n, abs(n.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0)).normalize(), Y = V().crossVectors(n, X); H.net(5, 7, (j, q) => { const t = j / 4, a = q / 6 * TAU, w = s * sin(PI * clamp(0.10 + 0.86 * t)) ** 0.8; return [V().copy(c).addScaledVector(X, cos(a) * w).addScaledVector(Y, sin(a) * w).addScaledVector(n, s * 2.3 * t), HUE(0.56 - 0.10 * t), 0, t, 0]; }, n); H.stick(V().copy(c).addScaledVector(n, -0.006), c, 0.0011, 0.0015, CALYX, 0, 5); H.leaves++; }
+// an umbel on its spur at p: o: the way out from the twig; face: which way we look from
+function umbel(H, r, p, o, n, tone, { fine = true, buds = 0.05, face = 0.45, size = 0.0172 } = {}) {
+  const e = V().copy(p).addScaledVector(o, 0.004); if (fine) H.stick(p, e, 0.0016, 0.0013, WOOD, 0, 4); const X = V().crossVectors(o, abs(o.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0)).normalize(), Y = V().crossVectors(o, X), a0 = r() * TAU;
+  for (let i = 0; i < n; i++) { const a = a0 + (i + 0.5 * (r() - 0.5)) / n * TAU, w = 0.55 + 0.45 * r(), d = V().addScaledVector(o, 1).addScaledVector(X, cos(a) * w).addScaledVector(Y, sin(a) * w).add(V(0, 0, 0.12)).normalize(), l = 0.019 + 0.010 * r(), c = V().copy(e).addScaledVector(d, l), f = V().copy(d).multiplyScalar(0.75).add(V((r() - 0.5) * 0.9, (r() - 0.5) * 0.9, face + (r() - 0.5) * 0.6)).normalize(); H.stick(e, V().copy(c).addScaledVector(f, -0.0065), 0.0006, 0.0005, STALK, 0, 3); if (r() < buds) bud(H, r, c, d, 0.0048); else flower(H, r, c, f, size * (0.90 + 0.20 * r()), tone + 0.07 * (r() - 0.5), 0.35 + 0.65 * r(), fine); }
+}
+const bend = (r, p, a, len, n, w) => { const P = [p.clone()], A = [a]; for (let i = 0; i < n; i++) { a += w * (r() - 0.5) + (i & 1 ? 0.13 : -0.13); const q = P[i]; P.push(V(q.x + sin(a) * len / n, q.y + cos(a) * len / n, q.z + (r() - 0.5) * 0.010)); A.push(a); } return [P, A]; };
+// a twig: a spur every inch, now on this side, now on that, above and below; order: how often it forks
+function twig(H, r, p, a, len, order, tone, o) {
+  const n = max(2, round(len / 0.026)), [P, A] = bend(r, p, a, len, n, 0.20), th = 0.0016 + 0.0052 * len; H.rod(P, th, th * 0.45, WOOD); let g = r() * TAU;
+  for (let i = o.from ? round(n * o.from) : 0; i <= n; i++) { const t = i / n; g += 2.4 + 0.5 * (r() - 0.5); if (r() < (o.bare ?? 0)) continue; const side = V(cos(A[i]), -sin(A[i]), 0), fwd = V(sin(A[i]), cos(A[i]), 0), d = V().addScaledVector(side, cos(g)).add(V(0, 0, sin(g))).addScaledVector(fwd, i === n ? 1.4 : 0.25).normalize(); umbel(H, r, P[i], d, 3 + floor(r() * 3), tone + 0.05 * (r() - 0.5), o); }
+  if (order) { const m = max(2, round(len / (o.gap || 0.075))); let s = r() < 0.5 ? 1 : -1; for (let i = 1; i <= m; i++) { const t = (i - 0.4 * r()) / (m + 0.4), k = min(n, round(t * n)), l = len * lerp(0.56, 0.26, t) * (0.70 + 0.5 * r()); s = -s; twig(H, r, P[k], A[k] + s * (0.78 + 0.30 * (r() - 0.5)), l, order - 1, tone + 0.05 * (r() - 0.5), { ...o, from: 0.12 }); } }
+}
+const full = (seed) => { const r = rng(seed), H = new Heap(); twig(H, r, V(0, -0.225, 0), (r() - 0.5) * 0.2, 0.40, 1, 0.13, {}); return H; };
+const loose = (seed) => { const r = rng(seed), H = new Heap(); twig(H, r, V(0, -0.235, 0), (r() - 0.5) * 0.2, 0.43, 1, 0.16, { bare: 0.38, buds: 0.22, gap: 0.115 }); return H; };
+// a yard of bough with its whole cloud, seen from the side: twigs to both sides make its outline, others come toward us and hide the wood here and there
+const bank = (seed) => { const r = rng(seed), H = new Heap(), M = new THREE.Matrix4(), Q = new THREE.Matrix4(), [P, A] = bend(r, V(0, -0.46, 0), (r() - 0.5) * 0.24, 0.78, 9, 0.26); H.rod(P, 0.012, 0.005, WOOD); const at = (t) => { const x = clamp(t) * 9, i = min(8, floor(x)); return [V().lerpVectors(P[i], P[i + 1], x - i), lerp(A[i], A[i + 1], x - i)]; };
+  const put = (t, out, up, len, tone) => { const [p, a] = at(t), h = new Heap(); twig(h, r, V(0, 0, 0), (r() - 0.5) * 0.3, len, 1, 0.13 + tone + 0.05 * (r() - 0.5), { fine: false, buds: 0.02, gap: 0.08, face: 0.20 }); M.makeTranslation(p.x, p.y, p.z).multiply(Q.makeRotationZ(-(a + out))).multiply(Q.makeRotationX(up)).multiply(Q.makeRotationY((r() - 0.5) * 1.2)); H.take(h, M, 0); };
+  let s = r() < 0.5 ? 1 : -1; for (let i = 0; i < 19; i++) { s = -s; const t = (i + 0.7 * r()) / 19; put(t, s * (0.75 + 0.55 * r()), -0.25 + 0.5 * r(), lerp(0.33, 0.17, t) * (0.72 + 0.46 * r()), 0.03); } for (let i = 0; i < 13; i++) { const t = 0.02 + 0.93 * (i + 0.8 * r()) / 13; put(t, (r() - 0.5) * 2.6, 0.75 + 0.55 * r(), 0.17 + 0.12 * r(), 0); } put(1, 0.1, 0.1, 0.13, 0); return H; };
+window.HEAPS = { full, loose, bank };
+
+// (toward its rim a petal is a little lighter: one can tell it from the next)
+const RIM = { vein: `float vein(vec2 g) { if (g.x < 0.0) return 0.5; return clamp(0.46 + 0.20 * smoothstep(0.72, 1.0, max(abs(g.y), g.x)) - 0.10 * exp(-pow(g.y / 0.10, 2.0)) * smoothstep(0.1, 0.4, g.x), 0.0, 1.0); }`, thin: 0.30, e: 0.0012 };
+window.paint = painter({ cherry: [1024, 1024, [[0, 0, 512, 0.52, () => full(14), RIM], [512, 0, 512, 0.52, () => loose(10), RIM], [0, 512, 512, 1.06, () => bank(3), { ...RIM, thin: 0.22, e: 0.002 }], [512, 512, 512, 1.06, () => bank(8), { ...RIM, thin: 0.22, e: 0.002 }]]] }); window.ready = true;
+</script>
