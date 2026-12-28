@@ -393,7 +393,8 @@ if (far) {
   far.on('wake', () => { if (!asleep) return; asleep = false; seen = performance.now(); turnedAt = 0; requestAnimationFrame(turning); }); if (FIRST) addEventListener('resize', () => { if (asleep && R && state !== 'load') requestAnimationFrame(() => draw(R.beat, 0)); });
   // (t: when the finger came down, by the page's clock. What was tapped while this one was being put in its place is done at its own beat)
   far.on('tap', ({ t, key }) => { t -= music.D; if (state !== 'play' || SET.auto || WATCH || R.beat < START) return press({ timeStamp: t }, key); const b = music.beatAt(t) - music.latency / SPB; if (b - R.beat > 0.3) { stepLine(b); if (R.alive) collect(b); } when(t); });
-  far.on('key', ({ code, body, ...e }) => { document.activeElement = body ? document.body : null; typing({ ...e, code, timeStamp: performance.now(), preventDefault() {} }); }); far.on('go', () => play());
+  far.on('key', ({ code, body, ...e }) => { document.activeElement = body ? document.body : null; typing({ ...e, code, timeStamp: performance.now(), preventDefault() {} }); }); far.on('go', async () => { await play(); R.beat = Math.min(START, Math.max(R.beat, beatNow(performance.now()))); seen = performance.now(); });      // (the song may be under way already: shell.js, the film before)
+   far.on('straight', () => { opened = true; begin(fresh()); });
 }
 
 window.__review = {

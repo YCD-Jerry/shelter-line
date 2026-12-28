@@ -6,6 +6,7 @@
 // "meet": what is bright in its last picture is laid upon the same thing in the game's own picture while the one goes over into the other: { "at": where it is in the film,
 // "wide" and "tall": [where it is in the game's picture on such a screen, how much larger, how many degrees to turn] }, places as parts of the width and the height
 //   reel(b, state, rate)     every picture: the beat, what the game does (main.js), how fast it goes
+//   reel.opens, reel.good()  a take opens this chapter; it can be shown. reel.alone: it is shown though nothing stands under it yet (two/shell.js)
 //   reel.ready               it is all there and can be shown, or it never will be
 import { CHART } from './engine/chart.js';
 import { OPEN, secAt } from './engine/path.js';
@@ -34,7 +35,7 @@ function lay(pan, k) {
 
 export function reel(b, state, rate = 1) {
   if (!asked) { asked = true; setTimeout(bring, 6000); }
-  if (!good) return; const t = secAt(b) - secAt(FROM), end = secAt(FROM + F.beats) - secAt(FROM), k = (F.from === undefined || t >= 0) && document.getElementById('cv').classList.contains('on') ? 1 - between(end - SOFT, end, t) : 0;
+  if (!good) return; const t = secAt(b) - secAt(FROM), end = secAt(FROM + F.beats) - secAt(FROM), k = (F.from === undefined || t >= 0) && (reel.alone || document.getElementById('cv').classList.contains('on')) ? 1 - between(end - SOFT, end, t) : 0;
   if (k !== seen) { seen = k; v.style.opacity = k; v.style.visibility = k > 0 ? '' : 'hidden'; }
   lay(PAN.reduce((p, [s, v], i) => i ? p + (v - PAN[i - 1][1]) * between(PAN[i - 1][0], s, t) : v, 0), F.meet ? between(end - MEET, end - 0.7, t) : 0);      // (upright: the comet, the sun beside it, the lake)
   if (k === 0) { if (!v.paused) v.pause(); return; }
@@ -45,4 +46,4 @@ export function reel(b, state, rate = 1) {
 }
 // (a take in the middle of a chapter is fetched once the chapter stands: nobody waits for it)
 const bring = () => open().catch((e) => { console.warn('no film: ' + (e && e.message || e)); good = false; if (v) v.remove(); });
-reel.ready = F && F.from === undefined ? bring() : Promise.resolve(); let asked = !F || F.from === undefined;
+reel.opens = !!F && F.from === undefined; reel.good = () => good; reel.till = F ? FROM + F.beats : 0; reel.ready = reel.opens ? bring() : Promise.resolve(); let asked = !F || F.from === undefined;
