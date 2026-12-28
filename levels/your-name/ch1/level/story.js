@@ -14,6 +14,6 @@ export function title(W, from, to) {
   m.onBeforeCompile = (s) => { s.uniforms.uAt = at; s.vertexShader = 'uniform vec4 uAt;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position = vec4(uAt.xy + position.xy * uAt.zw, 0.0, 1.0);'); };
   const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), st = held({ a: 0 }); o.name = 'the name'; o.renderOrder = 8; o.visible = false; W.add(o);
   W.each((b, dt, t, h) => { const a = smooth((b - from) / 1.1) * (1 - smooth((b - to + 1) / 1)); st.a = a; o.visible = a > 0.01; if (!o.visible) return; m.opacity = clamp(a);
-    const wide = innerWidth / innerHeight, tall = wide < 1, x = tall ? 0 : 0.35, w = tall ? 0.86 : Math.min(0.22 * 3.2 / wide, 0.98 - x); at.value.set(x, tall ? 0.30 : 0.17, w, w * wide / 3.2);
+    const wide = innerWidth / innerHeight, tall = wide < 1, x = tall ? 0 : 0.35, w = tall ? 0.86 : Math.min(0.22 * 3.2 / wide, 0.98 - x); at.value.set(x, tall ? -0.07 : 0.17, w, w * wide / 3.2);
     const y = tall ? 0.985 : 1.22; o.position.set(h.x + Math.cos(y) * 60, tall ? 26.5 : 29, h.z + Math.sin(y) * 60); o.scale.setScalar(20); });
 }
