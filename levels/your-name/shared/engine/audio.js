@@ -15,6 +15,7 @@ let OUTER = null, AHEAD = 0; try { if (parent !== window && parent.film && paren
 
 // a file, and while it comes how much of it is there: heard(0..0.9); the last tenth is for reading it as sound
 async function bytes(url, heard) {
+  if (window.__bring) await window.__bring.early;
   const r = await fetch(url), all = +r.headers.get('content-length') || 5e6; if (!r.body || !r.body.getReader) return r.arrayBuffer(); const from = r.body.getReader(), L = []; let n = 0;
   for (;;) { const { done, value } = await from.read(); if (done) break; L.push(value); n += value.length; heard(Math.min(0.9, 0.9 * n / all)); } const out = new Uint8Array(n); n = 0; for (const p of L) { out.set(p, n); n += p.length; } heard(0.9); return out.buffer;
 }

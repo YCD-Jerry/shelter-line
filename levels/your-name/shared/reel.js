@@ -18,9 +18,10 @@ const between = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - 
 async function open() {
   v = document.createElement('video'); Object.assign(v, { muted: true, playsInline: true, disablePictureInPicture: true, preload: 'auto' }); v.id = 'reel'; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
   v.style.cssText = 'position:fixed;max-width:none;object-fit:fill;pointer-events:none;opacity:0;visibility:hidden'; document.getElementById('cv').after(v);
-  // (all of it first, so that one can go to and fro in it wherever it is kept)
-  const r = await fetch(new URL(F.file, document.baseURI)); if (!r.ok) throw new Error(`${F.file}: ${r.status}`); v.src = URL.createObjectURL(new Blob([await r.blob()], { type: r.headers.get('content-type') || 'video/mp4' }));
-  await new Promise((done, no) => { v.oncanplay = done; v.onerror = () => no(v.error); setTimeout(() => no(new Error('late')), 8000); }); good = true;
+  // As it comes in, where the host gives out a file in parts, so that one can go to and fro in it; else all of it first
+  const u = new URL(F.file, document.baseURI).href; if (window.__bring) await window.__bring.early; const part = await fetch(u, { headers: { range: 'bytes=0-1' } }).catch(() => null), some = !!part && part.status === 206; if (part && part.body) part.body.cancel().catch(() => {});
+  if (some) v.src = u; else { const r = await fetch(u); if (!r.ok) throw new Error(`${F.file}: ${r.status}`); v.src = URL.createObjectURL(new Blob([await r.blob()], { type: r.headers.get('content-type') || 'video/mp4' })); }
+  await new Promise((done, no) => { v[some ? 'oncanplaythrough' : 'oncanplay'] = done; v.onerror = () => no(v.error); setTimeout(() => no(new Error('late')), 8000); }); good = true;
   await v.play().then(() => v.pause()).catch(() => {}); v.currentTime = 0;      // (an iPhone draws nothing of it before it has run once)
 }
 
@@ -32,6 +33,7 @@ function lay(pan, k) {
 }
 
 export function reel(b, state, rate = 1) {
+  if (!asked) { asked = true; setTimeout(bring, 6000); }
   if (!good) return; const t = secAt(b) - secAt(FROM), end = secAt(FROM + F.beats) - secAt(FROM), k = (F.from === undefined || t >= 0) && document.getElementById('cv').classList.contains('on') ? 1 - between(end - SOFT, end, t) : 0;
   if (k !== seen) { seen = k; v.style.opacity = k; v.style.visibility = k > 0 ? '' : 'hidden'; }
   lay(PAN.reduce((p, [s, v], i) => i ? p + (v - PAN[i - 1][1]) * between(PAN[i - 1][0], s, t) : v, 0), F.meet ? between(end - MEET, end - 0.7, t) : 0);      // (upright: the comet, the sun beside it, the lake)
@@ -41,4 +43,6 @@ export function reel(b, state, rate = 1) {
   if (Math.abs(off) > 0.4) { if (!v.seeking) v.currentTime = t; } else v.playbackRate = rate * (1 + Math.max(-0.06, Math.min(0.06, off * 0.4)));      // (a little out of step: a little faster or slower, never a jump)
   if (v.paused) v.play().catch(() => {});
 }
-reel.ready = F ? open().catch((e) => { console.warn('no film: ' + (e && e.message || e)); good = false; if (v) v.remove(); }) : Promise.resolve();
+// (a take in the middle of a chapter is fetched once the chapter stands: nobody waits for it)
+const bring = () => open().catch((e) => { console.warn('no film: ' + (e && e.message || e)); good = false; if (v) v.remove(); });
+reel.ready = F && F.from === undefined ? bring() : Promise.resolve(); let asked = !F || F.from === undefined;
