@@ -91,7 +91,15 @@ export const SKIN = (key = '', x = {}) => once('ink skin' + key, () => {
         vec3 n_ = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0); vec2 side_ = to_.xy; float len_ = length(side_); side_ = len_ > 0.05 ? side_ / len_ : vec2(0.7, 0.7); vec3 l_ = normalize(vec3(side_ * 0.80, clamp(to_.z, -0.75, ${(x.front ?? -0.30).toFixed(2)})));     // the light is always taken a little from behind: that leaves a band and not a half. front: how far it may come round to the viewer's side
         float d_ = dot(n_, l_), w_ = fwidth(d_) * 0.8 + 0.004; ${x.bias || ''} float on_ = smoothstep(0.16 - w_, 0.16 + w_, d_) * (gl_FrontFacing ? 1.0 : 0.0);
         vec3 own_ = vColor, lit_ = vLit; ${x.colour || ''}
-        outgoingLight = mix(own_ * (gl_FrontFacing ? 1.0 : 0.62) * all_, lit_ * (glow_ * 0.85 + key_ * 0.42), on_); }
+        // round, not cut out of paper: what looks up takes the colour of the sky, what looks down that of the ground, a little darker; the light is softest where the
+        // band begins; and along the edge a thin bright rim, of the sun on its side, of the sky from above, as the film gives everybody who stands against one
+        vec3 up_ = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), v_ = normalize(vViewPosition); float h_ = dot(n_, up_) * 0.5 + 0.5, edge_ = smoothstep(0.55, 0.80, 1.0 - abs(dot(n_, v_))) * (gl_FrontFacing ? 1.0 : 0.0), rim_ = edge_ * smoothstep(0.05, 0.35, d_), air_ = edge_ * smoothstep(0.40, 0.75, h_); vec3 round_ = vec3(1.0);
+        #if NUM_HEMI_LIGHTS > 0
+          round_ = clamp(mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, h_) / max(sky_ / RECIPROCAL_PI, vec3(0.001)), 0.55, 1.45); round_ = mix(vec3(1.0), round_, 0.55);
+        #endif
+        round_ *= 0.92 + 0.18 * h_;
+        outgoingLight = mix(own_ * (gl_FrontFacing ? 1.0 : 0.62) * all_ * round_, lit_ * (glow_ * 0.85 + key_ * 0.42) * mix(0.90, 1.06, smoothstep(0.16, 0.85, d_)), on_);
+        outgoingLight += (lit_ * 0.60 + 0.16) * key_ * 0.60 * rim_ + (lit_ * 0.7 + 0.10) * sky_ * 0.75 * air_ * (1.0 - rim_); }
       #include <opaque_fragment>`); };
   return m;
 });
