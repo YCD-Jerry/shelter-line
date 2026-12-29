@@ -3,7 +3,8 @@
 //
 //   oldLantern({ height: 2.1, moss: 0.5, light: 0, seed })             light 0..1: a flame behind paper; o.userData.light(k) changes it while the level plays
 //   dryWall({ L: 6, h: 1.1, t: 0.7, size: 0.5, round: 0.7, moss: 0.4, grass: 1.6, seed })    along x from -L/2 to L/2, t thick, stones on all sides; size: about how wide
-//        a stone is; round 0..1: split stones fitted close, or boulders with room between them; bend(x) -> how far the ground rises there
+//        a stone is; round 0..1: split stones fitted close, or boulders with room between them; bend(x) -> how far the ground rises there;
+//        back: false: no stones on the side of -z; plain: a third of the triangles, for many of them, seen from ten metres
 //   paleSteps({ n: 7, w: 3, rise: 0.17, tread: 0.42, moss: 0.4, sides: true, seed })  climbs toward -z; the front edge of the lowest step lies on z = 0
 //        steps.userData.top(z) -> how high one stands there
 import * as THREE from 'three';
@@ -87,15 +88,15 @@ function cells(L, h, size, r) {      // -> polygons that fill L by h, wider than
   for (let k = 0; k < 3; k++) all().forEach((P, i) => { if (P.length < 3) return; let x = 0, y = 0; for (const p of P) { x += p[0]; y += p[1]; } pts[i] = [lerp(pts[i][0], x / P.length, 0.75), lerp(pts[i][1], y / P.length, 0.75)]; });
   return all().filter(P => P.length > 2);
 }
-export function dryWall({ L = 6, h = 1.1, t = 0.7, size = 0.5, round: soft = 0.7, moss = 0.4, grass = 1.6, seed = 1, colour = 0xaea99d, bend = () => 0 } = {}) {
+export function dryWall({ L = 6, h = 1.1, t = 0.7, size = 0.5, round: soft = 0.7, moss = 0.4, grass = 1.6, seed = 1, colour = 0xaea99d, bend = () => 0, back = true, plain = false } = {}) {
   const G = new THREE.Group(), r = rngOf(seed * 131 + 9), q = new Soup(), S = new Strips(), A = new THREE.Color(colour), B = new THREE.Color(), tint = [0xffffff, 0xf2ead8, 0xdfe4ea, 0xe8e0cc, 0xcfd0cc];
-  for (const [face, wide, side] of [[0, L, 1], [0, L, -1], [1, t, 1], [1, t, -1]]) for (const P of cells(wide, h, face ? size * 0.9 : size, r)) {
+  for (const [face, wide, side] of [[0, L, 1], [0, L, -1], [1, t, 1], [1, t, -1]]) if (back || face || side > 0) for (const P of cells(wide, h, face ? size * 0.9 : size, r)) {
     // its outline: drawn in from its neighbours, the corners knocked off
     let mx = 0, my = 0; for (const p of P) { mx += p[0] / P.length; my += p[1] / P.length; } const sz = Math.sqrt(P.reduce((s, p, i) => { const e = P[(i + 1) % P.length]; return s + abs(p[0] * e[1] - p[1] * e[0]) * 0; }, 0) + P.reduce((s, p, i) => { const e = P[(i + 1) % P.length]; return s + (p[0] * e[1] - p[1] * e[0]) / 2; }, 0)) || 0.1, gap = 0.009 + 0.008 * r() + 0.010 * soft, O = [];
-    for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], l = hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.02) continue; const c = min(0.30 + 0.05 * soft, (0.045 + 0.13 * soft) / l); O.push([lerp(a[0], b[0], c), lerp(a[1], b[1], c)]); if (l > 0.16) O.push([lerp(a[0], b[0], 0.5), lerp(a[1], b[1], 0.5)]); O.push([lerp(a[0], b[0], 1 - c), lerp(a[1], b[1], 1 - c)]); } if (O.length < 4) continue;
+    for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], l = hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.02) continue; const c = min(0.30 + 0.05 * soft, (0.045 + 0.13 * soft) / l); O.push([lerp(a[0], b[0], c), lerp(a[1], b[1], c)]); if (l > (plain ? 0.75 * size : 0.16)) O.push([lerp(a[0], b[0], 0.5), lerp(a[1], b[1], 0.5)]); O.push([lerp(a[0], b[0], 1 - c), lerp(a[1], b[1], 1 - c)]); } if (O.length < 4) continue;
     const top = my > h - size * 0.7, out = (0.010 + 0.055 * r() + 0.05 * soft) * (0.5 + sz * 1.6), tx = (r() - 0.5) * 0.16, ty = (r() - 0.5) * 0.18, ns = r() * 90, crown = top ? 0.05 * (r() - 0.45) : 0; B.set(tint[floor(r() * tint.length)]); q.c.copy(A).multiply(B).multiplyScalar(0.80 + 0.36 * r());
     const at = (p, k, d, sh) => { const x0 = mx + (p[0] - mx) * k, y0 = my + (p[1] - my) * k, wob = noise(x0 * 7 + ns, y0 * 7, side * 3 + ns) - 0.5, x = x0 + 0.02 * (noise(p[0] * 13 + ns, p[1] * 13, 1) - 0.5), y = y0 + 0.02 * (noise(p[0] * 13 + ns, p[1] * 13, 5) - 0.5) + crown * sst(h - size, h, y0), z = (face ? L : t) / 2 - 0.045 + d + (d > 0 ? (0.050 * wob + tx * (x0 - mx) + ty * (y0 - my)) : 0), X = face ? side * z : x - L / 2; return [X, y + bend(X), face ? x - t / 2 : side * z, sh * (0.76 + 0.24 * sst(0, 0.5, y))]; };
-    const g = 1 - gap / sz, R = [[g, face ? -0.1 : -(t / 2 - 0.05), 0.35], [g, -0.03, 0.42], [g, 0.012, 0.72], [g - (0.025 + 0.05 * soft) / sz, 0.030 + out * (0.45 + 0.1 * soft), 0.98], [0.62 - 0.04 * soft, 0.036 + out * 0.88, 1.04], [0.28, 0.038 + out, 1.05]].map(([k, d, sh]) => O.map(p => at(p, k, d, sh))); if ((side < 0) !== (face > 0)) for (const a of R) a.reverse(); q.sew(R).lid(R[R.length - 1]);
+    const g = 1 - gap / sz, R = [[g, face ? -0.1 : -(t / 2 - 0.05), 0.35], [g, -0.03, 0.42], [g, 0.012, 0.72], [g - (0.025 + 0.05 * soft) / sz, 0.030 + out * (0.45 + 0.1 * soft), 0.98], [0.62 - 0.04 * soft, 0.036 + out * 0.88, 1.04], [0.28, 0.038 + out, 1.05]].filter((_, i) => !plain || (i > 0 && i !== 2 && i !== 5)).map(([k, d, sh]) => O.map(p => at(p, k, d, sh))); if ((side < 0) !== (face > 0)) for (const a of R) a.reverse(); q.sew(R).lid(R[R.length - 1]);
     // what grows between it and the next
     if (grass && !face) for (const p of P) if (r() < (p[1] > h - 0.02 ? 0.5 : 0.24) * grass && p[1] > 0.05 && abs(p[0] - L / 2) < L / 2 - 0.12) { const X = p[0] - L / 2; tuft(S, r, X, p[1] + bend(X) - 0.01, side * (p[1] > h - 0.02 ? t / 2 * r() : t / 2 - 0.03), 0, side, (p[1] > h - 0.02 ? 0.20 : 0.16) * (0.7 + 0.7 * r()), 4 + floor(r() * 6)); } }
   // the dark inside
