@@ -12,7 +12,7 @@ from setup import *
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 
-a = argparse.ArgumentParser(); [a.add_argument(k, **v) for k, v in {'--dir': {}, '--from': dict(type=float, dest='b0'), '--to': dict(type=float, dest='b1'), '--out': {}, '--cell': dict(type=float, default=1.25), '--spp': dict(type=int, default=96), '--side': dict(type=float, default=27), '--ahead': dict(type=float, default=38), '--back': dict(type=float, default=10), '--low': dict(type=float, default=-4), '--high': dict(type=float, default=11.5), '--layer': dict(type=float, default=1.25)}.items()]
+a = argparse.ArgumentParser(); [a.add_argument(k, **v) for k, v in {'--dir': {}, '--from': dict(type=float, dest='b0'), '--to': dict(type=float, dest='b1'), '--out': {}, '--cell': dict(type=float, default=1.25), '--spp': dict(type=int, default=96), '--side': dict(type=float, default=27), '--ahead': dict(type=float, default=38), '--back': dict(type=float, default=10), '--low': dict(type=float, default=-4), '--high': dict(type=float, default=13.5), '--layer': dict(type=float, default=1.25)}.items()]
 a.add_argument('--room', action='store_true'); o = a.parse_args(); t0 = time.time(); say = lambda *q: print(f'{time.time() - t0:6.1f}s', *q, flush=True)
 s = fresh(); P = Place(o.dir); build(P); say('built', len(bpy.data.objects), 'things')
 
@@ -57,4 +57,4 @@ for what, args in (('sky', (1, 0, False)), ('lamp', (0, 1, False)), ('sun', (0, 
         for ob in bpy.context.scene.objects:
             if ob.type == 'MESH' and ob.get('cast', 1) == 0: ob.visible_shadow = False
     E = run(what, *args); full = np.zeros((N, 6, 3), np.float32); full[which] = E; out[what] = full.reshape(n[0], n[1], ny, 6, 3)
-np.savez_compressed(o.out, **{k: v.astype(np.float16) for k, v in out.items()}, ok=ok.reshape(n[0], n[1], ny), meta=json.dumps({'o': P.o.tolist(), 'f': f.tolist(), 'r': r.tolist(), 'lo': lo.tolist(), 'y0': y0 + o.low, 'cell': o.cell, 'layer': o.layer, 'n': [int(n[0]), int(n[1]), ny], 'place': P.s['place']})); say('written', os.path.getsize(o.out) // 1024, 'KB')
+np.savez_compressed(o.out, **{k: v.astype(np.float16) for k, v in out.items()}, ok=ok.reshape(n[0], n[1], ny), meta=json.dumps({'o': P.o.tolist(), 'f': f.tolist(), 'r': r.tolist(), 'lo': lo.tolist(), 'y0': y0 + o.low, 'cell': o.cell, 'layer': o.layer, 'n': [int(n[0]), int(n[1]), ny], 'place': P.s['place'], 'sun': (np.array(P.s['sun']['color'][:3]) * P.s['sun']['k'] / math.pi).tolist()})); say('written', os.path.getsize(o.out) // 1024, 'KB')

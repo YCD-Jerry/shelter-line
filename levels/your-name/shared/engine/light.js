@@ -28,8 +28,8 @@ export class Baked {
   }
   slot(s, i, beat) {
     const { uLkBakeO: O, uLkBakeF: F, uLkBakeN: N, uLkBakeA: A, uLkBakeK: K, uLkBakeC: C } = BAKELIGHT, m = this.full ? this.by.get(i) : null; if (!m) { K.value[s].set(0, 0, 0, 0); return; }
-    const g = this.W.places[i].glow || {}, sun = this.W.sun; O.value[s].set(m.o[0], m.o[1], m.o[2], 1 / m.layer); F.value[s].set(m.f[0], m.f[1], 1 / m.cell, 0); N.value[s].set(...m.n); A.value[s].set(...m.at);
-    const k = (m.sun ? sun.intensity / Math.PI * val(g.sun, beat, 1) : val(g.lamp, beat, 1)) * m.hi; K.value[s].set(1, val(g.open, beat, 1), val(g.lift, beat, 1.3), k); C.value[s].set(...m.c); if (m.sun) C.value[s].multiply(sun.color);
+    const g = this.W.places[i].glow || {}; O.value[s].set(m.o[0], m.o[1], m.o[2], 1 / m.layer); F.value[s].set(m.f[0], m.f[1], 1 / m.cell, 0); N.value[s].set(...m.n); A.value[s].set(...m.at);
+    const k = val(g.lamp, beat, 1) * m.hi; K.value[s].set(1, val(g.open, beat, 1), val(g.lift, beat, 1.08), k); C.value[s].set(...m.c);
   }
   update(beat) { const f = this.W.fronts, F = f.findIndex(q => beat < q.q.from + q.A), at = F < 0 ? f.length : F, moving = LOOK.uLkSweep.value.z > 0.5; this.slot(0, at, beat); this.slot(1, moving ? Math.min(at + 1, f.length) : at, beat); }
 }
