@@ -24,9 +24,12 @@ def build(P, skip=('meadow', 'verge', 'higanbana', 'nokongiku', 'wires', 'water'
             if 'spray' in key and 'aMid' in A:
                 p, uv, _ = leaves(A); dye = np.repeat(np.clip(0.75 + 0.5 * (col[:, 1:2] - .5) + 0.25 * (col[:, 0:1] - .5), .4, 1.3), 3, 1); col = dye * [1, 1, 1]
                 if not M: M = material(mk, (0.10 * base[0], 0.21 * base[1], 0.045 * base[2]), vc=True, alpha=png('broad'), cut=.46, thin=.35)
-            elif key.startswith('needles'):
+            elif key.startswith('needles') and 'normal' in A and col is not None:
                 p, uv, _ = needles(A, P.eye); col = None
                 if not M: M = material(mk, (0.03, 0.12, 0.06), alpha=png('needles'), cut=.46, thin=.12)
+            elif 'fire' in ((t['name'] or '') + (t['top'] or '')) and m['type'] == 'ShaderMaterial':
+                col = None
+                if not M: M = material(mk, (0, 0, 0), glow=(1.0, .42, .12), glow_k=5)
             elif m['type'] == 'ShaderMaterial':
                 col = A['aC'][:, :3] if 'aC' in A else None
                 if not M: M = material(mk, (.05, .12, .05) if col is None else (1, 1, 1), vc=col is not None)
@@ -46,7 +49,7 @@ def build(P, skip=('meadow', 'verge', 'higanbana', 'nokongiku', 'wires', 'water'
         me = made[k]
         if me is None: continue
         for W in P.matrices(n, t):
-            W = W.copy(); W[:3, 3] -= P.o; o = bpy.data.objects.new((t['top'] or t['name'] or 'x')[:30], me); o.matrix_world = Matrix((AX @ W @ np.linalg.inv(AX)).tolist()); o['cast'] = 1 if t.get('cast', True) else 0; C.objects.link(o)
+            W = W.astype(float); W[:3, 3] -= P.o; o = bpy.data.objects.new((t['top'] or t['name'] or 'x')[:30], me); o.matrix_world = Matrix((AX @ W @ np.linalg.inv(AX)).tolist()); o['cast'] = 1 if t.get('cast', True) else 0; C.objects.link(o)
     return P
 
 def light(P, sun=1.0, sky=1.0):
