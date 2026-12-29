@@ -1,7 +1,7 @@
 // What the two of them wear as the years go by (people.js, years): every half beat of the drums another year, hers and his in turn. Their school clothes, the night of the festival, his
 // jacket for the mountains and what they wear on the last stairs are the film's and stand in places/duo.js; what lies between is made here, out of the same pieces of cloth.
 //   HERS, HIS      the looks, in the order of the years
-import { LOOKS, trousers, shirt, coatOf, arms, bag, tie, trunk, fold, sleeve, vest, bow, skirt, bareLegs, socks, shoes, cordAt, armsOf, WARM, mix, S } from 'places/duo.js';
+import { LOOKS, trousers, shirt, coatOf, arms, bag, tie, trunk, fold, sleeve, vest, bow, skirt, bareLegs, socks, shoes, cordAt, armsOf, WARM, mix, S, hung } from 'places/duo.js';
 import { V, TAU, loft } from 'places/ink.js';
 import { head, bob, low, long, his } from 'places/heads.js';
 
@@ -74,7 +74,7 @@ Object.assign(LOOKS.her, {
   },
   // looking for work: the black suit everybody wears, her hair tied low
   work(b, K) {
-    bareLegs(b, K, 1); shoes(b, K, BLACK, [0x17161a, 0x34323a], { w: 0.037 }); const P = [[0.545, 0.108, 0.092], [0.56, 0.112, 0.098], [0.68, 0.126, 0.108], [0.80, 0.142, 0.118], [0.86, 0.140, 0.114], [0.93, 0.122, 0.098], [0.985, 0.104, 0.082]], s = trunk(K, P, { e: 2.4 }), sy = heights(P); b.surf(s, 28, 14, { col: COAL }); b.line(s, [[0.75, sy(0.56)], [0.75, sy(0.64)]], 0.006, { n: 5 }); b.line(s, [[0.75, sy(0.66)], [0.75, sy(0.8)]], 0.003, { n: 6 }); b.line(s, round().map(u => [u, sy(0.565)]), 0.0026, { n: 26, blunt: true }); folds(b, s, sy, COAL_F, [[[[0.60, 0.80], [0.68, 0.76], [0.74, 0.77]], 0.022, 1], [[[0.90, 0.80], [0.82, 0.76], [0.76, 0.77]], 0.022, 1], [[[0.03, 0.80], [0.02, 0.70], [0.03, 0.60]], 0.020, 1]]);
+    bareLegs(b, K, 1); shoes(b, K, BLACK, [0x17161a, 0x34323a], { w: 0.037 }); const P = [[0.545, 0.128, 0.112], [0.56, 0.131, 0.115], [0.68, 0.138, 0.120], [0.80, 0.146, 0.122], [0.86, 0.140, 0.114], [0.93, 0.122, 0.098], [0.985, 0.104, 0.082]], s = trunk(hung(K), P, { e: 2.4 }), sy = heights(P); b.surf(s, 28, 14, { col: COAL }); b.line(s, [[0.75, sy(0.56)], [0.75, sy(0.64)]], 0.006, { n: 5 }); b.line(s, [[0.75, sy(0.66)], [0.75, sy(0.8)]], 0.003, { n: 6 }); b.line(s, round().map(u => [u, sy(0.565)]), 0.0026, { n: 26, blunt: true }); folds(b, s, sy, COAL_F, [[[[0.60, 0.80], [0.68, 0.76], [0.74, 0.77]], 0.022, 1], [[[0.90, 0.80], [0.82, 0.76], [0.76, 0.77]], 0.022, 1], [[[0.03, 0.80], [0.02, 0.70], [0.03, 0.60]], 0.020, 1]]);
     shirt(b, K, WHITE, { bare: true, collar: true }); const c = coatOf(b, K, COAL, [[0.845, 0.146, 0.118], [0.86, 0.149, 0.121], [0.92, 0.138, 0.110], [0.99, 0.121, 0.097], [1.06, 0.124, 0.099], [1.12, 0.134, 0.104], [1.17, 0.141, 0.107], [1.225, 0.142, 0.098], [1.262, 0.133, 0.081], [1.290, 0.103, 0.067], [1.310, 0.073, 0.057]], { gap: 0.004, deep: 1.06, arm: [[0, 1.32, 1.68], [0.2, 1.50], [0.42, 1.36], [0.62, 1.30], [0.88, 1.12], [1, 1.12]], long: 0.94, hem: 0.018, lapel: COAL, folds: COAL_F });
     folds(b, c, c.at, COAL_F, [[[[0.33, 1.18], [0.39, 1.09], [0.46, 1.03]], 0.026], [[[0.36, 1.00], [0.43, 0.985], [0.49, 0.995]], 0.022], [[[0.42, 0.95], [0.43, 0.90], [0.42, 0.86]], 0.020]]); for (const m of both) b.line(c, [[m(0.41), c.at(1.24)], [m(0.425), c.at(1.05)], [m(0.415), c.at(0.86)]], 0.0028, { n: 14 }); b.line(c, [[0.5, c.at(1.28)], [0.5, c.at(0.86)]], 0.003, { n: 14 }); buttons(b, K, c, c.at, 0.018, [1.045, 0.975], 0.007, BLACK);
     arms(b, K, 0.85); onShoulder(b, K, [0.30, 0.25, 0.09], BLACK, 0.85); head(b, K, 'grown'); low(b, K);
