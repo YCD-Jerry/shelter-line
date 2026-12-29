@@ -29,7 +29,7 @@ def mesh_of(name, P, I, mat, uv=None, col=None, smooth=None):
     me = bpy.data.meshes.new(name); me.vertices.add(len(P)); me.vertices.foreach_set('co', to_b(P).astype(np.float32).ravel())
     n = len(I); me.loops.add(n * 3); me.loops.foreach_set('vertex_index', I.astype(np.int32).ravel()); me.polygons.add(n); me.polygons.foreach_set('loop_start', np.arange(0, n * 3, 3, dtype=np.int32))
     if uv is not None: u = me.uv_layers.new(name='uv'); u.uv.foreach_set('vector', uv[I.ravel()][:, :2].astype(np.float32).ravel())
-    if col is not None: c = me.color_attributes.new('col', 'FLOAT_COLOR', 'POINT'); q = np.ones((len(P), 4), np.float32); q[:, :3] = np.clip(col[:, :3], 0, 4); c.data.foreach_set('color', q.ravel())
+    if col is not None and len(col) == len(P): c = me.color_attributes.new('col', 'FLOAT_COLOR', 'POINT'); q = np.ones((len(P), 4), np.float32); q[:, :3] = np.clip(col[:, :3], 0, 4); c.data.foreach_set('color', q.ravel())
     me.update(calc_edges=True); me.materials.append(mat); return me
 
 _img = {}
