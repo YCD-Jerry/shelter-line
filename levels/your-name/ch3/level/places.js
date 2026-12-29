@@ -2,6 +2,7 @@
 // the order, the hour, and what only this chapter has.
 import * as THREE from 'three';
 import { glow, glowTex, tween, ease, Kit, craft, PAINT, METAL, mesh } from 'models/core.js';
+import { BAKE } from './bake.js';
 import { posAt } from 'engine/path.js';
 import { light } from 'places/lights.js';
 import { town } from 'places/town.js';
@@ -176,9 +177,9 @@ export const PLACES = [
     *build(W) { const n = W.root.children.length, S = yield* forest(W, DOWN + 1, ROAD + 3, { seed: 5, town: true, clear: [111, 117] }); S.L = inBeats(S.L, DOWN + 1); lean(W.root.children.slice(n), S.H); const she = runs(W, S.L, 86, 108, { r: 4.8, back: -1, gain: 4.5, H: S.H }), her = Array.from({ length: 90 }, (_, i) => she?.userData.where(86.05 + i * 0.244)).filter(Boolean), free = (x, z, r) => her.every(p => Math.hypot(p.x - x, p.z - z) > r + 0.8); mown(W.root.children.slice(n), free); fernFloor(W, S, DOWN, ROAD + 2, { n: 24, from: 4.4, to: 15, free }); further(W, DOWN - 2, null, DOWN + 1, 0, { kind: 'earth', glow: 0.2 }); } },
   { id: 'road', from: ROAD, keys: [[ROAD, ...ROADS]],
     *build(W) { const C = yield* lakeroad(W, ROAD, IN, { lake: -1, wall: true, seed: 11, more: [4, 27], at: { round: -45, vale: { wat: { windy: 0.09, stars: 1.7 } } } }); rides(W, C.L, ROAD + 1, IN, { r: -3.2, ahead: 2.4, room: 1.5, H: C.H }); } },
-  { id: 'feast', from: IN, keys: [[IN, ...FEAST], [CUT - 0.3, ...FEAST], [CUT + 0.8, ...OUTAGE]],
+  { id: 'feast', from: IN, glow: { lamp: (b) => (b < CUT ? 1 : 0) }, keys: [[IN, ...FEAST], [CUT - 0.3, ...FEAST], [CUT + 0.8, ...OUTAGE]],
     *build(W) { yield* feast(W, IN, STREET + 1, { cut: CUT }); further(W, IN - 2.5, STREET + 6, IN - 1, STREET + 2, { kind: 'stone', glow: 0.14, tint: 0x8a7f74 }); } },
-  { id: 'lane', from: STREET, keys: [[STREET, ...OUTAGE]],
+  { id: 'lane', from: STREET, glow: { lamp: 0 }, keys: [[STREET, ...OUTAGE]],
     *build(W) { yield* town(W, STREET, OUT + 2, { time: 'festival', out: 'already', up: SEEN }); thin(W); both(W); clearView(W, 'people', STREET, OUT, 0.3, 1.8); gazers(W, 177, 192, { seed: 50, turned: 3, wide: 6.5, does: ['talk', 'film', 'stand', 'film', 'talk', 'turn', 'film'] }); gazers(W, 193, OUT + 1); her(W, null, 192, 205.95, { r: 3.8, road: 4, back: 0.6, gain: 4 }); further(W, STREET - 2.5, OUT + 6, STREET, OUT + 2, { kind: 'asphalt', glow: 0.16 }); } },
   // the first chorus: she runs along the lake, the comet in two over her, and beside the road they still take pictures of it. First
   // right beside her, then from high up, looking back at all of it, then down before her: she comes at us with the comet behind her
@@ -201,5 +202,6 @@ export const PLACES = [
     *build(W) { const S = aim(SQUARE, yield* square(W, SQUARE, DOOR, { open: 450, stop: FROM, at: { s: 78, r: -62, up: 14, bear: 102, warm: false } })); { const L = midline(SQUARE, DOOR, { w: 5 }), m = L.mid(FROM + 9.7), door = (S.hall.updateMatrixWorld(), S.hall.localToWorld(new THREE.Vector3(1.1, 0, 2.4))), run = her(W, L, SQUARE + 1.5, THERE, { r: 3.4, back: 2, gain: FROM + 9.7 - THERE, end: { x: door.x, z: door.z, from: FROM + 3.5 } }), q = run?.userData.where(THERE - 0.01) ?? m, o = mitsuha({ look: 'night', pose: 'reach' }); o.scale.setScalar(LIFE); W.add(o, q.x, q.z, { ry: Math.atan2(m.dx, m.dz) }); W.each((b) => { o.visible = b >= THERE; }); }
       strike(W, { at: STRIKE - 0.2, till: OVER + 2, change: BLANK, stay: true, x: S.hit[0], z: S.hit[2], y: S.F.h(S.hit[0], S.hit[2]), R: 250 }); } },
 ];
+PLACES.bake = BAKE;
 // one comet and one moon over all of it, whichever place is built first (?only= builds a few)
 for (const q of PLACES) { const own = q.build; q.build = function* (W) { if (!W.skyIsUp) { W.skyIsUp = true; night(W, COMET); shards(W, SPLIT); moon(W, { come: 50, gone: 80, head: [0.98, 0.17] }); } yield* own(W); }; }

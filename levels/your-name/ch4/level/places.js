@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BAKE } from './bake.js';
 import { light } from 'places/lights.js';
 import { templeLane } from 'places/templelane.js';
 import { shintoshin, SNOWNIGHT } from 'places/shintoshin.js';
@@ -52,7 +53,7 @@ export const PLACES = [
   { id: 'shibuya', from: 48, early: true, keys: [[48, ...light.crossing]], *build(W) { TWO.shibuya(W, yield* shibuya(W, 48, 72, { time: 'day', cross: 0.5 })); way(W, 72, 75, { kind: 'city', y: 0.03 }); } },      // (the way goes on past the end: the books come from the far end of the street, and until they are here one still sees the next corners)
   { id: 'papers', from: 72, early: true, inward: true, soil: 0x74665c, keys: [[72, ...READING], [87, ...READING]], *build(W) { TWO.album(W, yield* album(W, 72, 90)); } },
   // he goes into the pictures: the town as it was, and at every tap another light in it
-  { id: 'town', from: 90, early: true, inward: true, soil: 0x6a5c34, keys: [[90, ...lastLight]], *build(W) { yield* town(W, 90, 112, { time: 'dusk', lake: 103, torii: false }); } },      // (without the great gate: it would stand just where the camera comes in, and hide the line)
+  { id: 'town', from: 90, early: true, inward: true, glow: { open: 0.6, lift: 1.2 }, soil: 0x6a5c34, keys: [[90, ...lastLight]], *build(W) { yield* town(W, 90, 112, { time: 'dusk', lake: 103, torii: false }); } },      // (without the great gate: it would stand just where the camera comes in, and hide the line)
   { id: 'blossom', from: 112, early: true, keys: [[112, clear[0], { ...clear[1], shade: [1.12, 0.92, 0.95], shadeK: 0.8, lift: 0.28 }]], *build(W) { TWO.blossom(W, yield* blossom(W, 112, 130)); } },
   { id: 'concourse', from: 130, early: true, keys: [[130, ...MORNING], [141, ...MORNING], [143, ...SUNWARD], [147, ...SUNWARD]], *build(W) { TWO.hall(W, yield* concourse(W, 130, 148)); } },
   { id: 'trains', from: 148, early: true, inward: true, keys: [[148, ...aboard(APRIL)], [157, ...aboard(APRIL)], [160, ...RIDE], [167.2, ...RIDE], [168.2, ...ARRIVE], [175, ...ARRIVE]], *build(W) {
@@ -67,3 +68,4 @@ export const PLACES = [
 const t = TWO.stairs(W, 200, STOP, hill); tie(W, t.hers, t.his, STOP + 11, { across: t.across });
   } },
 ];
+PLACES.bake = BAKE;
