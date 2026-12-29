@@ -1,7 +1,7 @@
 // The road round the lake, cut into the rock: on the left the bare face of it with trees leaning over, on the right a low rail
 // and under it nothing but water, as wide as the picture; the comet stands over it and lies in it. Nobody here. This is where
 // she falls: a bare road, so that one sees her and what she holds.
-import { THREE, mesh, country, edge, railing, beside, hard, glow, STONE, rng, smooth, clamp, wave, PI, tarmac } from './vista.js';
+import { THREE, mesh, country, edge, railing, beside, hard, glow, STONE, rng, smooth, clamp, wave, PI, tarmac, DEW } from './vista.js';
 import { corners } from 'places/land.js';
 import { way } from 'places/way.js';
 import { motes } from 'places/air.js';
@@ -18,8 +18,8 @@ export function* lakeside(W, b0, b1, { seed = 6, at = null, bay = null } = {}) {
   const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, at: at && { side: 1, ...at }, far: 200, step: 1.9, lawn: [5.5, 13], rim: [3.4, 3.4], close: 3,
     tone: (r, b, c, y) => { if (Math.abs(r) < 8) c.lerp(STONE, 0.5); if (y < LAKE + 1.6) c.lerp(STONE, 0.6); }, wood: [['broad', -21.5, -30, 120, 8], ['cedar', -24, -62, 300, 14], ['maple', -20.5, -24, 18, 6], ['cedar', 172, 245, 1000, 11, 0.9], ['cedar', 207, 251, 900, 7, 0.5]] }), { L, H, r } = C;
   rock(W, L, H, b0 - 6, b1 + 8, wide); way(W, b0 - 2.5, b1 + 6, { kind: 'asphalt', glow: 0.16 }); yield;
-  // the road itself, grey and a little lighter than the land
-  yield* tarmac(W, b0 - 3, b1 + 6, { out: 3.4 });
+  // the road itself, grey and a little lighter than the land; after a shower: the sky and the comet lie in it
+  yield* tarmac(W, b0 - 3, b1 + 6, { out: 3.4, colour: 0x7f8998, dew: DEW });
   railing(W, edge(b0 - 4, b1 + 7, 1, 3.7, 2.0));
   // on the lake's side of the rail the wooden lamps with their small roofs, one every twenty-odd metres; no light in them (never before the way, or before the camera)
   { let left = 0; for (const [x, z, t] of edge(b0 - 2, b1 + 6, 1, 4.55, 1.5)) { left -= 1.5; if (left > 0 || !W.clear(x, z, { hw: 0.9, H: 4.8 })) continue; const o = lampPost().clone(); W.add(o, x, z, { ry: t }); hard(W, o); left = 23; } } yield;

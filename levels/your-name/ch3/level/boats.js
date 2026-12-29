@@ -4,7 +4,7 @@
 // and the comet comes out from behind one eave after another; it lies in the water between the houses. A tap: the boat that lies ahead
 // rocks, rings run out from it, and the glass floats by the nearest door swing.
 //   const C = yield* boats(W, b0, b1, { seed, at })      gives what country() gives
-import { THREE, country, edge, eyes, hard, STONE, held, mesh, rng, smooth, clamp, PI, tarmac } from './vista.js';
+import { THREE, country, edge, eyes, hard, STONE, held, mesh, rng, smooth, clamp, PI, tarmac, DEW } from './vista.js';
 import { Kit, box, craft, tween, once, tube, WOOD, PAINT, CLOTH } from 'models/core.js';
 import { homestead, paneMat } from 'places/homes.js';
 import { lampPost, nets, floats, boxes, oars, buoys, coil, bollard, drying, rowboat } from 'models/shore.js';
@@ -33,7 +33,7 @@ export function* boats(W, b0, b1, { seed = 6, at = null, folk = true } = {}) {
   const prof = (r, b, n, m) => { if (r < 0) { const u = -r; return u < 9.5 ? 0 : 0.42 * min(u - 9.5, 60) * smooth((u - 9.5) / 6) * (0.7 + 0.6 * n) + 0.5 * m * smooth((u - 9.5) / 3); } return r < 8.5 ? 0 : -5.4 * smooth((r - 8.5) / 2.4) - 5 * smooth((r - 26) / 26); };
   const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, at: at && { side: 1, ...at }, step: 1.7, lawn: [6.5, 16], rim: [3.6, 1e9], close: 2.6, tone: (r, b, c, y) => { if (Math.abs(r) < 8) c.lerp(STONE, 0.4); if (y < LAKE + 1) c.lerp(STONE, 0.75).multiplyScalar(0.7); },
     wood: [['cedar', -15, -34, 90, 13], ['broad', -11, -24, 26, 6], ['cedar', -30, -58, 170, 15]] }), { L, H } = C;
-  way(W, b0 - 2.5, b1 + 6, { kind: 'asphalt', glow: 0.16 }); yield* tarmac(W, b0 - 4, b1 + 7, { out: 3.6, colour: 0x565c66 }); yield;
+  way(W, b0 - 2.5, b1 + 6, { kind: 'asphalt', glow: 0.16 }); yield* tarmac(W, b0 - 4, b1 + 7, { out: 3.6, colour: 0x565c66, dew: DEW }); yield;
   // the quay: worn blocks along the edge, a wall under them down into the water
   const E = edge(b0 - 5, b1 + 8, 1, 4.3, 1.9), q = new Kit(14), o = E[floor(E.length / 2)], grey = [0x878c94, 0x777d87, 0x92959a], seen = [], see = (m) => { seen.push(m); return m; };
   E.forEach(([x, z, t], i) => { q.add(box(0.95, 0.42, 1.98, 0.05), grey[i * 7 % 3], PAINT, x - o[0], 0.07 + 0.02 * (i * 5 % 3 - 1), z - o[1], { ry: t, v: 0.2 }); q.add(box(0.7, 4.5, 2.04, 0.03), 0x5e666c, PAINT, x - o[0], -2.05, z - o[1], { ry: t, v: 0.16 }); });
