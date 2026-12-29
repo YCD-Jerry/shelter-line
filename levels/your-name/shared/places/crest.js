@@ -30,7 +30,7 @@ import { planesGeo, crackGeo, rockFinish } from 'models/rocks.js';
 // (heath: its deepest colour, the usual one, straw, what green is left; band, flags: the trodden earth, the stones; wet: how much of the sky they show; cold: the thread of light along
 // their edge; tuft: how much of the green in the grass's own picture stays, how bright it stands, the colour of its plumes, how far one tuft's colour may be from the next; rock, cairn: the stones that stand beside it)
 const HOURS = {
-  dusk: { heath: [0x7a3038, 0xa2562c, 0xc79c58, 0x6a5c36], band: 0x5a4a4b, flags: 0xdcd6cc, wet: 1, cold: 0.5, tuft: [0.84, 1.12, [1, 0.78, 0.56], 1], rock: 0xa2949a, cairn: [0xb6a8a8, 0x9d9194, 0xc4b5ab] },
+  dusk: { heath: [0x5c5030, 0x988c42, 0xe2c684, 0x68783e], band: 0x78675f, flags: 0xdcd6cc, wet: 1, cold: 0.5, tuft: [0.98, 1.30, [1, 0.84, 0.70], 0.55], sown: 1.05, bloom: { nokongiku: 0.16, himejoon: 0.10 }, rock: 0xb4a6aa, cairn: [0xb6a8a8, 0x9d9194, 0xc4b5ab] },
   noon: { heath: [0xb07c3c, 0xcda052, 0xe6d090, 0x98944c], band: 0x6e5a48, flags: 0xe4ddd0, wet: 0.22, cold: 0, tuft: [0.96, 1.0, [1, 0.95, 0.84], 0.30], rock: 0xcdbca4, cairn: [0xd6c4aa, 0xbfae98, 0xe2d2b8] },
 };
 const heathOf = (cols) => { const [DEEP, USUAL, STRAW, GREEN] = cols.map(c => new THREE.Color(c)); return (x, z, c) => { const a = wave(x, z, 0.16, 5), b = wave(x, z, 0.055, 11), g = wave(x, z, 0.41, 2); return c.copy(DEEP).lerp(USUAL, smooth(a * 2.2 - 0.6)).lerp(STRAW, 0.75 * smooth((b - 0.55) * 4)).lerp(GREEN, 0.4 * smooth((0.40 - b) * 5)).multiplyScalar(0.80 + 0.40 * g); }; };
@@ -120,8 +120,8 @@ function* grown(W, b0, b1, R, K, { cairns = [], rocks = [] } = {}) {
   // low beside the path, higher further out, and in some places the tall one with its plumes; none where the edge breaks off
   // (a phone draws the turf only near the path: further off the ground's own paint is grass enough)
   const near = LOOKCFG.phone || LOOKCFG.low ? 4.6 : 99, [green, bright, silk, own] = K.tuft, heath = heathOf(K.heath), tint = (x, z, c) => { heath(x, z, c); c.g *= green; return c; };
-  for (const m of grass(W, { x0, z0, w, d, S: 1.3, reach: near < 9 ? 33 : 52, season: 'autumn', kinds: ['turf', ['low', 0.62], ['tall', 0.62]], tone: tint, h: (x, z) => H(x, z) - 0.07, bright, silk, flowers: null, name: 'grass on the crest',
-    keep: (x, z) => { const g = W.gap(x, z); if (g < 2.7 || g > 15) return 0; const y = H(x, z), n = wave(x, z, 0.19, 7), m = wave(x, z, 0.43, 3); if (y < -3.2 - 4 * n || !off(x, z) || m < 0.16) return 0; const k = Math.hypot(H(x + 0.5, z) - H(x - 0.5, z), H(x, z + 0.5) - H(x, z - 0.5)); if (k > 1.15) return 0; return g < 3.6 || y < -2.6 || k > 0.7 || n < 0.36 ? (g < near ? 1 : 0) : n > 0.62 && g > 4.4 ? 3 : 2; } })) evened(m.material, own); yield;
+  for (const m of grass(W, { x0, z0, w, d, S: K.sown ?? 1.3, reach: near < 9 ? 33 : 52, season: 'autumn', kinds: ['turf', ['low', 0.62], ['tall', 0.62]], tone: tint, h: (x, z) => H(x, z) - 0.07, bright, silk, flowers: K.bloom ?? null, name: 'grass on the crest',
+    keep: (x, z) => { const g = W.gap(x, z); if (g < 2.7 || g > 15) return 0; const y = H(x, z), n = wave(x, z, 0.19, 7), m = wave(x, z, 0.43, 3); if (y < -3.2 - 4 * n || !off(x, z) || m < 0.16) return 0; const k = Math.hypot(H(x + 0.5, z) - H(x - 0.5, z), H(x, z + 0.5) - H(x, z - 0.5)); if (k > 1.15) return 0; return g < 3.6 || y < -2.6 || k > 0.7 || n < 0.36 ? (g < near ? 1 : 0) : n > (K.bloom ? 0.55 : 0.62) && g > 4.4 ? 3 : 2; } })) evened(m.material, own); yield;
 }
 
 // ---------------------------------------------------------------- the clouds that come over the edge
