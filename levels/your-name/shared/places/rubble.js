@@ -11,7 +11,7 @@ import { wallMat, PLAIN } from './homes.js';
 import { pictures, surface } from './pictures.js';
 
 const [STONE, STONE_N] = await pictures(['stone', 'stone_n']);
-export const stoneMat = () => once('field stone', () => { const m = new THREE.MeshStandardMaterial({ map: surface(STONE, { colour: true }), normalMap: surface(STONE_N), normalScale: new THREE.Vector2(0.55, 0.55), vertexColors: true, roughness: 0.95 }); m.defines.LOOK_ROCK = ''; return m; });
+export const stoneMat = () => once('field stone', () => { const m = new THREE.MeshStandardMaterial({ map: surface(STONE, { colour: true }), normalMap: surface(STONE_N), normalScale: new THREE.Vector2(0.55, 0.55), vertexColors: true, color: new THREE.Color(1.42, 1.38, 1.34), roughness: 1 }); m.defines.LOOK_ROCK = ''; return m; });
 // the corners of a stone worn off: each cut twice
 const worn = (p) => p.flatMap((A, k) => { const B = p[(k + 1) % p.length]; return [[A[0] * 0.80 + B[0] * 0.20, A[1] * 0.80 + B[1] * 0.20], [A[0] * 0.20 + B[0] * 0.80, A[1] * 0.20 + B[1] * 0.80]]; });
 

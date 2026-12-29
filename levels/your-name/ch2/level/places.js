@@ -136,7 +136,7 @@ export const PLACES = [
   place('tie', T.TIE, [[T.TIE, ...TILES]], (W) => glass(W, T.TIE, T.WAYI, { who: 'him' }), { early: 1 }),
   place('wayi', T.WAYI, [[T.WAYI, ...light.morning]], (W) => town(W, T.WAYI, T.WAYT + 2, { time: 'morning', seed: HILL, where: -72 }), { early: 1, inward: true }),
   place('wayt', T.WAYT, [[T.WAYT, ...STATIONSUMMER]], (W) => exit(W, T.WAYT, T.LAKED + 2, { place: 'sendagaya' }), { early: 1, soil: true }),
-  place('laked', T.LAKED, LAKEDAY.keys, (W) => { W.rush(LAKEDAY.wind); return town(W, T.LAKED, T.CITYD + 2, { time: 'morning', seed: HILL, where: -90, bank: true, meadow: true, torii: false, evening: (b) => smooth((LAKEDAY.k(b) - 0.56) / 0.2) }); }, { early: 1, inward: true }),
+  place('laked', T.LAKED, LAKEDAY.keys, (W) => { W.rush(LAKEDAY.wind); return town(W, T.LAKED, T.CITYD + 2, { time: 'morning', seed: HILL, where: -90, bank: true, meadow: true, torii: false, evening: (b) => smooth((LAKEDAY.k(b) - 0.56) / 0.2) }); }, { early: 1, inward: true, glow: { lamp: (b) => smooth((LAKEDAY.k(b) - 0.56) / 0.2) } }),
   place('cityd', T.CITYD, dayKeys(...CITYDAY), (W) => shinjukuDay(W, T.CITYD, T.ROOF + 2, { from: CITYDAY[0], to: CITYDAY[1] }), { early: 1, soil: true }),
   // his school, on the roof at noon: way(), because the slabs have no way of their own. The camera still stands where the day in the city began: the roof reaches back below it
   place('roof', T.ROOF, [[T.ROOF, ...light.lunch]], function* (W) { yield* schoolroof(W, T.ROOF, T.DUSKI + 2, { before: 62 }); way(W, T.ROOF - 1.2, T.DUSKI + 3, { kind: 'asphalt', half: 0.7, edge: 0x3c424c }); }, { early: 1, inward: true, back: 78 }),

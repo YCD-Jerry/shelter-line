@@ -25,6 +25,7 @@ import * as who from './people.js';
 import { title } from './story.js';
 import { fleece } from 'engine/clouds.js';
 import { CHART } from 'engine/chart.js';
+import { BAKE } from './bake.js';
 await fleece();      // (little clouds in rows over the lake and the roof: skies.js)
 
 // ---- the night of the comet: over the city violet and rose at the foot of the sky, over the hills blue-black
@@ -79,7 +80,7 @@ export const PLACES = [
   { id: 'dawn', from: 74.6, early: 1, *build(W) { yield* deck(W, 74.6, 80.6); yield* cityBelow(W, lookout(74.6, 80.6), { seed: 6, tone: 0.9, lit: 0.22 }); }, frontColour: 0xffd0a8, keys: [[74.6, BEFORE, light.cityDawn[1]], [76, BEFORE, light.cityDawn[1]], [77.6, FIRST, light.cityDawn[1]], [80, TEAL, light.noon[1]]] },
   { id: 'bridge', from: 80.6, early: 1, *build(W) { yield* footbridge(W, 80.6, 88, { time: 'dusk' }); }, frontColour: 0xffc098, keys: [[80.6, ...light.bridgeDusk]] },
   { id: 'braid', from: 88, early: 0.8, *build(W) { way(W, 87.2, 97.6, { kind: 'light', half: 0.8, line: 0xffd9a0, glow: 0.3 }); const k = loom(W, 91.4, { from: -8.6, to: 6.4, end: true }); k.traverse(o => { o.userData.big = true; }); const lit = stretch(W, 88, 94.4, { colour: 0xfff6dc, power: 0.8 }); yield; for (const q of corners(88, 94.4)) { W.onTap(q.beat, () => { lit.go(q); k.userData.react(); }); } }, frontColour: 0xffe8d0, keys: [[88, ...LOOM], [92.6, ...LOOM], [93.7, DANCE, light.festival[1]]] },
-  { id: 'miko', from: 94.4, early: 0.9, *build(W) { who.dancing(W); yield* miko(W, 94.4, 101); }, frontColour: 0xffd890, keys: [[94.4, DANCE, light.festival[1]]] },
+  { id: 'miko', from: 94.4, early: 0.9, *build(W) { who.dancing(W); yield* miko(W, 94.4, 101); }, frontColour: 0xffd890, glow: { lamp: 0.75 }, keys: [[94.4, DANCE, light.festival[1]]] },
   { id: 'edge', from: 101, early: 1, *build(W) { const h = yield* hill(W, 101, 105.6, { time: 'night', crest: 104.6, seed: 5, moon: [33.6, 5.1] }); who.small(W, h.P, h.H); comet(W, { come: 100.4, gone: 103.4, size: 0.9, head: [0.55, 0.30], drift: [0, 0], dir: [0.66, 0.75] }); }, frontColour: 0x9fc8ff, keys: [[101, MOONRISE, MOONLIT]] },
   { id: 'beams', from: 105.6, early: 1, *build(W) { yield* deck(W, 105.6, 109.6, { ringC: 0xffc8d0 }); yield* until(W, 109.1, cityBelow(W, lookout(105.6, 109.6), { seed: 9, clouds: 0.86, gain: 2.6, air: 0.55 })); }, frontColour: 0, seam: 0, keys: [[105.6, BEAMS, { ...light.spring[1], leak: 0 }]] },
   { id: 'mist', from: 109.6, early: 1, *build(W) { yield* mist(W, 109.6, 113.6); }, frontColour: 0xffd0d8, keys: [[109.6, ROSE, ROSEF]] },
@@ -93,3 +94,4 @@ export const PLACES = [
   // the song is over, she wakes: her paper doors, shut, and behind them the sun comes up. The line stops before them (chart.json stop_beat)
   { id: 'wake', from: 180, early: 1e-9, *build(W) { white(W, 179.98); yield* daybreak(W, { b: 183, dawn: [180, 185.4], seen: [180, 192] }); }, frontColour: 0xfff0d0, keys: [[180, ...daybreakLight(Math.PI / 2, 0)], [185.4, ...daybreakLight(Math.PI / 2, 1)]] },
 ];
+PLACES.bake = BAKE;
