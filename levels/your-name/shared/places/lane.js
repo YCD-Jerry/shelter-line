@@ -40,12 +40,12 @@ const PAINT = `{ float s = vLn.x, r = vLn.y, e = min(vLn.z, vLn.w) - 0.20 * gN(p
 const plain = (colour) => { const m = groundMat(PAINT, { colour, uniforms: { lnT: { value: plates() } }, tools: 'uniform sampler2D lnT; varying vec4 vLn;', name: 'old road' }), was = m.onBeforeCompile; m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -1;
   m.onBeforeCompile = function (s, r) { was.call(this, s, r); s.vertexShader = 'attribute vec4 aLn; varying vec4 vLn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLn = aLn;'); }; return m; }, mat = (colour) => once('old road ' + colour, () => plain(colour));
 
-export function oldRoad(L, b0, b1, { edge, colour = 0x74777e, from = -8.3, to = 7.4, step = 0.1 } = {}) {
+export function oldRoad(L, b0, b1, { edge, colour = 0x74777e, from = -8.3, to = 7.4, step = 0.1, dew = null } = {}) {
   const rows = [], sd = (b, r) => { const q = L.bank(b, r); return edge(q.x, q.z, { b, r }); };
   // how far it goes on one side of the middle at beat b: outward in steps until the turf begins, then to where it does
   const reach = (b, s, end) => { let r = s * 2, e = sd(b, r); while (Math.abs(r) < Math.abs(end)) { const n = r + s * 0.25, f = sd(b, n); if (f >= 0) return r + s * 0.25 * e / (e - f); r = n; e = f; } return end; };
   const n = Math.ceil((b1 - b0) / step); for (let i = 0; i <= n; i++) { const b = b0 + i * step, l = reach(b, -1, from), h = reach(b, 1, to), a = L.bank(b, l), c = L.bank(b, h); rows.push([a.x, a.z, c.x, c.z, l, h]); }
-  const o = strip(rows, colour); o.name = 'the lane'; return o;
+  const o = strip(rows, colour, dew); o.name = 'the lane'; return o;
 }
 // (dew: the settings of damp() when dew or a little rain still lies on it, else it is dry)
 export function strip(rows, colour = 0x74777e, dew = null) {

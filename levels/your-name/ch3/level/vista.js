@@ -128,9 +128,8 @@ export function railing(W, pts, s = 1) {
 import { groundMat } from 'engine/ground.js';
 import { ASPHALT, wetMat } from 'places/city.js';
 import { strip } from 'places/lane.js';
-import { damp } from 'places/damp.js';
-// the shower is over: water stands in the hollows of the road, and the sky with the comet lies in it (places/damp.js)
-export const DEW = { size: 0.32, clear: 0.6, more: 0.02, dry: 0.6, sky: 0.75 };
+import { damp, DEW } from 'places/damp.js';
+export { DEW };
 export function* tarmac(W, b0, b1, { out = 0.35, colour = 0x59606c, y = 0.012, name = 'the road', paint = ASPHALT, wet = 0, dew = null } = {}) {
   const S = sections(b0, b1), P = [], I = [], N = [], sides = (q, m = 0) => { const e = 0.35 * (wave(q.u, 0, 0.5, 3) - 0.5) + m; return [q.lo - out - e, q.hi + out + e]; };
   if (!wet && paint === ASPHALT) { const o = strip(S.map(q => { const [l, h] = sides(q, 0.25); return [...toXZ(q.u, l), ...toXZ(q.u, h), l, h]; }), colour, dew); o.name = name; W.add(o, 0, 0, { y }); yield; return o; }
