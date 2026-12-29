@@ -127,7 +127,7 @@ export const PLACES = [
   place('leaf', T.LEAF, [[T.LEAF, ...LEAF]], (W) => leaf(W, T.LEAF, T.RIM), { early: 1 }),
   place('rim', T.RIM, [[T.RIM, ...SUMMIT]], (W) => summit(W, T.RIM, T.BOWL + 1.9), { early: 1, inward: true, seam: 0 }),
   place('bowl', T.BOWL, [[T.BOWL, ...BOWL], [256.6, ...BOWL], [258.4, ...hidden(BOWL, 0.2)]], (W) => bowl(W, T.BOWL, T.CAFE + 1.9), { early: 1 }),
-  place('cafe', T.CAFE - 0.1, [[T.CAFE - 0.1, ...LATE]], (W) => cafe(W, T.CAFE, T.SEW + 2), { early: 0.6, soil: true, gone: 0.6, seam: 0 }),
+  place('cafe', T.CAFE - 0.1, [[T.CAFE - 0.1, ...LATE]], (W) => cafe(W, T.CAFE, T.SEW + 2), { glow: { lamp: 0.1, open: 0.4, lift: 1.12 }, early: 0.6, soil: true, gone: 0.6, seam: 0 }),
   // late at night she, in him, mends the colleague's skirt, and puts a hedgehog on it (sew.js)
   place('sew', T.SEW, [[T.SEW, ...LAMP]], (W) => sew(W, T.SEW, T.MOON), { early: 1 }),
   place('moon', T.MOON, [[T.MOON, ...light.festival]], (W) => town(W, T.MOON, T.COMB + 2, { time: 'dusk', seed: HILL, where: -131 }), { early: 1, inward: true }),

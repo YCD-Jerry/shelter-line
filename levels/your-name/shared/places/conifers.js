@@ -94,12 +94,12 @@ export function needleMat(kind = 'sugi', { colour = HUE[kind], snow = 0, sway = 
       .replace('#include <color_fragment>', '#undef USE_COLOR\n#include <color_fragment>').replace('#include <alphatest_fragment>', '')
       .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize((viewMatrix * vec4(lfNw, 0.0)).xyz); vec3 nonPerturbedNormal = normal;')
       .replace('#include <lights_fragment_end>', /* glsl */`#include <lights_fragment_end>
-        reflectedLight.indirectDiffuse *= mix(0.72, 1.50, smoothstep(-0.25, 0.85, lfNw.y)) * (0.50 + 0.90 * lfSky) * (0.62 + 0.76 * lfTone) * mix(vec3(1.0), vec3(2.1, 2.5, 2.9), uLfMoon * (1.0 - lfWood));
+        reflectedLight.indirectDiffuse *= mix(0.72, 1.50, smoothstep(-0.25, 0.85, lfNw.y)) * (0.50 + 0.90 * lfSky) * (0.62 + 0.76 * lfTone) * mix(vec3(1.0), vec3(1.2, 1.45, 1.75), uLfMoon * (1.0 - lfWood));
         float lfGreen = (1.0 - lfWood) * (1.0 - lfOn);
         // in the red light of evening a needle stays green: the crown is olive there and gold along its edge, never brown
         { float r = reflectedLight.directDiffuse.r + reflectedLight.indirectDiffuse.r, g = reflectedLight.directDiffuse.g + reflectedLight.indirectDiffuse.g, over = max(r - 0.60 * g, 0.0) * lfGreen * (1.0 - uLfMoon) * (1.0 - 0.6 * smoothstep(0.03, 0.12, g)), k = 1.0 - over / max(r, 1e-4); reflectedLight.directDiffuse.r *= k; reflectedLight.indirectDiffuse.r *= k; reflectedLight.directDiffuse.g += 0.35 * over; }
         // by moonlight what faces the sky is seen as well, and a needle has hardly a colour of its own: no tree stands there black, and none looks withered in the red light of a comet (the painted woods do the same: grove.js)
-        if (uLfMoon > 0.001) { reflectedLight.indirectDiffuse += uLfMid * (0.5 + 0.5 * lfNw.y) * (0.55 + 0.45 * lfSky) * (0.30 + 1.40 * lfTone) * 1.8 * uLfMoon * exp(-length(vViewPosition) / 140.0) * lfGreen;
+        if (uLfMoon > 0.001) { reflectedLight.indirectDiffuse += uLfMid * (0.5 + 0.5 * lfNw.y) * (0.55 + 0.45 * lfSky) * (0.30 + 1.40 * lfTone) * 1.0 * uLfMoon * exp(-length(vViewPosition) / 140.0) * lfGreen;
           float k = 0.84 * uLfMoon * lfGreen; reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, dot(reflectedLight.directDiffuse, vec3(0.299, 0.587, 0.114)) * vec3(0.42, 1.03, 0.74), k); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, dot(reflectedLight.indirectDiffuse, vec3(0.299, 0.587, 0.114)) * vec3(0.42, 1.03, 0.80), k); }`)
       .replace('#include <opaque_fragment>', (flat ? 'outgoingLight *= mix(mix(vec3(0.30, 0.38, 0.48), vec3(0.50, 0.57, 0.65), uLfMoon), vec3(1.0), lfIn);' : '') + '\n#include <opaque_fragment>'); };
     m.customProgramCacheKey = () => flat ? 'needles far' : 'needles'; m.userData.leaf = true;
