@@ -4,6 +4,7 @@
 import { Lamps } from './lamps.js';
 import { LINESUN } from './linelook.js';
 import { Windows } from './windows.js';
+import { Baked } from './light.js';
 import * as THREE from 'three';
 import { held, known, tick, stopTweens, clamp, lerp, smooth, canvasTex } from 'models/core.js';
 import { P, MPB, SPB, START, END, LINE_W, posAt, lineAt, yAt, distToPath, beatNear } from './path.js';
@@ -51,7 +52,8 @@ export class World {
       fragmentShader: 'varying float h; uniform vec3 top, low; void main() { gl_FragColor = vec4(mix(low, top, smoothstep(0.0, 0.55, h)), 1.0); }' }));
     this.sky.frustumCulled = false; this.sky.renderOrder = -10; this.root.add(this.sky);
     this.fronts = places.slice(1).map(q => { const p = posAt(q.from), w = q.inward ? -1 : 1; return { q, B: q.early ? (q.early === true ? 1.6 : q.early) : BEFORE, A: q.early ? 0 : AFTER, s0: FX * p.x + FZ * p.z, way: w, soil: q.soil === undefined || q.soil === true ? null : new THREE.Color(q.soil), pNew: new THREE.Plane(new THREE.Vector3(-FX * w, 0, -FZ * w), -1e9), pOld: new THREE.Plane(new THREE.Vector3(FX * w, 0, FZ * w), 1e9) }; });
-    this.look = { exposure: 1, fogCol: scene.background }; this.keys(); this.film = places.some(q => q.keys.some(k => k[1].film)) ? new FilmSky(this) : null;
+    this.look = { exposure: 1, fogCol: scene.background }; this.keys(); if (places.bake && !new URLSearchParams(location.search).has('nobake')) Object.defineProperty(this, 'baked', { value: new Baked(this, places.bake) });      // (?nobake: without the light from Blender, to compare)
+    this.film = places.some(q => q.keys.some(k => k[1].film)) ? new FilmSky(this) : null;
   }
 
   // ---------------------------------------------------------------- building (level/*.js)
@@ -229,7 +231,7 @@ export class World {
     if (front) { const y = smooth((scene.background.r * 0.299 + scene.background.g * 0.587 + scene.background.b * 0.114 - 0.03) / 0.22), dim = (c) => { c.r *= lerp(0.10, 1, y); c.g *= lerp(0.14, 1, y); c.b *= lerp(0.26, 1, y); return c; }; front.col = dim(this.frontC.set(front.col)); dim(this.seam.material.color.set(0xfff6ec)); }
     for (const k of ['exposure', 'bloom', 'aces', 'sat', 'con']) look[k] = mix(k);
     this.sunX = sx * 34 / sy; this.sunZ = sz * 34 / sy;                  // (its slant, as if it stood at 34)
-    lookUpdate(beat, this.st.t, scene.background, front, sun.color, this.sunX, this.sunZ);
+    lookUpdate(beat, this.st.t, scene.background, front, sun.color, this.sunX, this.sunZ); this.baked?.update(beat);
   }
 
   // ---------------------------------------------------------------- playing

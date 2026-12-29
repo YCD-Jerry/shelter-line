@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { held } from 'models/core.js';
 import { light } from 'places/lights.js';
 import { town } from 'places/town.js';
+import { BAKE } from './bake.js';
 import { crossing, CITYHOURS } from './crossing.js';
 import { trattoria, DINNER } from 'places/trattoria.js';
 import { LIFE } from 'places/size.js';
@@ -151,3 +152,4 @@ export const PLACES = [
   // two lit windows, his and hers, and over them two skies that become one (lastsky.js)
   place('sky', T.SKY, [[T.SKY, ...EVENING]], (W) => lastsky(W, T.SKY, T.STOP), { early: 1, inward: true }),
 ];
+PLACES.bake = BAKE;
