@@ -3,6 +3,7 @@
 // with its own relief, and something lying on what faces the sky (moss, sand, snow).
 import * as THREE from 'three';
 import { clamp, lerp, once, model, mesh, tween, ease, rngOf, paint, Strips, strips } from './core.js';
+import { BOULDERS } from './boulders.js';
 
 const rnd = (seed) => { let s = (seed * 7919 + 17) % 2147483647; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
 
@@ -223,7 +224,15 @@ const DUST = { moss: [0x5f7c3a, 0.72], sand: [0xd8b48a, 0.4], bare: [0xb8b0a0, 0
 const stoneMat = (i, lies, size = 2.4) => once(['stone', i, lies, size], () => rockFinish(new THREE.MeshStandardMaterial({ color: paint(STONE[i % 4]), vertexColors: true, roughness: 0.96 }),
   { dust: DUST[lies][0], dustK: DUST[lies][1], frost: lies === 'snow' ? 1 : 0, crack: 0x2c2a24, bump: 1.1, size, gain: lies === 'snow' ? 1.2 : 1 }));
 const STONEC = { stone: STONE, moss: 0x5f7c3a, crack: 0x2c2a24 };
-const boulder = (r, lies, size, seed) => { const m = mesh(once('boulder' + seed % 6, () => crackGeo(71 + (seed % 6) * 5)), stoneMat(seed % 4, lies)); m.scale.setScalar(size); m.position.y = size * 0.44; m.rotation.y = r() * 6; return m; };
+// A field stone sculpted in Blender (tools/bake/stones.py), about 2 wide, its middle at 0: broken faces, clefts, and the shade in its hollows
+// kept in the colour of its corners. deg: edges steeper than this stay sharp
+const bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+export const sculpted = (i, deg = 40) => once('sculpted' + i % BOULDERS.length + ' ' + deg, () => { const [big, p, c, x] = BOULDERS[i % BOULDERS.length], P = new Int16Array(bytes(p).buffer), C = bytes(c), X = new Uint16Array(bytes(x).buffer), pos = new Float32Array(X.length * 3), col = new Float32Array(X.length * 3);
+  X.forEach((v, k) => { for (let j = 0; j < 3; j++) { pos[k * 3 + j] = P[v * 3 + j] / 32000 * big; col[k * 3 + j] = C[v] / 255 * 1.12; } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return pack(crease(g, deg)); });
+const fieldMat = (i, lies) => once(['field', i, lies], () => rockFinish(new THREE.MeshStandardMaterial({ color: paint(FIELD[i % 4]), vertexColors: true, roughness: 0.96 }), { dust: DUST[lies][0], dustK: DUST[lies][1] * 0.6, frost: lies === 'snow' ? 1 : 0, crack: 0x3a352c, bump: 1.2, size: 1.9, joints: 0.25, gain: 1.15 }));
+const FIELD = [0xccc0aa, 0xbab09e, 0xd8ccb4, 0xc2b49c];
+const boulder = (r, lies, size, seed) => { const m = mesh(sculpted(seed), fieldMat(seed % 4, lies)); m.scale.setScalar(size); m.position.y = size * 0.31; m.rotation.y = r() * 6; return m; };
 const hop = (o, h = 0.35) => { const y = o.position.y; return (kind, s = 1) => tween(0.42, k => { o.position.y = y + Math.sin(Math.PI * k) * h * s; o.rotation.z = Math.sin(Math.PI * k) * 0.1; }); };
 // a tuft at the foot: a stone sits in the ground, it is not put on it
 const footGrass = (seed, R) => mesh(once('footg' + seed + R, () => { const r = rngOf(seed * 31 + 5), S = new Strips(); for (let i = 0; i < 5; i++) { const a = r() * 6.28, x = Math.cos(a) * R * (0.92 + r() * 0.16), z = Math.sin(a) * R * (0.92 + r() * 0.16); for (let j = 0; j < 9; j++) { const b = r() * 6.28, h = 0.22 + r() * 0.34, q = 0.05 + r() * 0.16; S.strip([[x, 0, z], [x + Math.cos(b) * q * 0.4, h * 0.6, z + Math.sin(b) * q * 0.4], [x + Math.cos(b) * q, h, z + Math.sin(b) * q]], (t) => 0.05 * (1 - t * 0.9), [Math.sin(b), 0, -Math.cos(b)], 0x4d7c34, 0xa6cc62); } } return S.geo(); }), strips(), 0, 0, 0, false);
