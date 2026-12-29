@@ -1,7 +1,7 @@
 // The screens' markup, once for all five chapters (ui.js fills in the words). main.js imports this before anything else.
 document.body.dataset.ui = 'title';
 // auto play, off or at a speed: the same control on the title, in the pause and in the settings
-const DEMO = `<div class="demo"><span data-t="demo"></span><div class="seg"><button data-v="0" data-t="off"></button>${[0.5, 0.75, 1, 1.25, 1.5, 2].map(v => `<button data-v="${v}">${v}×</button>`).join('')}</div></div>`;
+const DEMO = `<div class="demo"><span data-t="demo"></span><div class="seg"><button data-v="0" data-t="off"></button>${[0.5, 0.75, 1, 1.25, 1.5, 2, 4].map(v => `<button data-v="${v}">${v}×</button>`).join('')}</div></div>`;
 document.body.insertAdjacentHTML('beforeend', `<canvas id="cv"></canvas>
 <div id="title" class="layer">
   <h1 data-t="title"></h1>

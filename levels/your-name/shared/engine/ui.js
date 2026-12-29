@@ -12,7 +12,7 @@ import { skin, pick, locked } from './skinset.js';
 const $ = (id) => document.getElementById(id), coarse = matchMedia('(pointer: coarse)').matches;
 const CROWN = '<svg viewBox="0 0 24 24"><path d="M4.5 18 3 7.5l5 4 4-6.5 4 6.5 5-4L19.5 18Z"/></svg>';
 export const SET = { quality: load('quality', 'auto'), guide: load('guide', false), calm: load('calm', matchMedia('(prefers-reduced-motion: reduce)').matches), auto: load('auto', 0) };      // (auto: 0, or the speed at which the level plays itself)
-export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+export const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2, 4];
 let on = {}, skins = () => {}, back = 'title', now = 'title';
 
 export function init(calls, music) {
