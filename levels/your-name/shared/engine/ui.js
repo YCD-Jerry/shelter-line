@@ -19,7 +19,8 @@ export function init(calls, music) {
   on = calls; apply(); $('hint').textContent = t(coarse ? 'touch' : 'key');
   const go = (id, f) => { $(id).onclick = (e) => { e.stopPropagation(); e.currentTarget.blur(); f(); }; };
   go('skipBtn', () => on.skip()); go('gear', settings); go('look', () => look(true)); go('unlook', () => look(false)); go('pauseBtn', () => on.pause()); go('goOn', () => on.resume()); go('pAgain', () => on.again()); go('pHome', () => on.home()); go('pSet', settings); { const b = $('pSide'), say = () => { b.textContent = t(SIDE.now === 'hers' ? 'hers' : 'his'); }; b.hidden = !on.sides; b.onclick = (e) => { e.stopPropagation(); b.blur(); SIDE.now = SIDE.now === 'hers' ? 'his' : 'hers'; say(); }; say(); }
-  go('main', () => on.next()); go('cAgain', () => on.again()); go('cHome', () => on.home()); go('tSet', settings); go('sBack', () => show(back));
+  go('main', () => on.next()); go('cAgain', () => on.again()); go('cHome', () => on.home()); if (on.film()) for (const id of ['pHome', 'cHome']) { $(id).dataset.t = 'songs'; $(id).textContent = t('songs'); }      // (in the film page that is where the songs are chosen)
+  go('tSet', settings); go('sBack', () => show(back));
   const seg = (id, get, set) => { const L = [...$(id).children], mark = () => L.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === get()))); L.forEach(b => { b.onclick = () => { set(b.dataset.v); mark(); }; }); mark(); return mark; };
   seg('lang', () => LANG, (v) => { setLang(v); $('hint').textContent = t(coarse ? 'touch' : 'key'); title(); lastly(); leapTo(); songSay(); opened(); });
   seg('quality', () => SET.quality, (v) => { SET.quality = v; save('quality', v); on.quality(); });

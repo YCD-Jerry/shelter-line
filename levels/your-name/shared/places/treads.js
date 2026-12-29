@@ -3,7 +3,8 @@
 //   const T = treads(D, [[s, y], ...], { r, side, up: true });      o.userData.under((stance, round) => T.feet(stance, round, share));
 //   D       the measures of the figure (duo.js: SHE, HE). All lengths here are its own: what is seen, divided by its scale
 //   places  where one foot after the other goes, half a round apart: s: the middle of the step, along the way; y: how high it is. The last two side by side
-//   r       the round in which the body is over the first of them; side: which foot that is: 1 left, -1 right (in the runs of runs.js the left foot has the body over it at 0.28, the right at 0.78)
+//   r       the round in which the body is over the first of them; side: which foot that is: 1 left, -1 right (in the runs of runs.js the left foot has the body over it at 0.28, the right at 0.78; in the walks of moves.js at 0.175 and 0.675)
+//   walk    they walk up or down it, at two steps a second or less, and do not run
 //   share   0: the legs as in the run, 1: on the steps
 //   T.root(r)     where the figure itself is by then: [s, y]      T.end: the round in which it has arrived
 import * as THREE from 'three';
@@ -20,8 +21,14 @@ const WAYS = {
   down: { on: 0.54, ahead: 0.02, hip: 0.925, roll: [0.50, 0.42], flat: 0.42, heel: 0.62, lift: [0.09, 0.19], reach: [0.05, -0.09], pel: 0.02, chest: 0.06, head: 0.16, keep: 0.55 },
 };
 
-export function treads(D, places, { r: r0, side: first = 1, up = true }) {
-  const W = up ? WAYS.up : WAYS.down, L1 = D.hipY - D.knee, L2 = D.knee - D.ank, ball = 0.43 * D.foot, last = places.length - 1, end = r0 + last / 2, hipH = W.hip * D.hipY;
+// and for somebody who walks: the leg that carries is nearly straight, the trunk upright, the feet stay close to the steps
+const WALKS = {
+  up: { on: 0.62, ahead: 0.045, hip: 0.968, roll: [0.02, 0.58], flat: 0.1, heel: 0.55, lift: [0.13, 0.10], reach: [-0.04, -0.08], pel: 0.03, chest: 0.04, head: 0.08, keep: 0.45 },
+  down: { on: 0.60, ahead: 0.02, hip: 0.945, roll: [0.36, 0.50], flat: 0.36, heel: 0.60, lift: [0.05, 0.12], reach: [0.05, -0.07], pel: -0.02, chest: -0.04, head: 0.12, keep: 0.45 },
+};
+
+export function treads(D, places, { r: r0, side: first = 1, up = true, walk = false }) {
+  const W = (walk ? WALKS : WAYS)[up ? 'up' : 'down'], L1 = D.hipY - D.knee, L2 = D.knee - D.ank, ball = 0.43 * D.foot, last = places.length - 1, end = r0 + last / 2, hipH = W.hip * D.hipY;
   const plants = places.map(([s, y], j) => ({ r: r0 + j / 2, s: s - 0.23 * D.foot, y, side: j % 2 ? -first : first, over: j < last - 1 ? W.ahead : 0 })), legs = [['legL', 1], ['legR', -1]].map(([k, side]) => ({ k, side, P: plants.filter(p => p.side === side) }));
   // evenly from foot to foot, the corners rounded
   const line = (r) => { const x = max(0, min(last, (r - r0) * 2)), i = min(last - 1, floor(x)), a = plants[i], b = plants[i + 1], t = x - i; return [mix(a.s + a.over, b.s + b.over, t), mix(a.y, b.y, t)]; };

@@ -49,6 +49,9 @@ import { PLACES } from 'level/places.js';
 // up to this beat, so that it can be played while the whole one is being built. BEHIND: this is the whole one, and nobody sees it yet
 const Q = new URLSearchParams(location.search), num = (k) => Q.has(k) && Q.get(k) !== '' ? Number(Q.get(k)) : null;
 const far = window.__far || null, FIRST = !!(far && far.given.until), BEHIND = !!far && far.given.behind, START1 = FIRST && far.given.short; let UNTIL = far && far.given.until || num('until') || Infinity;
+// SINCE: somebody wants to begin far into the song. Then this one builds only what is seen from there on, for a minute or so or to the song's end, and the whole is built meanwhile as ever.
+// What lies before it is not there: who wants to go back to it is handed over to the whole (back)
+const SINCE = far && far.given.since && far.given.place ? straight(beatOf(far.given.place.pct)) - 4 : num('since'), BASE = SINCE ?? OPEN, back = (f, a = []) => { far.say('back', { f, a }); };
 const GUIDE = Q.has('guide');
 const MUTE = Q.has('mute') || Q.has('check'), AT = num('at'), FROM = Q.has('from') ? Math.max(START, (num('from') - 1) * BAR - 4) : OPEN;
 const WINDOW = LATE / SPB, GRACE = 0.035 / SPB, TWICE = 0.05;      // beats early or late; how long a tap may still arrive; two taps closer than this (s) are one finger bouncing
@@ -144,11 +147,13 @@ const guide = new Guide(scene, P, yAt, LINE_W), CLEAN = 0.06 / SPB;      // the 
 // ---------------------------------------------------------------- the run
 const music = new Music({ mute: MUTE }), judge = new Judge(WINDOW, SPB), world = new World(scene, PLACES, { low: low() }); if (!low()) sunShadow(renderer, world.sun); kinds(renderer); if (!Q.has('dots')) cutByCard(renderer); let state = 'load', since = 0, rewind, culler, stream, R, holdAt = AT, fails = 0, busy = null, holdB = null;
 // (the card's programs, translated while the level is built: engine/early.js)
-const ahead = Q.has('late') || Q.has('debug') || low() ? null : early(renderer.getContext(), Q.has('record') ? null : new URL('programs.json', document.baseURI), () => LOOKCFG.phone ? cutting() ? 'cut' : 'dots' : 'pc', { first: UNTIL < END, start: START1, ...far && { done: () => far.say('fed'), ...BEHIND && { turn: () => new Promise(r => far.on('feed', r)), kind: async (many) => { if (!played) return many; await calm(); return 1; } } } });
+const ahead = Q.has('late') || Q.has('debug') || low() ? null : early(renderer.getContext(), Q.has('record') ? null : new URL('programs.json', document.baseURI), () => LOOKCFG.phone ? cutting() ? 'cut' : 'dots' : 'pc', { first: UNTIL < END, start: START1, none: SINCE !== null, ...far && { done: () => far.say('fed'), ...BEHIND && { turn: () => new Promise(r => far.on('feed', r)), kind: async (many) => { if (!played) return many; await calm(); return 1; } } } });
 const SAVES = [...(CHART.saves || CHART.checkpoints || []).map(s => ({ ...s })), ...(CHART.crowns || []).map(c => ({ ...c, crown: true }))].sort((a, b) => a.beat - b.beat);
 // cp: where to start from: { b, own, crowns, gems } (own: from this beat on the player plays): what had been taken by then stays taken
 let opened = false;      // (what comes before the song is seen once: after a fall one starts at the song)
 const fresh = () => ({ b: AT !== null ? Math.max(OPEN, AT - 8) : FROM === OPEN && opened ? START : FROM, crowns: 0, gems: 0, first: true });
+// (where this one begins: at the song's beginning, or, of a later stretch, at the place that was asked for)
+const origin = () => SINCE !== null ? { b: SINCE, own: SINCE + 4, crowns: 0, gems: 0, jump: true } : fresh();
 function newRun(cp) {
   R = { cp, steer: new Steer(Math.max(START, cp.b)), head: {}, beat: cp.b, alive: true, hop: 0, auto: false, crowns: cp.crowns, gems: cp.gems, save: SAVES.findIndex(s => s.beat > cp.b), last: null, tapped: -1e9, own: cp.own ?? -1e9, revived: !cp.first, jump: !!cp.jump };
   if (R.save < 0) R.save = SAVES.length; while (R.hop < HOPS.length && HOPS[R.hop].b <= cp.b) R.hop++;
@@ -187,12 +192,12 @@ const tally = (pct, end) => {
   const why = R.auto ? 'demoDone' : R.jump || R.gems < all ? 'done' : R.revived ? 'nearly' : off > ROAD ? 'strayed' : slips > SLIPS ? 'slips' : 'perfect';
   return { pct, end, crowns: R.crowns, gems: R.gems, allGems: all, why, perfect: end && why === 'perfect', off, slips, ROAD, SLIPS, revive: !!(R.last && !end), auto: R.auto, jump: R.jump };
 };
-function result(pct, end) { set('card'); R.next = end ? fresh() : R.last || fresh(); ui.card(tally(pct, end)); if (end) ui.stopped(0); }
-async function begin(cp) { if (state === 'starting') return; if (busy) { const w = busy; busy = null; set('starting'); await w; } if (R.cp !== cp || R.beat !== cp.b || !R.alive) { hold(); reset(cp); } release(); freshRun(); play(); }
+function result(pct, end) { const r = tally(pct, end); set('card'); R.next = end ? fresh() : R.last || fresh(); ui.card(r); if (r.perfect) film('fest', +LEVEL.id.slice(-1) || 1); if (end) ui.stopped(0); }
+async function begin(cp) { if (state === 'starting') return; if (far && cp.b < BASE - 0.01 && SINCE !== null) { back('again'); return; } if (busy) { const w = busy; busy = null; set('starting'); await w; } if (R.cp !== cp || R.beat !== cp.b || !R.alive) { hold(); reset(cp); } release(); freshRun(); play(); }
 // To any place of the song (title, pause): the nearest stretch of the way that runs straight for a while, and a short run-up to
 // it that plays itself. What stands there is the same as for someone who came all the way (reset). It is a run of its own: no best, not perfect
-const straight = (b) => { let best = null, m = 1e9; for (let i = 0; i < LASTC; i++) { const q = P[i], n = P[i + 1], gap = n.beat - q.beat, at = q.beat + Math.min(gap / 2, 1.2), d = Math.abs(at - b) + 6 * Math.max(0, 0.9 - gap); if (d < m && at > START + 4 && !hopAt(at) && !hopAt(at - 4)) { m = d; best = at; } } return best; };
-const beatOf = (pct) => { let a = START, z = END; for (let i = 0; i < 40; i++) { const m = (a + z) / 2; if (pctAt(m) < pct) a = m; else z = m; } return a; };
+function straight(b) { let best = null, m = 1e9; for (let i = 0; i < LASTC; i++) { const q = P[i], n = P[i + 1], gap = n.beat - q.beat, at = q.beat + Math.min(gap / 2, 1.2), d = Math.abs(at - b) + 6 * Math.max(0, 0.9 - gap); if (d < m && at > START + 4 && !hopAt(at) && !hopAt(at - 4)) { m = d; best = at; } } return best; }
+function beatOf(pct) { let a = START, z = END; for (let i = 0; i < 40; i++) { const m = (a + z) / 2; if (pctAt(m) < pct) a = m; else z = m; } return a; }
 function jump(pct) {
   if (state !== 'title' && state !== 'pause') return Math.round(pctAt(R.beat)); const to = pct > 0 ? straight(beatOf(pct)) : null, cp = to === null ? fresh() : { b: to - 4, own: to, crowns: 0, gems: 0, jump: true };
   hold(); reset(cp); if (cp.jump) R.last = cp; release(); if (state === 'pause') { holdB = null; R.moved = true; } C.f = null; return to === null ? 0 : Math.max(1, Math.min(99, Math.round(pctAt(to))));
@@ -205,17 +210,17 @@ function leap(pct, of) {
   if (WATCH) { hold(); reset(pct > 0 ? { b: beatOf(pct), crowns: 0, gems: 0, jump: true } : fresh()); release(); if (R.cp.jump) R.last = R.cp; holdB = null; } else jump(pct);
   if (was === 'title') begin(R.cp); else { R.moved = true; resume(); }
 }
-const again = () => begin(fresh()), next = () => begin(R.next || R.last || R.cp);
+const again = () => begin(fresh()); globalThis.__again = again; const next = () => begin(R.next || R.last || R.cp);
 function skip() { if (state === 'play' && R.beat < START) { opened = true; begin(fresh()); return; } if (WATCH && state === 'play' && !R.ended) { R.ended = R.told = true; music.stop(0.4); set('end'); over = true; } }      // (a quiet passage: straight on to the next song)
 // The bar at the lower edge, for looking anything over: while it is dragged the picture follows, let go, everything goes on from
 // exactly there. For someone who plays by hand the first beats, up to a straight stretch, play themselves
 let seekAt = 0;
 function scrub(b, done) {
   if (state === 'load' || state === 'starting' || state === 'title') return; if (state !== 'scrub') { music.stop(0.08); if (held) release(); veil = 0; post.drop(); busy = null; set('scrub'); ui.show('play'); }
-  const now = performance.now(); if (!done && now - seekAt < 160) return; seekAt = now; b = Math.min(END - 0.5, Math.max(OPEN, b)); const own = SET.auto || WATCH || b < START ? undefined : straight(b + 3);
+  const now = performance.now(); if (!done && now - seekAt < 160) return; seekAt = now; b = Math.min(END - 0.5, Math.max(BASE, b)); const own = SET.auto || WATCH || b < START ? undefined : straight(b + 3);
   reset({ b, own: own === null ? undefined : own, crowns: 0, gems: 0, jump: true }); if (b < START) opened = false; R.last = R.cp; if (done) { freshRun(); play(); }
 }
-function home() { music.stop(0.3); opened = false; hold(); reset(fresh()); release(); set('title'); ui.show('title'); film('title'); }
+function home() { if (far && SINCE !== null) { back('home'); return; } music.stop(0.3); opened = false; hold(); reset(fresh()); release(); set('title'); ui.show('title'); film('home'); }
 
 // ---------------------------------------------------------------- the tap
 // A tap is judged at the moment the finger came down (the event's own time), against what was heard then, not at the next
@@ -321,21 +326,21 @@ const mark = (n) => performance.mark('load ' + n);      // (tools/load.cjs reads
 // large phone, nearly; a browser that does not say how much memory there is (an iPhone) is taken for a small one
 const ROOM = coarse ? (navigator.deviceMemory >= 8 ? 480e6 : 200e6) : (navigator.deviceMemory || 8) >= 8 ? 1.5e9 : 450e6;
 const REHEARSE = Q.has('rehearse') || !(Q.has('fixed') || Q.has('check') || AT !== null || Q.has('debug')), STRIDE = 0.25;      // (the tools look at single pictures, and the check wants a first run that is one)
-const progress = new Progress(['build', 'pack', 'programs', 'send', 'warm', 'rehearse', 'fill'], ui.loading, START1 ? 'Start' : UNTIL < END ? 'First' : BEHIND ? 'Behind' : '');
+const progress = new Progress(['build', 'pack', 'programs', 'send', 'warm', 'rehearse', 'fill'], ui.loading, START1 ? 'Start' : SINCE !== null ? 'Far' : UNTIL < END ? 'First' : BEHIND ? 'Behind' : '');
 // The whole part once, before anybody sees it, in strides of a quarter of a beat (engine/rehearse.js). Then all of it goes back to where it was
 async function rehearse(T, onStep) {
-  const gl = renderer.getContext(), was = opened, from = R.cp.b, to = Math.min(END + 6, UNTIL); newRun({ b: OPEN, crowns: 0, gems: 0, first: true }); let t = performance.now(), slow = t, shed = 0, js = 0; const t0 = t; culler.lines = LOOKCFG.phone ? 0 : canvas.height; CURTAIN.down = true;
+  const gl = renderer.getContext(), was = opened, from = R.cp.b, to = Math.min(END + 6, UNTIL); newRun({ b: BASE, crowns: 0, gems: 0, first: true }); if (BASE > START) world.skipTo(BASE); let t = performance.now(), slow = t, shed = 0, js = 0; const t0 = t; culler.lines = LOOKCFG.phone ? 0 : canvas.height; CURTAIN.down = true;
   // (the strides that bring something new, engine/early.js; not known: all are looked at. sure: not a letter has been changed since they were written down, and this screen is no wider
   // than that one was: then these alone, in that one's view, and a phone need not look for its shapes either)
-  const news = ahead && ahead.news, sure = !!news && !!news.view && ahead.sure() && (innerHeight > innerWidth) === LOOKCFG.phone && cam.aspect <= news.view * 1.02, told = sure && LOOKCFG.phone ? stream.told(news.used) : null;
-  const known = news && new Set(LOOKCFG.phone && (stream.whole || told) ? news.kinds : [...news.kinds, ...news.shapes]); let i = -1; if (sure) { cam.aspect = news.view; cam.updateProjectionMatrix(); }
-  for (let b = OPEN; b < to; b += STRIDE) { i++; const look = !known || !sure && i % 4 === 0 || known.has(i);
+  const news = ahead && ahead.news, sure = !!news && SINCE === null && !!news.view && ahead.sure() && (innerHeight > innerWidth) === LOOKCFG.phone && cam.aspect <= news.view * 1.02, told = sure && LOOKCFG.phone ? stream.told(news.used) : null;
+  const known = news && new Set(LOOKCFG.phone && (stream.whole || told) ? news.kinds : [...news.kinds, ...news.shapes]); let i = Math.round((BASE - OPEN) / STRIDE) - 1; if (sure) { cam.aspect = news.view; cam.updateProjectionMatrix(); }
+  for (let b = BASE; b < to; b += STRIDE) { i++; const look = !known || !sure && i % (SINCE !== null ? 2 : 4) === 0 || known.has(i);
     const dt = secAt(b + STRIDE) - secAt(b); if (b < END) { stepLine(b); collect(b); } else { R.steer.head(b, R.head); R.beat = b; }
     lineGroup.visible = b >= START; LOOK.uLkHead.value.set(R.head.x, R.head.z); LOOK.uLkLine.value.set(lineColour(b)); world.update(b, dt, R.head); tick(dt); guide.update(b, SET.guide || GUIDE, dt, R.head); if (look) { drawLine(); drawOther(b); aim(b, dt); const { made, kinds } = T;
     if (world.instead) draw(b, dt); else T.picture(scene, cam, culler, world.pre); T.note(i, made, kinds); }
     const load = look ? T.tris + T.calls * 600 : 0; if (BEHIND) gauge.most = Math.max(gauge.most || 0, load); else if (GOV.on && !document.hidden && load > Math.max(4e5, gauge.load * 1.2)) { gauge.load = load; await weigh(b); }
     if (!stream.whole && b > shed) { shed = b + 4; stream.shed(b, from); }
-    const now = performance.now(); if (now - t > (BEHIND && !alone ? 8 : 24)) { js += now - t; onStep((b - OPEN) / (to - OPEN)); if (now - slow > 400) { await caughtUp(gl); slow = performance.now(); } else await rest(); t = performance.now(); }
+    const now = performance.now(); if (now - t > (BEHIND && !alone ? 8 : 24)) { js += now - t; onStep((b - BASE) / (to - BASE)); if (now - slow > 400) { await caughtUp(gl); slow = performance.now(); } else await rest(); t = performance.now(); }
   }
   CURTAIN.down = false; if (Q.has('record')) { T.news.view = cam.aspect; T.news.used = stream.tell(T.used, T.worn); } if (ahead) ahead.heard(T.news); opened = was; await caughtUp(gl); T.took = { script: Math.round(js), all: Math.round(performance.now() - t0), made: T.made, sure }; return told;
 }
@@ -343,26 +348,26 @@ async function rehearse(T, onStep) {
 // than the one after it still needs by the look of it, and a good deal over, for a guess may be wrong and a stop in the middle of the song is the last thing anybody wants
 let behindSecs = Infinity; if (FIRST) far.on('behind', ({ secs }) => { behindSecs = secs; });
 function enough(from) {
-  const b = from - 4.01; if (b > UNTIL) return true; if (secAt(b) - secAt(OPEN) < (START1 ? 18 : 38)) return false; const own = BEHIND ? 0 : (performance.now() - built) / 1000 * 0.7;      // (own: what this one still has to do before it can begin. The one in the middle takes over from one that is playing by then)
-  if (own + secAt(b) - secAt(OPEN) < behindSecs * 1.35 + (START1 ? 5 : 10)) return false; UNTIL = b; return true;
+  const b = from - 4.01; if (b > UNTIL || SINCE !== null && secAt(b) - secAt(BASE) > 75) { UNTIL = Math.min(UNTIL, b); return true; } if (secAt(b) - secAt(BASE) < (START1 ? 18 : 38)) return false; const own = BEHIND ? 0 : (performance.now() - built) / 1000 * 0.7;      // (own: what this one still has to do before it can begin. The one in the middle takes over from one that is playing by then)
+  if (own + secAt(b) - secAt(BASE) < behindSecs * 1.35 + (START1 ? 5 : 10)) return false; UNTIL = b; return true;
 }
 let built = 0, swept = 0; const sweep = () => { const n = performance.now(); if (n - swept > 6000) { if (swept) tidy(); swept = n; } };
 async function load() {
   const at = (name) => { mark(name); progress.at(name); }, step = (name) => (k) => progress.at(name, k);
   built = performance.now(); at('build'); document.body.classList.toggle('watch', WATCH); ui.init({ sides: !!LEVEL.hers, skip, pause, resume, again, home, next, auto, where: () => R ? Math.round(pctAt(R.beat)) : 0, leap, film: () => { const f = film('chapters'); return f && f.names ? f : null; }, quality: () => { if (state === 'load') return; GOV.i = GOV.cap = 0; resize(); }, starting: () => state === 'starting' || state === 'dead', sheet: (v) => film('sheet', v) }, music); document.documentElement.classList.add('loading'); if (film('chapters')) document.documentElement.classList.add('film'); window.__settings = ui.settings; resize(); ui.show('title'); auto(); const tune = music.prepare((k) => progress.song(k));
-  await walk(world.build(FIRST ? enough : UNTIL, BEHIND ? sweep : null), step('build')); if (FIRST) far.say('until', { b: UNTIL }); if (BEHIND) tidy();
+  await walk(world.build(FIRST ? enough : UNTIL, BEHIND ? sweep : null, SINCE ?? -Infinity), step('build')); if (FIRST) far.say('until', { b: UNTIL }); if (BEHIND) tidy();
   at('pack'); if (!Q.has('tiles')) await walk(joinWoods(scene, world.root)); progress.at('pack', 0.25); { const T = new Twins(world.root); await walk(pack(world.root, (was, is) => T.of(was, is))); progress.at('pack', 0.5); await T.end(walk); } forget(); if (BEHIND) tidy(); progress.at('pack', 0.75);
   world.update(OPEN, 0, { x: 0, y: 0, z: 0 }); twoFaces(renderer, (f) => scene.traverse(f)); rewind = new Rewind([world], [renderer, scene, lineGroup, guide.g, post]); culler = new Culler(scene, world.root, world.sun); renderer.setOpaqueSort(culler.order); await walk(rewind.take()); culler.mark();
-  stream = new Stream(renderer, culler, OPEN, END, ROOM); newRun(fresh()); scene.updateMatrixWorld();
+  stream = new Stream(renderer, culler, OPEN, END, ROOM); newRun(origin()); if (R.cp.b > START) world.skipTo(R.cp.b); scene.updateMatrixWorld();
   at('programs'); if (BEHIND) { stream.gentle = true; gated(async () => { if (alone) return breather(); await caughtUp(renderer.getContext()); if (played) await calm(); }); }      // (another part is being played: the card is given little at a time)
   await compileAll(renderer, scene, cam, culler, step('programs'), BEHIND ? { few: 10, rest } : null); strip(renderer, (f) => culler.shapes(f)); if ((LOOKCFG.phone || low()) && !Q.has('whole')) smaller(renderer, scene); stream.learn();
   at('send'); if (stream.whole) await stream.prime(R.cp.b, step('send')); else stream.hollow(scene, R.cp.b);
   const T = REHEARSE ? new Rehearsal(renderer, post) : null; at('warm'); await warmUp(renderer, scene, culler, BEHIND ? 8 : 260, step('warm'), T);
-  at('rehearse'); if (T) { stream.tall = innerHeight > innerWidth; const told = await rehearse(T, step('rehearse')); T.end(); window.__review.rehearsal = T.took; if (!stream.whole) stream.only(T.used, T.worn, told); reset(fresh()); resize(); } else if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); }
+  at('rehearse'); if (T) { stream.tall = innerHeight > innerWidth; const told = await rehearse(T, step('rehearse')); T.end(); window.__review.rehearsal = T.took; if (!stream.whole) stream.only(T.used, T.worn, told); reset(origin()); resize(); } else if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); }
   at('fill'); if (!stream.whole || stream.every) await stream.prime(R.cp.b, (k) => progress.at('fill', k * 0.7)); if (REHEARSE) { suit(); draw(R.cp.b, 0); if (BEHIND) await rest(); post.keep(); post.show(post.kept, 0.5); post.drop(); draw(R.cp.b, 0); await caughtUp(renderer.getContext()); } stream.release(); if (BEHIND) { await rest(); tidy(); }
   if (far && UNTIL < END && !BEHIND) await steady(); mark('song'); await tune; await reel.ready; if (ahead) ahead.end(); progress.end(REHEARSE); { const shut = ui.closed(); if (far && !BEHIND) { await rest(); tidy(true); await rest(); } await shut; }      // (beside the page there is time for it while the page puts its loading screen away)
   document.documentElement.classList.remove('loading');
-  mark('ready'); { const B = window.__bring; if (B) { B.end(); if (Q.has('times') || Q.has('debug')) B.show(); } } set('title'); canvas.classList.add('on'); const on = film('ready', play, !!SET.auto, () => state === 'play' ? (secAt(END) - secAt(R.beat)) / music.rate : Infinity), goes = on === 'go' && await music.can(); if (on) document.body.classList.add('film'); const place = soon !== null ? { pct: soon } : on && film('place'); if (place && place.pct > 0) { if (WATCH) reset({ b: beatOf(place.pct), crowns: 0, gems: 0, jump: true }); else jump(place.pct); } if (on === 'go' && !goes) film('title');
+  mark('ready'); { const B = window.__bring; if (B) { B.end(); if (Q.has('times') || Q.has('debug')) B.show(); } } set('title'); canvas.classList.add('on'); const on = film('ready', play, !!SET.auto, () => state === 'play' ? (secAt(END) - secAt(R.beat)) / music.rate : Infinity), goes = on === 'go' && await music.can(); if (on) document.body.classList.add('film'); const place = soon !== null ? { pct: soon } : on && film('place'); if (SINCE !== null) R.last = R.cp; else if (place && place.pct > 0) { if (WATCH) reset({ b: beatOf(place.pct), crowns: 0, gems: 0, jump: true }); else jump(place.pct); } if (on === 'go' && !goes) film('title');
   if (BEHIND) { gated(null); return; } requestAnimationFrame(turning); if (Q.has('check') || on === 'check') inspect(); else if (goes || WATCH && on && on !== 'rest' || SET.auto && (AT !== null || Q.has('go'))) play();      // (in the film one part goes on into the next by itself: the door opens on a line that already runs)
 }
 
@@ -383,6 +388,7 @@ function take(S) {
 function adopt(S) {
   const b = S.R.beat, going = S.state === 'play' || S.state === 'pause', at = Math.max(OPEN, b - 8), m = S.gauge; asleep = true;
   if (GOV.on && m.load > 0) { gauge.ms = m.js + (m.ms - m.js) * Math.max(1, (gauge.most || 0) / m.load); gauge.js = m.js; suit(); if (GOV.i < S.gov.i) dots(S.gov.i); GOV.cap = Math.max(GOV.cap, S.gov.cap); GOV.top = Math.max(GOV.top, S.gov.top); }
+  if (SINCE !== null) { set('title'); C.f = null; asleep = false; drawn = 0; seen = performance.now(); requestAnimationFrame(turning); return; }      // (a later stretch: the run that went on elsewhere is not carried here, the leap that asked for it follows)
   if (!going || b < START) reset({ ...S.R.cp, b }); else { reset({ b: at, crowns: 0, gems: 0 }); CURTAIN.down = true; for (let q = R.beat + STRIDE; q < b; q += STRIDE) { stepLine(q); collect(q); world.update(q, secAt(q) - secAt(q - STRIDE), R.head); tick(secAt(q) - secAt(q - STRIDE)); } CURTAIN.down = false; }
   take(S); world.update(R.beat, 0, R.head); C.f = null; asleep = false; drawn = 0; seen = performance.now(); requestAnimationFrame(turning);
 }

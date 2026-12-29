@@ -8,7 +8,7 @@ import { load, save, NAME } from './store.js';
 import USUAL from './usual.js';
 
 // (what a chapter's first stretch, or only its beginning, costs of what the whole of it does; until this device has measured one)
-const PART = { First: 0.42, Start: 0.16 }, N = 32, STRAIGHT = Array.from({ length: N + 1 }, (_, i) => i / N), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const PART = { First: 0.42, Start: 0.16, Far: 0.3 }, N = 32, STRAIGHT = Array.from({ length: N + 1 }, (_, i) => i / N), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 // one thing that takes its time: secs, how long it is thought to take; curve[i], the share of that time that was over when i of N parts were done
 class Lane {
   constructor(secs, curve) { this.secs = secs; this.curve = curve || STRAIGHT; this.k = 0; this.seen = [[0, 0]]; }
@@ -18,7 +18,7 @@ class Lane {
 }
 
 export class Progress {
-  // kind: 'First', if only the first stretch of a chapter is built before the start, 'Behind', if the whole of it is built meanwhile (two/shell.js): these have times of their own
+  // kind: 'First', if only the first stretch of a chapter is built before the start, 'Far', if only a later stretch is, 'Behind', if the whole of it is built meanwhile (two/shell.js): these have times of their own
   // (show's third: the seconds as well as they can be guessed, for those who decide by them and do not show them)
   constructor(stages, show, kind = '') {
     this.kind = kind; const mine = load('pace' + kind, null), any = load('paceAny' + kind, null), usual = USUAL[NAME] || {}, there = any && (USUAL[any.of] || {}); this.known = !!(mine || any); this.show = show; this.names = ['files', ...stages]; this.took = {};

@@ -4,7 +4,7 @@ import { mitsuha, taki } from 'places/duo.js';
 import { LIFE } from 'places/size.js';
 import { seen } from 'places/stand.js';
 import { eight } from 'places/touches.js';
-import { silhouette, TALL } from 'places/silhouette.js';
+import { silhouette } from 'places/silhouette.js';
 import { cord, beside } from './p_void.js';
 import { poseAt, focusAt } from 'engine/camera.js';
 import { spot } from './spot.js';
@@ -26,7 +26,7 @@ const put = (W, o, { face = 0, ground, tall: up = {}, ...q }) => {
 const giant = (o, k) => { o.scale.setScalar(k); o.traverse(q => { q.userData.big = true; }); return o; };
 // (Jerry, 26 Dec: never close to their faces. On the empty floors they stand far off and against the light, and the red cord is all the colour there is)
 const shape = (o, k, colours) => { giant(silhouette(o, colours), k); o.userData.level(0, k); return o; };
-const BLUE = { dark: 0x0b1230, pale: 0x36588c, edge: 0xffffff, k: 0.55, own: 0.12 }, DUSKY = { dark: 0x1e1030, pale: 0x6c4478, edge: 0xffc890, k: 0.42, own: 0.12 };
+const BLUE = { dark: 0x0b1230, pale: 0x36588c, edge: 0xffffff, k: 0.55, own: 0.12 }, EVENING = { dark: 0x2c1c48, pale: 0x9a70b4, edge: 0xffdcb0, k: 0.40, own: 0.92, tint: [1.02, 0.80, 0.90] }, DUSKY = { dark: 0x1e1030, pale: 0x6c4478, edge: 0xffc890, k: 0.42, own: 0.12 };
 // an upright picture is narrow
 const tall = () => innerHeight > innerWidth;
 // (from, to: beats; [on a wide screen, on an upright one] where the two differ)
@@ -74,12 +74,12 @@ export const oneSky = (W, H) => {
   put(W, her('uniform', 'back'), { b: 117.2, x: 0.24, foot: 0.96, ground: H, tall: { x: 0.24 } });
   put(W, him('uniform', 'back'), { b: 117.2, x: 0.80, foot: 1.0, ground: H, tall: { x: 0.76, foot: 0.8 } }); };
 // the years, as in the film: the two stand back to back against the light, and with every beat of the drum, each half beat of the song, one of them wears something else, now she, now
-// he: one stroke from the feet up and it is there. No waiting in between, until they have grown up. There is a little more room between them every time. wardrobe.js has the clothes
+// he: a hard cut, from one picture to the next (Jerry, 12-29). No waiting in between, until they have grown up. There is a little more room between them every time. wardrobe.js has the clothes
 export function* years(W, from, to, { first = 120, every = 0.5 } = {}) {
-  const L = midline(from, to, { w: 3 }), RT = rightward((from + to) / 2), k = 8.8, TAKES = 0.15, soft = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
-  const set = function* (f, looks, side) { const at = (i) => first + (i - 1) * 2 * every + (side > 0 ? every : 0); for (const [i, look] of looks.entries()) { const o = shape(f(look, 'stand'), k, { ...BLUE, own: 0.96, tint: [0.80, 0.85, 0.98], k: 0.42 }), come = i ? at(i) : -1e9, gone = looks[i + 1] ? at(i + 1) : 1e9; W.add(o, 0, 0); W.each((b) => { o.visible = b > from - 2 && b < to + 2 && b >= come && b < gone + TAKES; if (!o.visible) return;
+  const L = midline(from, to, { w: 3 }), RT = rightward((from + to) / 2), k = 8.8, soft = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  const set = function* (f, looks, side) { const at = (i) => first + (i - 1) * 2 * every + (side > 0 ? every : 0); for (const [i, look] of looks.entries()) { const o = shape(f(look, 'stand'), k, { ...BLUE, own: 0.96, tint: [0.80, 0.85, 0.98], k: 0.42 }), come = i ? at(i) : -1e9, gone = looks[i + 1] ? at(i + 1) : 1e9; W.add(o, 0, 0); W.each((b) => { o.visible = b > from - 2 && b < to + 2 && b >= come && b < gone; if (!o.visible) return;
     const q = tall() ? L.bank(b + 3.0, 7.0) : L.bank(b + 1.8, 10.5), d = side * (0.20 + 0.26 * soft((b - from) / (to - from))) * k; o.position.set(q.x + Math.sin(RT) * d, 0, q.z + Math.cos(RT) * d); o.rotation.y = RT + (side < 0 ? Math.PI + AWAY : -AWAY);
-    o.userData.cut.value.set(b < gone ? -1 : TALL * (b - gone) / TAKES, i ? TALL * (b - come) / TAKES + 0.001 : 9); }); yield; } };
+}); yield; } };
   yield* set(her, HERS, -1); yield* set(him, HIS, 1);
 }
 const AWAY = -0.55;      // (each turned a little from us: a shoulder, hair, no face)
@@ -99,7 +99,7 @@ export function apart(W, from, to) {
     if (b < ABOVE) { const u = t(b, from, ABOVE); return [...on(0.5 + side * (P ? 0.12 + 0.19 * u : 0.07 + 0.29 * u), 0.5, P ? 46 : 42), run, P ? 7.6 : 8.4]; }
     if (b < OVER) { const u = t(b, ABOVE, OVER); return [...on(0.5 + side * (0.16 + 0.24 * u), P ? 0.30 : 0.34, 30), run, 3.4]; }
     const u = t(b, OVER, to); return [...on(0.5 + side * (P ? 0.27 : 0.20), 0.5, 27 + 26 * u), c.away + side * 0.30, 5.2]; };
-  const make = (f, side) => { const o = shape(f('uniform', 'run'), 8, DUSKY); W.add(o, 0, 0);
+  const make = (f, side) => { const o = shape(f('uniform', 'run'), 8, EVENING); W.add(o, 0, 0);
     W.each((b) => { if (!(o.visible = b > from && b < to)) return; const q = where(b, side); o.position.set(q[0], q[1], q[2]); o.rotation.y = q[3]; o.scale.setScalar(q[4]); o.userData.level(0, q[4]); o.userData.step(b * 4 + (side > 0 ? 2 : 0)); }); return tied(o); };
   const A = make(her, -1), C = make(him, 1), slack = (b) => (1 - t(b, from, SIDE)) ** 2;
   cord(W, A, C, { from, to: ABOVE, sag: (b) => 0.1 + 3.2 * slack(b), wave: (b) => 0.05 + 0.3 * slack(b), width: 0.10 });

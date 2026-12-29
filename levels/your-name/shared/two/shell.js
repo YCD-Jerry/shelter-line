@@ -8,6 +8,7 @@
 // Where there are processors enough (CHAIN), three of them hand the run on: the first builds only the very beginning, some twenty seconds of the song (main.js, enough: more, if
 // this device needs longer for what comes next), the second the first stretch, the third the whole. Whoever is ready takes over; if the third overtakes the second, that one goes.
 //   run({ play, until, page, code })     play: the address of the game as one file; until: 0, if nothing may begin before all is there
+// Whoever begins far into the song (a leap to so many percent) gets that place first: a helper that builds only what is seen from there on (main.js, SINCE), and the whole meanwhile as ever.
 // A device that cannot do this, or on which it went wrong once, gets the chapter in the page itself, as ever (../boot.js).
 import '../page.js';
 import * as ui from '../engine/ui.js';
@@ -43,7 +44,7 @@ class Runner {
   async hear(d) {
     if (this.dead) return; const answer = (v) => { if (!this.dead) this.w.postMessage({ k: 'answer', id: d.id, v }); }, mine = this === now;
     switch (d.k) {
-      case 'here': { const c = this.canvas.transferControlToOffscreen(); this.w.postMessage({ k: 'begin', page: given.page, search: location.search, canvas: c, ...size(), coarse, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, kept: kept(), set: { ...ui.SET }, lat: music.latency, n: performance.now(), code: given.code, film: !!film('chapters'), follows: follows(), place: this.o.place || null, until: this.o.until, short: !!this.o.short, behind: this.o.behind }, [c]); this.say('heard', { v: heard }); break; }
+      case 'here': { const c = this.canvas.transferControlToOffscreen(); this.w.postMessage({ k: 'begin', page: given.page, search: location.search, canvas: c, ...size(), coarse, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, kept: kept(), set: { ...ui.SET }, lat: music.latency, n: performance.now(), code: given.code, film: !!film('chapters'), follows: follows(), place: this.o.place || null, until: this.o.until, since: !!this.o.since, short: !!this.o.short, behind: this.o.behind }, [c]); this.say('heard', { v: heard }); break; }
       case 'answer': { const f = this.asked.get(d.id); this.asked.delete(d.id); if (f) f(d.v); break; }
       case 'at': if (mine && next) kind(d, this.st); this.st = d; for (const f of this.bells.splice(0)) f(); break;
       case 'ui': if (d.f === 'loading') { [this.k, this.secs, this.guess] = d.a; if (mine && !waiting || waiting && this === next) ui.loading(this.k, this.secs); { const p = this === next ? now : this === after ? next : null; if (p && !p.ready && performance.now() - this.told > 200) { this.told = performance.now(); p.say('behind', { secs: this.guess }); } } } else if (mine && ui[d.f] && !(waiting && d.f === 'show')) ui[d.f](...d.a); break;
@@ -58,10 +59,12 @@ class Runner {
       case 'film': if (mine) film(d.f, d.v); break;
       case 'canvas': if (mine) this.canvas.classList.add(d.n); break;
       case 'next': if (mine) { d.got.word = ui.verdict(d.got); film('next', { toBlob: (f) => f(d.b) }, d.got); } break;
-      case 'until': this.o.until = d.b; if (mine) given.until = d.b; if (next && next.o.until && next.o.until < now.o.until + 12) skip(); break;      // (the second would reach hardly further than the first does)
+      case 'until': d.b = Math.min(d.b, END + 20); this.o.until = d.b; if (mine) given.until = d.b; if (next && next.o.until && next.o.until < now.o.until + 12) skip(); break;      // (the second would reach hardly further than the first does)
       case 'fed': this.fed = true; turns(); break;
       case 'ready': this.ready = this.fed = true; turns(); if (mine) begin(); else hand(); break;
       case 'wait': if (mine) wait(); break;
+      // (what was asked for lies before the stretch that this one has: the whole does it)
+      case 'back': if (mine) { goal = { f: d.f, a: d.a }; if (stands() === 'play') now.say('do', { f: 'pause', a: [false] }); if (!next) behind(); wait(); } break;
     }
   }
 }
@@ -69,14 +72,14 @@ const rests = (s) => s === 'title' || s === 'pause' || s === 'card', stands = ()
 
 // ---------------------------------------------------------------- the opening
 export async function run(o) {
-  given = o; held = !!(film('chapters') && outside().held); if (!held) note(!document.hidden); const at = !held && film('chapters') && film('place'), pct = at && at.pct > 0 ? at.pct : 0, far = pct > 0 && beatOf(pct) > o.until - 12;
+  given = o; held = !!(film('chapters') && outside().held); if (!held) note(!document.hidden); const at = !held && film('chapters') && film('place'), pct = at && at.pct > 0 ? at.pct : 0, far = !!o.until && pct > 0 && beatOf(pct) > o.until - 12;
   // (what a button asks goes to the one that is shown)
   const to = (f) => (...a) => { flush(); now.say('do', { f, a }); };
   ui.init({ sides: false, skip: to('skip'), pause: to('pause'), resume: to('resume'), again: to('again'), home: to('home'), next: to('next'), auto: () => { music.setRate(ui.SET.auto || 1); to('auto')(); }, quality: to('quality'), leap, where: () => Math.round(pctAt(beat())), film: () => { const f = film('chapters'); return f && f.names ? f : null; }, starting: () => ['starting', 'dead'].includes(stands()), sheet }, music);
-  document.documentElement.classList.add('loading'); if (film('chapters')) document.documentElement.classList.add('film'); window.__settings = ui.settings; ui.show('title');
+  document.documentElement.classList.add('loading'); if (film('chapters')) document.documentElement.classList.add('film'); window.__settings = ui.settings; window.__again = to('again'); ui.show('title');
   tune = music.prepare((v) => { heard = v; for (const r of [now, next, after]) if (r) r.say('heard', { v }); });
   bar = ui.bar(OPEN, END, secAt, (b, done) => { flush(); now.say('scrub', { b: next ? Math.min(b, given.until - 8) : b, done }); }, (on) => film(on ? 'title' : stands() === 'play' ? 'playing' : 'paused'));
-  const whole = !o.until || far, chain = CHAIN && !whole && !pct && !held; now = new Runner({ w: o.first, canvas: $('cv'), until: whole ? 0 : o.until, short: chain, behind: held, place: at || null }); pair = !whole; if (held) { now.turn = true; now.say('feed'); watch(); } else if (pair && (MANY || chain)) behind(chain ? o.until : 0); hands(); requestAnimationFrame(turn);
+  const whole = !o.until, chain = CHAIN && !whole && !pct && !held; now = new Runner({ w: o.first, canvas: $('cv'), until: whole ? 0 : far ? END + 20 : o.until, since: far, short: chain, behind: held, place: at || null }); if (far) given.until = END + 20; pair = !whole; if (held) { now.turn = true; now.say('feed'); watch(); } else if (pair && (MANY || chain)) behind(chain ? o.until : 0); hands(); requestAnimationFrame(turn);
   window.__come = come;
 }
 // (a processor with few cores: the first stretch is built first, and only what comes after that goes on side by side)
@@ -119,7 +122,7 @@ async function hand() {
     if (rests(state)) {
       const n = old.said, S = await old.ask('carry'); if (old.said !== n || !rests(S.state) || !S.R.alive) {      // (fallen: the place to go on from is put together a moment after the card)
         await nap(30); continue; }
-      now = B; up(); const first = B.ask('adopt', { S }); if (waiting) { waiting = false; $('title').classList.add('ready'); if (goal !== null) { B.say('do', { f: 'leap', a: [goal, null] }); goal = null; } else B.say('do', { f: 'resume' }); }
+      now = B; up(); const first = B.ask('adopt', { S }); if (waiting) { waiting = false; $('title').classList.add('ready'); if (goal !== null) { B.say('do', goal); goal = null; } else B.say('do', { f: 'resume' }); }
       await first; if (S.state === 'card' && !B.o.until) setTimeout(() => { if (!over) film('whole'); }, 5000);      // (whoever lingers at the card: the next chapter need not wait for that)
       while (B.st.state === 'card' || B.st.drawn < 2) await B.news(); show(old, B, S.state === 'card'); return;
     }
@@ -148,8 +151,13 @@ function show(old, B, soft) {
 // The one that has been played sleeps meanwhile, under its last picture, and the other has the card to itself
 function wait() { if (!next) return lost(now, 'nothing after the first stretch'); waiting = true; now.say('sleep'); next.say('alone', { v: true }); $('title').classList.remove('ready'); ui.show('title'); ui.loading(next.k, next.secs); if (next.ready) hand(); }
 function leap(pct, of) {
-  if (of !== null && film('leap', of, pct) !== 'here') return; if (pair && !next && !two.shown) behind(); if (next && next.o.until && beatOf(pct) >= next.o.until - 12 && beatOf(pct) >= given.until - 12 && !handing) skip(); if (!next || beatOf(pct) < given.until - 12) { if (waiting) { waiting = false; goal = null; $('title').classList.add('ready'); now.say('wake'); next.say('alone', { v: false }); } flush(); now.say('do', { f: 'leap', a: [pct, null] }); return; }
-  goal = pct; if (stands() === 'play') now.say('do', { f: 'pause', a: [false] }); wait();
+  if (of !== null && film('leap', of, pct) !== 'here') return; if (pair && !next && !two.shown) behind(); if (next && next.o.until && beatOf(pct) >= next.o.until - 12 && beatOf(pct) >= given.until - 12 && !handing) skip(); if (!next || !now.o.since && beatOf(pct) < given.until - 12) { if (waiting) { waiting = false; goal = null; $('title').classList.add('ready'); now.say('wake'); next.say('alone', { v: false }); } flush(); now.say('do', { f: 'leap', a: [pct, null] }); return; }
+  goal = { f: 'leap', a: [pct, null] }; if (stands() === 'play') now.say('do', { f: 'pause', a: [false] }); nearer(pct); wait();
+}
+// the whole will be a while: the place that was asked for is built by itself, in front of it
+function nearer(pct) {
+  if (!CHAIN || !next || next.ready || handing || next.k > 0.8) return; if (next.o.until) { const r = next; next = after; after = null; r.gone(); r.canvas.remove(); if (!next) behind(); }
+  const c = document.createElement('canvas'); c.style.cssText = 'transition:none;opacity:1;visibility:hidden'; now.canvas.before(c); after = next; next = new Runner({ canvas: c, until: END + 20, since: true, behind: true, place: { pct } }); after.say('played', { v: true }); turns();
 }
 const beatOf = (pct) => { let a = START, z = END; for (let i = 0; i < 40; i++) { const m = (a + z) / 2; if (pctAt(m) < pct) a = m; else z = m; } return a; };
 // one of the two could not go on. The one nobody sees: tried once more, and then no more. The one that is shown: the page begins again, and builds the chapter itself

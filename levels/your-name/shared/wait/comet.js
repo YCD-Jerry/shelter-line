@@ -57,7 +57,7 @@ export class Comet {
     // its tail: one wide veil, in it three strands that part from each other, a rose one under them, and the bright thread
     this.ribbon(q, long, 170 * U, 8 * U, '48,104,226', 0.40); this.ribbon(q, long * 0.96, 118 * U, -52 * U, '88,176,255', 0.34); this.ribbon(q, long * 0.90, 64 * U, -22 * U, '110,205,255', 0.46); this.ribbon(q, long, -14 * U, 54 * U, '232,120,196', 0.44, 0.02); this.ribbon(q, long * 0.86, 24 * U, 9 * U, '232,249,255', 1);
     for (const [r, a] of [[90, 0.34], [26, 0.75]]) { const R = r * U, f = g.createRadialGradient(x, y, 0, x, y, R); for (let i = 0; i <= 6; i++) f.addColorStop(i / 6, `rgba(150,215,255,${(a * (1 - i / 6) ** 2.4).toFixed(3)})`); g.fillStyle = f; g.beginPath(); g.arc(x, y, R, 0, 2 * PI); g.fill(); } g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 6 * U, 0, 2 * PI); g.fill();
-    const S = this.words; if (!S) return; const n = floor(this.x * 1000 + 1e-6), pct = this.done && this.x > 0.995 ? '100%' : `${floor(n / 10)}.${n % 10}%`;
+    const S = this.words; if (!S || !(S.size > 1)) return; const n = floor(this.x * 1000 + 1e-6), pct = this.done && this.x > 0.995 ? '100%' : `${floor(n / 10)}.${n % 10}%`;
     // (every figure in a place of its own, as wide as the widest: else the whole number would tremble)
     g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.92)'; g.font = `300 ${S.size}px ${S.font}`; const wide = [...pct].map(c => (/\d/.test(c) ? g.measureText('0').width : g.measureText(c).width) + S.size * 0.12); let at = S.x - wide.reduce((a, q) => a + q, 0) / 2; [...pct].forEach((c, i) => { g.fillText(c, at + wide[i] / 2, S.y); at += wide[i]; });
   }

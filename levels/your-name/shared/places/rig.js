@@ -3,7 +3,7 @@
 //
 //   const o = alive(FIGURE, { live: [[60, 'stand'], [65.8, 'run', { turns: 0.8 }], [71, 'reach']] });
 //   W.add(o, x, z); W.each(b => o.userData.play(b));
-//   FIGURE  { id, D: measures (body.js), draw(b, K): draws it with an Ink, poses: { name: pose }, skin(face): what it is painted with (left out: plain ink), size }
+//   FIGURE  { id, D: measures (body.js), draw(b, K): draws it with an Ink, poses: { name: pose }, skin(face): what it is painted with (left out: plain ink), size, loose: how much thicker what they wear on the back makes them (1.3: a cardigan), so that long hair lies on it }
 //           draw says what belongs to which part: b.as('armL', () => ...). Parts: trunk, neck, skull, armL/R, handL/R, legL/R, footL/R; hand() of body.js does its fingers itself.
 //           What hangs has a name of its own and its points from the root to the tip: b.as('tail', f, { on: 'skull', pts }), a skirt a ring of them: { on: 'pel', ring: [pts, ...] }
 //           Drawn as in the wind of its own running (blown: true): hair and ribbons come down when it stands
@@ -125,7 +125,7 @@ function shape(who, bind) {
     for (const k in b.chains) { const c = b.chains[k], put = (P) => P.map(q => V(q.x, q.y - low, q.z)); if (c.ring) { const ring = c.ring.map(put), f = B[c.on], inv = f.q.clone().invert(), flat = c.flat || 1.2, at = ring.map(P => { const q = P[P.length - 1].clone().sub(f.o).applyQuaternion(inv); return Math.atan2(q.z * flat, q.x); }), ord = ring.map((_, i) => i).sort((i, j) => at[i] - at[j]); chains[k] = { ...c, flat, ring: ord.map(i => ring[i]), at: ord.map(i => at[i]) }; ring.forEach((P, i) => P.slice(1).forEach((_, j) => names.push(k + i + '_' + j))); } else { chains[k] = { ...c, pts: put(c.pts) }; c.pts.slice(1).forEach((_, j) => names.push(k + '_' + j)); } }
     const T = b.belongs, of = shares(D, B, chains), id = Object.fromEntries(names.map((n, i) => [n, i])), n = T.length, I = new Uint8Array(n * 4), W = new Uint16Array(n * 4), q = V(); if (names.length > 255) throw new Error(`rig.js: ${names.length} bones`);
     for (let i = 0; i < n; i++) { b.P[i * 3 + 1] -= low; q.fromArray(b.P, i * 3); let w = of(T[i], q).filter(a => a[1] > 0.004).sort((a, c) => c[1] - a[1]).slice(0, 4); const sum = w.reduce((a, c) => a + c[1], 0); let left = 65535; w.forEach(([m, v], j) => { if (id[m] === undefined) throw new Error('rig.js: no bone ' + m); const x = j === w.length - 1 ? left : Math.round(v / sum * 65535); left -= x; I[i * 4 + j] = id[m]; W[i * 4 + j] = x; }); if (chains[T[i]] && T[i] !== 'tie') b.W[i * 2] = 0; }
-    const g = b.geometry(); g.setAttribute('skinIndex', new THREE.BufferAttribute(I, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4, true)); g.boundingBox = new THREE.Box3(V(-0.9, -0.1, -0.9), V(0.9, 2.1, 0.9)); g.boundingSphere = new THREE.Sphere(V(0, 0.95, 0), 1.35); g.userData.rig = { D, B, chains, names }; return g;
+    const g = b.geometry(); g.setAttribute('skinIndex', new THREE.BufferAttribute(I, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4, true)); g.boundingBox = new THREE.Box3(V(-0.9, -0.1, -0.9), V(0.9, 2.1, 0.9)); g.boundingSphere = new THREE.Sphere(V(0, 0.95, 0), 1.35); g.userData.rig = { D, B, chains, names, loose: who.loose }; return g;
   });
 }
 
@@ -161,15 +161,15 @@ class Skirt {
 }
 const DOWN = V(0, -1, 0);
 class Hanging {
-  constructor({ D, B, chains }) {
-    this.D = D; this.rows = []; this.skirts = []; this.calm = 0;
+  constructor({ D, B, chains, loose = 1 }) {
+    this.D = D; this.loose = loose; this.rows = []; this.skirts = []; this.calm = 0;
     const row = (name, on, pts, kind) => { const f = B[on], inv = f.q.clone().invert(), x = pts.map(p => p.clone()), R = { name, on, kind, root: pts[0].clone().sub(f.o).applyQuaternion(inv), dir: [], abs: [], len: [], x, was: pts.map(p => p.clone()), q: [], n: pts.length - 1 }; for (let i = 0; i < R.n; i++) { const d = pts[i + 1].clone().sub(pts[i]); R.len.push(d.length()); d.normalize(); R.abs.push(d); R.dir.push(d.clone().applyQuaternion(inv)); R.q.push(Q()); } this.rows.push(R); return R; };
     for (const k in chains) { const c = chains[k], kind = c.swing || HANG[Object.keys(HANG).find(n => k.startsWith(n)) || 'other']; if (c.ring) this.skirts.push(new Skirt(D, c, c.ring.map((P, i) => row(k + i, c.on, P, kind)), B)); else row(k, c.on, c.pts, kind); }
     this.body = this.solid(D); for (const R of this.rows) R.near = this.body.map(b => R.x.map(p => Math.min(1.12, this.deep(b, B, p) * 0.98)));
   }
   rest(F) { for (const c of this.skirts) c.rest(); for (const R of this.rows) { this.lie(R, F); for (let i = 1; i <= R.n; i++) { R.x[i].copy(R.x[i - 1]).addScaledVector(this.want(R, F, i - 1), R.len[i - 1]); R.was[i].copy(R.x[i]); } } }
   // nothing that hangs goes through the body: the trunk and the head are three round things. What lies closer than that in the bound shape may stay as close
-  solid(D) { return [['chest', D.chest - D.waist - 0.10, 0.122, 0.17, 0.094], ['chest', D.shY - D.waist - 0.045, 0.142, 0.105, 0.086], ['skull', 0.105, 0.070, 0.112, 0.088]].map(([on, y, w, h, d]) => ({ on, c: V(0, y, on === 'skull' ? -0.012 : -0.004), i: V(1 / w, 1 / h, 1 / d) })); }
+  solid(D) { return [['chest', D.chest - D.waist - 0.10, 0.122, 0.17, 0.094], ['chest', D.shY - D.waist - 0.045, 0.142, 0.105, 0.086], ['skull', 0.105, 0.070, 0.112, 0.088]].map(([on, y, w, h, d]) => ({ on, c: V(0, y, on === 'skull' ? -0.012 : -0.004), i: V(1 / w, 1 / h, 1 / (on === 'skull' ? d : d * this.loose)) })); }
   deep(b, F, p) { return a3.copy(p).sub(F[b.on].o).applyQuaternion(q1.copy(F[b.on].q).invert()).sub(b.c).multiply(b.i).length(); }
   out(R, F, i) { const p = R.x[i]; this.body.forEach((b, k) => { const l = this.deep(b, F, p), m = R.near[k][i]; if (l < m && l > 1e-4) { a3.multiplyScalar(m / l).divide(b.i).add(b.c).applyQuaternion(F[b.on].q).add(F[b.on].o); p.copy(a3); R.was[i].lerp(p, 0.5); } }); }
   lie(R, F) { R.x[0].copy(R.root).applyQuaternion(F[R.on].q).add(F[R.on].o); }
