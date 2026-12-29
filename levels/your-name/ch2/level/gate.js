@@ -10,7 +10,7 @@ import { oldTorii } from 'places/oldgate.js';
 import { oldLantern, dryWall, paleSteps } from 'places/drystone.js';
 import * as M from 'models/plants.js';
 import { poseAt, focusAt } from 'engine/camera.js';
-import { leafy } from 'places/canopy.js';
+import { broad } from 'models/broad.js';
 import { sugi, farConifer } from 'places/conifers.js';
 import { LOOKCFG } from 'engine/look.js';
 import { swardMat } from 'places/sward.js';
@@ -34,7 +34,7 @@ export function* gate(W, B0, B1, { k = () => 0, from = 0, mid = 7.5 } = {}) {
   g.position.set((R[0] + Q[0]) / 2, base, (R[1] + Q[1]) / 2); g.rotation.set(0, PI + turn, -0.05, 'YXZ'); g.scale.set(m * 1.05, high / 5, m * 1.4); S.add(g); yield;
   // ---- the pale steps up to it, and the rough wall on the right with the lantern on it. All of it twelve times as large as life
   { const st = paleSteps({ n: 6, w: 7.4, rise: 0.092, tread: 0.30, moss: 0.35, sides: false, seed: 2, colour: 0xc4bccb }); st.scale.setScalar(12); st.position.set(at(0.47, 76)[0], 0, 74); st.rotation.y = PI; st.name = 'steps'; S.add(st);
-    const A = at(0.635, 74), B = at(1.14, 56), len = Math.hypot(B[0] - A[0], B[1] - A[1]), w = dryWall({ L: len / 11, h: 1.15, t: 0.8, seed: 4 }); w.scale.setScalar(11); w.position.set((A[0] + B[0]) / 2, 0, (A[1] + B[1]) / 2); w.rotation.y = PI - Math.atan2(B[1] - A[1], B[0] - A[0]); w.name = 'rough wall'; S.add(w); }
+    const A = at(0.635, 74), B = at(1.14, 56), len = Math.hypot(B[0] - A[0], B[1] - A[1]), w = dryWall({ L: len / 11, h: 1.15, t: 0.8, size: 0.37, round: 0.42, moss: 0.7, grass: 1.1, seed: 4, colour: 0xb8b2a2 }); w.scale.setScalar(11); w.position.set((A[0] + B[0]) / 2, 0, (A[1] + B[1]) / 2); w.rotation.y = PI - Math.atan2(B[1] - A[1], B[0] - A[0]); w.name = 'rough wall'; S.add(w); }
   put(oldLantern({ height: 2.0, seed: 2, moss: 0.4 }), 0.712, 88, 11.4, 0.3, 11).name = 'lantern'; put(oldLantern({ height: 2.0, seed: 5, moss: 0.6 }), 0.262, 130, base - 3.2, 0.2, 9.5).name = 'lantern'; yield;
   // the ground it all stands on: a bank of grass and fern that rises from the paving, higher at the right behind the wall
   { const e = new THREE.PlaneGeometry(700, 230, 90, 40).rotateX(-PI / 2).translate(0, 0, 200), p = e.attributes.position, C = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), sx = 0.5 - x / (FH * z), right = smooth((sx - 0.63) / 0.05), side = smooth((0.20 - sx) / 0.06); p.setY(i, -0.6 + (base + 0.4 + 2.2 * side) * smooth((z - (side ? 92 : 97)) / 14) + 6.4 * right * smooth((z - 74 + 40 * Math.max(0, 1 - right)) / 6) + 0.5 * Math.sin(x * 0.21) * Math.sin(z * 0.17)); const v = 0.75 + 0.5 * wave(x, z, 0.12, 3); C[i * 3] = 0.12 * v; C[i * 3 + 1] = 0.22 * v; C[i * 3 + 2] = 0.075 * v; }
@@ -48,7 +48,7 @@ export function* gate(W, B0, B1, { k = () => 0, from = 0, mid = 7.5 } = {}) {
   { const n = 60, V = [], I = [], C = []; for (let i = 0; i <= n; i++) { const sx = -0.4 + 1.8 * i / n, h = (0.10 + 0.20 * Math.exp(-(((sx - 0.76) / 0.16) ** 2)) + 0.13 * Math.exp(-(((sx - 0.51) / 0.13) ** 2)) + 0.012 * Math.sin(i * 2.3)) * FV * 420, [x, z] = at(sx, 420); V.push(x, -10, z, x, h, z); C.push(0.20, 0.36, 0.42, 0.22, 0.42, 0.44); if (i < n) { const q = i * 2; I.push(q, q + 1, q + 2, q + 2, q + 1, q + 3); } } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); q.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); q.setIndex(I); q.computeVertexNormals(); const h = new THREE.Mesh(q, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide })); h.name = 'mountain'; S.add(h); }
   // the broad crowns that hang into the upper right corner; long grass and fern before the wall and at the left foot of the bank
   // (their stems stand outside the picture, or in the dark behind the wall)
-  [[1.10, 56, 62, 0.4, 14, 2], [1.02, 92, 66, 2.1, 12, 5], [1.22, 92, 62, 4, 6, 3]].forEach(([sx, d, h, ry, y, seed]) => { put(leafy({ seed, height: h, colours: [0x2f5a40, 0x274c3a, 0x3a6a46, 0x47774c], bark: 0x5a4c44, sway: 0.02 }), sx, d, y, ry).name = 'broad tree'; });
+  [[1.13, 64, 78, 0.4, 8, 4], [1.24, 96, 84, 2.1, 6, 10]].forEach(([sx, d, h, ry, y, seed]) => { put(broad({ kind: 'keyaki', seed, height: 11, hue: 0.26, near: 1e9 }), sx, d, y, ry, h / 11).name = 'broad tree'; });
   const fern = [1, 2].map(n => M.makeBush({ seed: n, leaf: 0x46663a })); for (let i = 0; i < 34; i++) { const right = i > 22, sx = right ? 0.80 + (i - 22) * 0.030 : -0.16 + i * 0.0165, d = right ? 50 - (i - 22) * 0.9 + 3 * r() : 90 + 10 * r(); put(fern[i % 2].clone(), sx, d, right ? -0.5 : 0, i * 2.1, (right ? 2.6 : 3.4) * (0.7 + 0.6 * r())).name = 'fern'; } yield;
   // the light of the day. In the afternoon the sun comes past the beam; in the evening it sinks behind the cedars one sees through the gate (LOWSUN), and fine
   // rays fan out from it through the wood. At dusk the two stone lanterns are lit

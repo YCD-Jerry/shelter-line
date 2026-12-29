@@ -27,7 +27,7 @@ const LIFE = 12, S2 = Math.SQRT1_2;
 
 // ---------------------------------------------------------------- the ground: slabs, moss, the floor of the wood
 // vFc: x metres outside the band the way runs in (inside it: negative), y metres across from the middle of the view
-const TOOLS = `varying vec2 vFc; uniform sampler2D fcM, fcN; uniform float uK, uEv; uniform vec4 uF; uniform vec2 uSide;`;
+const TOOLS = `varying vec2 vFc; uniform sampler2D fcM, fcN; uniform float uK, uEv, uLa; uniform vec4 uF; uniform vec2 uSide;`;
 const paint = (p0, e) => `{ vec2 d = p - 500.0 - vec2(${p0.x.toFixed(2)}, ${p0.z.toFixed(2)}), e = vec2(${e[0].toFixed(5)}, ${e[1].toFixed(5)}), q = vec2(dot(d, e), dot(d, vec2(-e.y, e.x))) + 0.25 * vec2(gN(p * 0.7), gN(p * 0.7 + 8.0));
   float H = 5.2, row = floor(q.x / H), w = 6.5 + 4.0 * gH(vec2(row, 3.0)), y = q.y + 9.0 * gH(vec2(row, 7.0)), id = gH(vec2(row, floor(y / w)) + 0.5); vec2 f = vec2(fract(q.x / H) * H, fract(y / w) * w), m = min(f, vec2(H, w) - f); float j = min(m.x, m.y);
   float on = 0.0, n1 = gN(p * 0.55), n2 = gN(p * 0.17 + 9.0), n3 = gN(p * 1.9 + 3.0), dots = log2(max(length(fwidth(p)) * 85.0, 1.0)), near = 1.0 - smoothstep(1.4, 4.2, dots), off = vFc.x, wood = smoothstep(17.0, 25.0, off + 9.0 * (n2 - 0.5));
@@ -45,7 +45,9 @@ const paint = (p0, e) => `{ vec2 d = p - 500.0 - vec2(${p0.x.toFixed(2)}, ${p0.z
   // the light of the day comes down between the crowns and wanders on; in the evening it falls through the gate and lies like a carpet on the ground, between the long shadows of the two posts
   vec2 v = p * 0.16 + vec2(uK * 5.0, -uK * 3.0); float leaf = smoothstep(0.46, 0.60, gN(v) * 0.6 + gN(v * 2.7 + 3.0) * 0.4); c *= mix(mix(vec3(0.60, 0.66, 0.84), vec3(1.06), leaf), vec3(1.0), uEv);
   if (uEv > 0.001) { vec2 n = uSide, g = p - 500.0 - uF.xy; float s = dot(g, n), l = dot(g, vec2(n.y, -n.x)), wide = dot(uF.zw - uF.xy, n), lap = smoothstep(0.38, 0.62, gN(vec2(s * 0.16, l * 0.035) + 9.0) * 0.65 + gN(vec2(s * 0.45, l * 0.10)) * 0.35);
-    float in_ = smoothstep(2.5, 7.5, s) * (1.0 - smoothstep(wide - 8.5, wide - 3.5, s)), out_ = 1.0 - smoothstep(-9.0, -3.0, s) * (1.0 - smoothstep(wide + 3.5, wide + 9.5, s)); c *= mix(vec3(1.0), mix(vec3(0.46, 0.50, 0.78), vec3(1.62, 1.30, 0.94), in_ * (0.18 + 0.82 * lap) + out_ * 0.4 * lap), uEv); c *= 1.0 + uEv * in_ * lap * (0.75 * on + 0.55 * damp * (1.0 - on)); } }`;
+    float in_ = smoothstep(2.5, 7.5, s) * (1.0 - smoothstep(wide - 8.5, wide - 3.5, s)), out_ = 1.0 - smoothstep(-9.0, -3.0, s) * (1.0 - smoothstep(wide + 3.5, wide + 9.5, s)); c *= mix(vec3(1.0), mix(vec3(0.46, 0.50, 0.78), vec3(1.62, 1.30, 0.94), in_ * (0.18 + 0.82 * lap) + out_ * 0.4 * lap), uEv); c *= 1.0 + uEv * in_ * lap * (0.75 * on + 0.55 * damp * (1.0 - on)); }
+  // at night the sky still lies on the stones, and softer on the moss: the ground is never a black hole
+  c = mix(c, c * vec3(1.9, 2.0, 1.9) + mix(vec3(0.030, 0.040, 0.052), vec3(0.020, 0.050, 0.044), on) * (0.7 + 0.6 * n1), uLa); }`;
 
 // a sheet that knows how far it is from the way: long strips beside the band, narrow near it
 function land(b0, b1) {
@@ -109,7 +111,7 @@ export function* forecourt(W, B0, B1, { a, stage, feet: [R, Q], gate: { base, up
   const uDay = { value: new THREE.Color() }, sunny = new THREE.Color(), one = (l, out) => out.copy(l.color).multiplyScalar(1.7 * l.intensity / PI);
   W.each(() => { const H = W.hemi, s = W.sun, l = Math.hypot(s.position.x - s.target.position.x, s.position.y - s.target.position.y, s.position.z - s.target.position.z) || 1, k = Math.max(0, ((s.target.position.x - s.position.x) * e[0] + (s.target.position.z - s.position.z) * e[1]) / l); one(H, uDay.value).lerp(one({ color: H.groundColor, intensity: H.intensity }, sunny), 0.5).add(one(s, sunny).multiplyScalar(k)); });
   W.each(() => { const f = ([x, z]) => [stage.position.x + x * e[1] + z * e[0], stage.position.z - x * e[0] + z * e[1]]; uF.value.set(...f(R), ...f(Q)); uS.value.set(stage.position.x, stage.position.z, e[0], e[1]); });
-  const M = groundMat(paint(p0, e), { colour: 0x918f92, uniforms: { uK: day, uEv: ev, uF, uSide: side, fcM: { value: surface(MOSS) }, fcN: { value: surface(MOSS_N) } }, tools: TOOLS, name: 'before the gate' }), was = M.onBeforeCompile;
+  const M = groundMat(paint(p0, e), { colour: 0x918f92, uniforms: { uK: day, uEv: ev, uLa: lamp, uF, uSide: side, fcM: { value: surface(MOSS) }, fcN: { value: surface(MOSS_N) } }, tools: TOOLS, name: 'before the gate' }), was = M.onBeforeCompile;
   M.onBeforeCompile = function (s, q) { was.call(this, s, q); s.vertexShader = 'attribute vec2 aFc; varying vec2 vFc;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vFc = aFc;'); };
   // (the road is moss here and one with the ground)
   const [road] = way(W, B0, B1 + 4, { kind: 'stone', line: 0xfaf3e4, half: 0.68, glow: 0.05 }); road.geometry = land(B0 - 6, B1 + 8); road.material = M; road.position.y = -0.02; road.name = 'paving'; yield;
