@@ -1,14 +1,12 @@
 // The chapter's name, who the line is and how the camera sees it. Only data, no Three.js: scripts read it too. Its places
 // are in places.js, its beats in chart.json.
 import { shot } from '../../shared/engine/shots.js';
-import { pose } from './fall.js';
 
 // red is she, blue is he: the colour says whose mind it is, the place whose body
 const RED = 0xe62a2a, BLUE = 0x2f8fff;
 // the last run: when the next picture comes (people.js, apart): both from the side, her face, his, from above, away from us
 export const LAST = [164.5, 174.1, 178];
 export const LEVEL = {
-  lead: { till: 3.6, pose },      // before the song: the piece comes down through the clouds (a film, ../../shared/reel.js), and the look comes down to the roof (fall.js)
   id: 'your-name-1', title: { zh: '梦灯笼', en: 'Dream Lantern' }, sub: { zh: '第一章', en: 'Chapter one', ja: '第一章' },
   line: BLUE,
   rush: [[133.6, 140.2, 0.8, 1.4, 2.6]],      // the flight: the sides fly by too fast to be made out

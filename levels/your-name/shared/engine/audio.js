@@ -40,6 +40,8 @@ export class Music {
     this.buffer = b; this.own = true; this.shift = firstSound(b) - (CHART.audio.first_sound_s || 0); return true;
   }
   setVolume(v) { this.vol = v; save('vol', v); if (this.gain) this.gain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
+  // (changed in another chapter while this one was waiting)
+  reread() { this.latency = load('lat', 0) / 1000; this.setVolume(load('vol', 0.9)); }
   setLatency(ms) { this.latency = ms / 1000; save('lat', ms); }
   open() { if (!this.ctx && !this.mute) this.ctx = OUTER ? OUTER.sound() : new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); return this.ctx; }
   // may sound begin without a new tap here? (a browser lets it once the player has tapped somewhere on the page)

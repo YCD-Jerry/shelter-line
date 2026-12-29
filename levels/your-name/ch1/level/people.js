@@ -10,6 +10,7 @@ import { poseAt, focusAt } from 'engine/camera.js';
 import { spot } from './spot.js';
 import { LAST } from './level.js';
 import { midline } from 'places/land.js';
+import { HERS, HIS } from './wardrobe.js';
 
 const her = (look, pose) => mitsuha({ look, pose }), him = (look, pose) => taki({ look, pose });
 // Someone beside the way, as big as everybody (size.js): at beat b the feet are at x, foot in the picture (spot.js). tall: the
@@ -72,14 +73,14 @@ export const small = (W, P, H) => { [[her('yukata', 'up'), -2.6], [him('boy', 'u
 export const oneSky = (W, H) => {
   put(W, her('uniform', 'back'), { b: 117.2, x: 0.24, foot: 0.96, ground: H, tall: { x: 0.24 } });
   put(W, him('uniform', 'back'), { b: 117.2, x: 0.80, foot: 1.0, ground: H, tall: { x: 0.76, foot: 0.8 } }); };
-// the years: the two stand where they stand, back to back, far off and with the light behind them, and what they wear changes, now
-// hers, now his, each time from the feet up. With every year there is a little more room between them
-export function years(W, from, to) {
-  const L = midline(from, to, { w: 3 }), RT = rightward((from + to) / 2), k = 7.6, TAKES = 1.1, soft = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, at = (t) => from + (to - from) * t;
-  const set = (f, looks, side) => looks.forEach(([look, t]) => { const i = looks.findIndex((q) => q[0] === look), o = shape(f(look, 'stand'), k, { ...BLUE, own: 0.8 }), come = i ? at(t) : -1e9, gone = looks[i + 1] ? at(looks[i + 1][1]) : 1e9; W.add(o, 0, 0); W.each((b) => { o.visible = b > from - 2 && b < to + 2 && b > come && b < gone + TAKES; if (!o.visible) return;
+// the years, as in the film: the two stand back to back against the light, and with every beat of the drum, each half beat of the song, one of them wears something else, now she, now
+// he: one stroke from the feet up and it is there. No waiting in between, until they have grown up. There is a little more room between them every time. wardrobe.js has the clothes
+export function* years(W, from, to, { first = 120, every = 0.5 } = {}) {
+  const L = midline(from, to, { w: 3 }), RT = rightward((from + to) / 2), k = 8.8, TAKES = 0.15, soft = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  const set = function* (f, looks, side) { const at = (i) => first + (i - 1) * 2 * every + (side > 0 ? every : 0); for (const [i, look] of looks.entries()) { const o = shape(f(look, 'stand'), k, { ...BLUE, own: 0.96, tint: [0.80, 0.85, 0.98], k: 0.42 }), come = i ? at(i) : -1e9, gone = looks[i + 1] ? at(i + 1) : 1e9; W.add(o, 0, 0); W.each((b) => { o.visible = b > from - 2 && b < to + 2 && b >= come && b < gone + TAKES; if (!o.visible) return;
     const q = tall() ? L.bank(b + 3.0, 7.0) : L.bank(b + 1.8, 10.5), d = side * (0.20 + 0.26 * soft((b - from) / (to - from))) * k; o.position.set(q.x + Math.sin(RT) * d, 0, q.z + Math.cos(RT) * d); o.rotation.y = RT + (side < 0 ? Math.PI + AWAY : -AWAY);
-    o.userData.cut.value.set(b < gone ? -1 : TALL * soft((b - gone) / TAKES), i ? TALL * soft((b - come) / TAKES) + 0.001 : 9); }); });
-  set(her, [['uniform', 0], ['winter', 0.06], ['night', 0.30], ['coat', 0.54], ['adult', 0.78]], -1); set(him, [['uniform', 0], ['dusk', 0.18], ['suit', 0.44]], 1);
+    o.userData.cut.value.set(b < gone ? -1 : TALL * (b - gone) / TAKES, i ? TALL * (b - come) / TAKES + 0.001 : 9); }); yield; } };
+  yield* set(her, HERS, -1); yield* set(him, HIS, 1);
 }
 const AWAY = -0.55;      // (each turned a little from us: a shoulder, hair, no face)
 export const dancing = (W) => {

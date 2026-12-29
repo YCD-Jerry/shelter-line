@@ -5,24 +5,32 @@
 //   const C = new Comet(canvas, tell)      tell({ met: true }) when the comet has left the picture
 //   C.say({ size, words, begin, k, secs, done, show })      see `say`
 //
-// The hundredths and the seconds are what the song says of itself (../engine/progress.js), nothing is added: no creeping on while nothing happens, no holding back. Between two words of the
-// song the seconds go by like seconds. No seconds known (-1): none are shown.
+// The number and the comet never stand still and never rush (Jerry, 12-29): see Pace. No seconds are shown: a promise nobody can keep.
 const { min, max, sqrt, sin, PI, floor } = Math, clamp = (v, a = 0, b = 1) => min(b, max(a, v)), ease = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
+
+// How far the wait has come, as it is shown. What is reported (to: 0..1) comes in leaps, with stops of some seconds between them; what is shown goes on all the time: a part of what is left
+// every second, as large as the seconds still to go by the guess allow, slower the further it is ahead of what was reported, quicker, but not in a leap, when it is behind. It is never
+// quite there before the song is.
+export class Pace {
+  constructor() { this.x = this.k = this.v = 0; this.secs = -1; }
+  to(k, secs = -1) { this.k = max(this.k, k); this.secs = secs; }
+  step(dt) {
+    const last = this.secs > 0 ? clamp(this.secs * 1.3, 7, 40) : 18, behind = this.k - this.x, on = (0.999 - this.x) / last / (1 + 7 * max(0, -behind)), want = on + (behind > 0 ? min(0.10, behind * 0.45) : 0);
+    this.v += (want - this.v) * (1 - Math.exp(-dt * 2.5)); this.x = min(0.999, this.x + this.v * dt); return this.x;
+  }
+}
 
 export class Comet {
   constructor(canvas, tell) { this.c = canvas; this.g = canvas.getContext('2d'); this.tell = tell; this.on = false; this.words = null; this.was = 0; this.size(1280, 720, 1); this.begin(); }
   say(m) {
-    if (m.size) this.size(...m.size); if (m.words) this.words = m.words;                                            // [width, height, dots]; { left (with {n}), x, y, size, font }
-    if (m.begin) this.begin(); if ('k' in m) this.got(m.k, m.secs); if (m.done) this.done = this.done || this.now();
+    if (m.size) this.size(...m.size); if (m.words) this.words = m.words;                                            // [width, height, dots]; { x, y, size, font }
+    if (m.begin) this.begin(); if ('k' in m) this.pace.to(m.k, Number.isFinite(m.secs) ? m.secs : -1); if (m.done) this.done = this.done || this.now();
     if ('show' in m && m.show !== this.on) { this.on = m.show; this.was = 0; }
   }
   now() { return performance.now() / 1000; }
-  begin() { this.k = 0; this.x = 0; this.secs = -1; this.t = 0; this.left = -1; this.done = 0; this.out = 0; this.over = false; }
-  got(k, secs) { this.k = max(this.k, k); this.secs = Number.isFinite(secs) ? secs : -1; this.t = this.now(); }
+  begin() { this.pace = new Pace(); this.x = 0; this.done = 0; this.out = 0; this.over = false; }
   step(t, dt) {
-    // (a number only changes when it is no longer the right one, else it would flicker between two)
-    const s = this.secs < 0 ? -1 : max(1, this.secs - (t - this.t)); if (s < 0 || this.left < 0 || Math.abs(s - this.left) > 0.7) this.left = s < 0 ? -1 : max(1, Math.round(s));
-    this.x += (this.k - this.x) * (1 - Math.exp(-dt * 9));      // (the comet is where the number is, a tenth of a second behind it)
+    if (this.done) this.x += (1 - this.x) * (1 - Math.exp(-dt * 9)); else this.x = this.pace.step(dt);      // (the comet is where the number is)
     if (this.done) { this.out += dt / 0.9; if (this.out >= 1 && !this.over) { this.over = true; this.tell({ met: true }); } }
   }
   // ---- the picture. What does not move is painted once for each size
@@ -49,8 +57,9 @@ export class Comet {
     // its tail: one wide veil, in it three strands that part from each other, a rose one under them, and the bright thread
     this.ribbon(q, long, 170 * U, 8 * U, '48,104,226', 0.40); this.ribbon(q, long * 0.96, 118 * U, -52 * U, '88,176,255', 0.34); this.ribbon(q, long * 0.90, 64 * U, -22 * U, '110,205,255', 0.46); this.ribbon(q, long, -14 * U, 54 * U, '232,120,196', 0.44, 0.02); this.ribbon(q, long * 0.86, 24 * U, 9 * U, '232,249,255', 1);
     for (const [r, a] of [[90, 0.34], [26, 0.75]]) { const R = r * U, f = g.createRadialGradient(x, y, 0, x, y, R); for (let i = 0; i <= 6; i++) f.addColorStop(i / 6, `rgba(150,215,255,${(a * (1 - i / 6) ** 2.4).toFixed(3)})`); g.fillStyle = f; g.beginPath(); g.arc(x, y, R, 0, 2 * PI); g.fill(); } g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 6 * U, 0, 2 * PI); g.fill();
-    const S = this.words; if (!S) return; const pct = `${floor(this.k * 100 + 1e-6)}%`, say = !this.done && this.left > 0 ? S.left.replace('{n}', this.left) : '';
-    g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.92)'; g.font = `300 ${S.size}px ${S.font}`; if ('letterSpacing' in g) g.letterSpacing = S.size * 0.12 + 'px'; g.fillText(say ? `${pct}　${say}` : pct, S.x + S.size * 0.06, S.y);
+    const S = this.words; if (!S) return; const n = floor(this.x * 1000 + 1e-6), pct = this.done && this.x > 0.995 ? '100%' : `${floor(n / 10)}.${n % 10}%`;
+    // (every figure in a place of its own, as wide as the widest: else the whole number would tremble)
+    g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,.92)'; g.font = `300 ${S.size}px ${S.font}`; const wide = [...pct].map(c => (/\d/.test(c) ? g.measureText('0').width : g.measureText(c).width) + S.size * 0.12); let at = S.x - wide.reduce((a, q) => a + q, 0) / 2; [...pct].forEach((c, i) => { g.fillText(c, at + wide[i] / 2, S.y); at += wide[i]; });
   }
   frame() { const t = this.now(), dt = this.was ? min(0.1, t - this.was) : 0; this.was = t; this.step(t, dt); if (this.on) this.draw(t); }
 }

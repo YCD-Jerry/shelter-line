@@ -1,6 +1,7 @@
 // The screens: title, play, pause, result, settings. They only show and ask; what happens is main.js's business (init).
 // One look: thin white letters, one thin line in the line's own colour that is the loading, the best run and the result
 // alike, one ring for what comes next, words for the rest. Nothing on the picture while playing but the pause sign.
+import { Pace } from '../wait/comet.js';
 import { t, apply, setLang, LANG } from './i18n.js';
 import { load, save, saveFile } from './store.js';
 import { SIDE } from './side.js';
@@ -22,6 +23,7 @@ export function init(calls, music) {
   const seg = (id, get, set) => { const L = [...$(id).children], mark = () => L.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === get()))); L.forEach(b => { b.onclick = () => { set(b.dataset.v); mark(); }; }); mark(); return mark; };
   seg('lang', () => LANG, (v) => { setLang(v); $('hint').textContent = t(coarse ? 'touch' : 'key'); title(); lastly(); leapTo(); songSay(); opened(); });
   seg('quality', () => SET.quality, (v) => { SET.quality = v; save('quality', v); on.quality(); });
+  { const F = round(); $('viewRow').hidden = !F; if (F) again.push(seg('view', () => F.view(), (v) => F.view(v))); }
   { const mark = seg('skin', () => skin, pick); skins = () => { mark(); for (const b of $('skin').children) b.disabled = locked(b.dataset.v); $('skinNote').hidden = !locked('phones'); }; }
   for (const k of ['guide', 'calm']) { const b = $(k), mark = () => b.setAttribute('aria-pressed', String(SET[k])); b.onclick = () => { SET[k] = !SET[k]; save(k, SET[k]); mark(); }; mark(); }
   const demos = [...document.querySelectorAll('.demo button')]; markAuto = () => { demos.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === SET.auto))); const e = $('demoTag'); e.hidden = !SET.auto; e.textContent = SET.auto + '×'; };
@@ -51,6 +53,10 @@ function opened() {
 }
 // auto play on, off or at another speed, at any moment
 let markAuto = () => {};
+// (settings changed in another chapter while this one was waiting: two/shell.js, come)
+const again = []; export function reread() { for (const k of Object.keys(SET)) SET[k] = load(k, SET[k]); setLang(load('lang', LANG)); for (const f of again) f(); }
+// the film page round this one, if it can turn the picture (../../index.html, view)
+const round = () => { try { return parent !== window && parent.film && parent.film.view ? parent.film : null; } catch { return null; } };
 export function setAuto(v) { SET.auto = v; save('auto', v); markAuto(); on.auto(); }
 // the song: chosen once by the player from their own files, kept in this browser (chart.json audio.ask: true)
 function songPick(music) {
@@ -69,7 +75,13 @@ function run(e, pct, got, grow = false) {
   e.className = 'run'; e.innerHTML = '<div class="fill"></div>' + (CHART.crowns || []).map((c, i) => `<i class="${i < got ? 'got' : ''}" style="left:${pctAt(c.beat)}%">${CROWN}</i>`).join('');
   const f = e.firstChild; if (grow) { f.style.width = 0; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.width = pct + '%'; })); } else { f.style.transition = 'none'; f.style.width = pct + '%'; }
 }
-export function loading(k, secs) { $('loadFill').style.transform = `scaleX(${k})`; $('loadFill').dataset.secs = secs.toFixed(2); if (k >= 1) $('title').classList.add('ready'); }
+// (the line goes on evenly between two reports: ../wait/comet.js, Pace. A smaller k than the last one: another wait has begun)
+let pace = null, paceAt = 0;
+export function loading(k, secs) {
+  const f = $('loadFill'); f.dataset.k = k; f.dataset.secs = secs.toFixed(2); if (k >= 1) { pace = null; f.style.transform = 'scaleX(1)'; $('title').classList.add('ready'); return; }
+  if (pace) { if (k < pace.k - 0.02) pace.k = pace.x = k; pace.to(k, secs); return; } pace = new Pace(); pace.to(k, secs); paceAt = performance.now();
+  const on = (t) => { if (!pace) return; f.style.transform = `scaleX(${pace.step(Math.min(0.1, Math.max(0, t - paceAt) / 1000)).toFixed(4)})`; paceAt = t; requestAnimationFrame(on); }; requestAnimationFrame(on);
+}
 // the bar at the lower edge: where we are, and dragged, where to go on from. a, z: the beats at its two ends; sec: the second a beat falls on
 let barOn = false, barOff = 0, dragging = false;
 export function bar(a, z, sec, go, said) {
@@ -97,7 +109,7 @@ export function settings() { if (now === 'settings') return; if (now === 'play')
 let shut = []; export const closed = () => now === 'settings' ? new Promise(r => shut.push(r)) : Promise.resolve();
 // the paused picture alone. Answers whether anything has changed
 let nearOff = 0; const B = document.body.classList, near = (v, ms = 0) => { clearTimeout(nearOff); B.toggle('near', v); if (ms) nearOff = setTimeout(near, ms, false); };
-export function look(v) { if (v === B.contains('look') || v && now !== 'pause') return false; B.toggle('look', v); near(v, 900); return true; }
+export function look(v) { if (v === B.contains('look') || v && now !== 'pause') return false; B.toggle('look', v); { const F = round(); if (F) F.alone(v); } near(v, 900); return true; }
 addEventListener('pointermove', (e) => { if (B.contains('look') && e.pointerType === 'mouse') { if (e.clientX > innerWidth - 150 && e.clientY < 150) near(true); else if (B.contains('near')) near(true, 300); } }); addEventListener('pointerdown', (e) => { if (B.contains('look') && e.pointerType !== 'mouse') near(true, 4000); });
 // r: main.js tally. At the end of the song it says perfect, or what kept it from being perfect
 export const verdict = (r) => r.end ? t(r.why, r) : '';

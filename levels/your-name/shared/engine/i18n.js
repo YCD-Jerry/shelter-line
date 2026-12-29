@@ -21,6 +21,7 @@ const W = {
   volume:  ['音量', 'Volume'], delay: ['声音延迟', 'Sound delay'],
   delayNote: ['用蓝牙耳机，或者总觉得点了却算晚，就往右调。', 'With wireless headphones, or if your taps keep counting as late, move it right.'],
   measure: ['跟着点 8 下，自动测', 'Tap along 8 times to measure it'], measuring: ['听到“嘀”就点这里', 'Tap here on every beep'], few: ['没测准，再来一次', 'Not steady enough, try again'], measured: ['测好了：{v} 毫秒', 'Measured: {v} ms'],
+  view:    ['画面方向', 'Screen'], wide: ['横屏', 'Landscape'], tall: ['竖屏', 'Portrait'],
   quality: ['画质', 'Picture'], auto: ['自动', 'Auto'], high: ['高', 'High'], low: ['低', 'Low'],
   opened:  ['这次打开', 'This opening'], openedIn: ['{s} 秒，下载 {m} MB', '{s} s, {m} MB downloaded'],
   demo:    ['自动播放', 'Auto play'], off: ['关', 'Off'], speed: ['速度', 'Speed'], demoDone: ['自动播放完了，这次不记成绩', 'Played by itself, so this run does not count'],

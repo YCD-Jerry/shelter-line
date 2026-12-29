@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>wardrobe</title>
+<script type="importmap">{ "imports": { "three": "../shared/vendor/three.module.min.js", "models/": "../shared/models/", "engine/": "../shared/engine/", "places/": "../shared/places/", "level/": "../ch1/level/" } }</script>
+<style>html,body{margin:0;background:#cfe0f4;overflow:hidden}</style></head><body><script type="module">
+// Everybody in the clothes of the years (ch1/level/wardrobe.js), side by side, as the chapter sees them: ?who=her|him  ?look=a,b,c  ?turn=degrees  ?near=1 (from the waist up)
+import * as THREE from 'three';
+import { mitsuha, taki } from 'places/duo.js';
+const W = await import('level/wardrobe.js').catch((e) => (console.error(e.message), { HERS: ['uniform', 'winter', 'yukata', 'night', 'coat', 'adult'], HIS: ['uniform', 'dusk', 'suit', 'sleep', 'boy', 'hike'] }));
+const Q = new URLSearchParams(location.search), who = Q.get('who') || 'her', L = Q.has('look') ? Q.get('look').split(',') : who === 'her' ? W.HERS : W.HIS, near = Q.has('near');
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(innerWidth, innerHeight); R.setPixelRatio(devicePixelRatio); R.toneMapping = THREE.NoToneMapping; document.body.append(R.domElement);
+const S = new THREE.Scene(); S.background = new THREE.Color(0xd6e2f6); const sun = new THREE.DirectionalLight(0xfff2e0, 2.6); sun.position.set(-3, 6, 5); S.add(sun, new THREE.HemisphereLight(0xcfe0ff, 0x9a90c0, 1.5));
+const turn = (Q.has('turn') ? +Q.get('turn') : who === 'her' ? -122 : 122) * Math.PI / 180, gap = near ? 0.62 : 0.72; L.forEach((l, i) => { const t = performance.now(), o = (who === 'her' ? mitsuha : taki)({ look: l, pose: 'stand' }); o.position.x = (i - (L.length - 1) / 2) * gap; o.rotation.y = turn; S.add(o); let n = 0; o.traverse((m) => { if (m.geometry) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); console.log(l, Math.round(n), 'triangles', Math.round(performance.now() - t), 'ms'); });
+const w = L.length * gap + 0.1, C = new THREE.PerspectiveCamera(14, innerWidth / innerHeight, 0.1, 100), h = near ? 0.92 : 1.86, d = Math.max(h, w * innerHeight / innerWidth) / 2 / Math.tan(7 * Math.PI / 180); C.position.set(0, near ? 1.25 : 1.1, d); C.lookAt(0, near ? 1.18 : 0.87, 0); R.render(S, C); window.done = true;
+</script></body></html>

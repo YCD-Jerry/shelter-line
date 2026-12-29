@@ -24,6 +24,7 @@ document.body.insertAdjacentHTML('beforeend', `<canvas id="cv"></canvas>
 <div id="settings" class="layer off"><div id="sheet">
   <div class="head"><button id="sBack" data-label="back"><svg viewBox="0 0 22 22"><path d="M14 3 6 11l8 8"/></svg></button><span data-t="settings"></span></div>
   <div class="row"><span data-t="lang"></span><div class="seg" id="lang"><button data-v="zh">中文</button><button data-v="en">English</button></div></div>
+  <div class="row" id="viewRow"><span data-t="view"></span><div class="seg" id="view"><button data-v="wide" data-t="wide"></button><button data-v="tall" data-t="tall"></button></div></div>
   ${DEMO}
   <!-- to any place: of this chapter, or, played as one film, of any chapter or of the whole -->
   <div id="leap" class="slide"><div id="leapOf" class="seg" hidden></div><div><label for="leapAt" id="leapSay"></label></div><input id="leapAt" type="range" min="0" max="99" step="1" value="0"><button id="leapGo" class="wide" data-t="leapGo"></button></div>
