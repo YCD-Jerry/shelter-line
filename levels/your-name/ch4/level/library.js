@@ -16,7 +16,7 @@ import { person } from 'places/folk.js';
 
 const [E, EF] = light.evening;
 // late in the afternoon: 25 degrees up, 25 to the left of the way (which runs at 53.4)
-export const READING = [{ ...E, con: 1.22, exposure: 1.02, sat: 1.08, bloom: 0.5, sun: { colour: 0xffc68a, k: 5.8, line: 3.2, x: 29.4, z: 6.0, y: 14.0 }, sky: 0x9aa4d8, ground: 0x6a4e4a, hemi: 0.54, air: 0xe2b294, top: 0x5a68b4, fog: [420, 2600], film: { ...E.film, zen: 0x4468b4, mid: 0xa7a2cc, hor: 0xffcc9c, lit: 0xffdcb2, litK: 1.25, sh: 0x9484ac, sunC: 0xffc488, sunE: 0.35, cum: 0.6, high: 0.6, star: 0, deck: 0.1, flare: 0 } }, { ...EF, shade: [0.84, 0.86, 1.10], pool: 0.1, leak: 0 }];
+export const READING = [{ ...E, con: 1.22, exposure: 1.02, sat: 1.08, bloom: 0.36, sun: { colour: 0xffc68a, k: 4.4, line: 3.2, x: 29.4, z: 6.0, y: 14.0 }, sky: 0x9aa4d8, ground: 0x6a4e4a, hemi: 0.54, air: 0xe2b294, top: 0x5a68b4, fog: [420, 2600], film: { ...E.film, zen: 0x4468b4, mid: 0xa7a2cc, hor: 0xffcc9c, lit: 0xffdcb2, litK: 1.25, sh: 0x9484ac, sunC: 0xffc488, sunE: 0.35, cum: 0.6, high: 0.6, star: 0, deck: 0.1, flare: 0 } }, { ...EF, shade: [0.84, 0.86, 1.10], pool: 0.1, leak: 0 }];
 
 // ---------------------------------------------------------------- the size of it, in decimetres from the table's top: X to the right of the way, Z against it
 export const DM = 7.5, TABLE = -1.7;                                                  // one decimetre in our metres; how high the table's top lies under the pages
