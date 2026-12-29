@@ -135,9 +135,9 @@ export const PLACES = [
   place('comb', T.COMB, [[T.COMB, ...PAPER]], (W) => glass(W, T.COMB, T.TIE, { who: 'her' }), { early: 1, soil: true }),
   place('tie', T.TIE, [[T.TIE, ...TILES]], (W) => glass(W, T.TIE, T.WAYI, { who: 'him' }), { early: 1 }),
   place('wayi', T.WAYI, [[T.WAYI, ...light.morning]], (W) => town(W, T.WAYI, T.WAYT + 2, { time: 'morning', seed: HILL, where: -72 }), { early: 1, inward: true }),
-  place('wayt', T.WAYT, [[T.WAYT, ...STATIONSUMMER]], (W) => exit(W, T.WAYT, T.LAKED + 2, { place: 'sendagaya' }), { early: 1, soil: true }),
+  place('wayt', T.WAYT, [[T.WAYT, ...STATIONSUMMER]], (W) => exit(W, T.WAYT, T.LAKED + 2, { place: 'sendagaya' }), { early: 1, soil: true, glow: { lamp: 0.1, open: 0.85, lift: 1.05 } }),
   place('laked', T.LAKED, LAKEDAY.keys, (W) => { W.rush(LAKEDAY.wind); return town(W, T.LAKED, T.CITYD + 2, { time: 'morning', seed: HILL, where: -90, bank: true, meadow: true, torii: false, evening: (b) => smooth((LAKEDAY.k(b) - 0.56) / 0.2) }); }, { early: 1, inward: true, glow: { lamp: (b) => smooth((LAKEDAY.k(b) - 0.56) / 0.2) } }),
-  place('cityd', T.CITYD, dayKeys(...CITYDAY), (W) => shinjukuDay(W, T.CITYD, T.ROOF + 2, { from: CITYDAY[0], to: CITYDAY[1] }), { early: 1, soil: true }),
+  place('cityd', T.CITYD, dayKeys(...CITYDAY), (W) => shinjukuDay(W, T.CITYD, T.ROOF + 2, { from: CITYDAY[0], to: CITYDAY[1] }), { early: 1, soil: true, glow: { lamp: (b) => 0.08 + 0.92 * smooth(((b - CITYDAY[0]) / (CITYDAY[1] - CITYDAY[0]) - 0.66) / 0.18) } }),
   // his school, on the roof at noon: way(), because the slabs have no way of their own. The camera still stands where the day in the city began: the roof reaches back below it
   place('roof', T.ROOF, [[T.ROOF, ...light.lunch]], function* (W) { yield* schoolroof(W, T.ROOF, T.DUSKI + 2, { before: 62 }); way(W, T.ROOF - 1.2, T.DUSKI + 3, { kind: 'asphalt', half: 0.7, edge: 0x3c424c }); }, { early: 1, inward: true, back: 78 }),
   place('duski', T.DUSKI, [[T.DUSKI, ...LASTEVENING]], (W) => town(W, T.DUSKI, T.DUSKT + 2, { time: 'dusk', seed: HILL, where: 28 }), { early: 0.6, inward: true, rush: 12 }),
