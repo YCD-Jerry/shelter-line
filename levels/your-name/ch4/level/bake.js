@@ -1,3 +1,3 @@
 // Made by tools/bake/pack.py: where each place's grid of baked light stands (engine/light.js)
 import { baked } from 'engine/light.js';
-export const BAKE = baked(new URL('./bake.webp', import.meta.url).href, {"town":{"o":[659.313,-4.0,398.227],"f":[0.74824,0.66343],"cell":1.6,"layer":1.25,"n":[127,51,15],"hi":0.12924,"c":[1.511,0.851,0.429]}});
+export const BAKE = baked(new URL('./bake.webp', import.meta.url).href, {"town":{"o":[659.313,-4.0,398.227],"f":[0.74824,0.66343],"cell":1.6,"layer":1.25,"n":[127,51,15],"hi":0.12924,"c":[1.511,0.851,0.429]},"blossom":{"o":[768.78,-4.0,489.768],"f":[0.58124,0.81373],"cell":1.6,"layer":1.25,"n":[112,46,15],"hi":0.47117,"c":[1.043,1.031,0.73]},"stairs":{"o":[1126.849,-4.0,913.978],"f":[0.71554,0.69857],"cell":1.6,"layer":1.25,"n":[111,49,15],"hi":3.38987,"c":[1.197,0.956,0.71]}});
