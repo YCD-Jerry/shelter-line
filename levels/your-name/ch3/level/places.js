@@ -189,12 +189,12 @@ export const PLACES = [
   { id: 'shore', from: OUT, early: 1, inward: true, keys: [[OUT, ...byIt(CLEARER, 2.05)], [214, ...byIt(CLEARER, 2.05)], [223, ...byIt(CLEARER, 3.05)], [230, ...byIt(CLEARER, 3.05)], [239, ...byIt(DEEP, 2.85)]],
     *build(W) { const S = aim(OUT, yield* lakeroad(W, OUT, BOATS, { lake: 1, wall: false, town: -1e9, folk: [OUT + 12, BOATS - 8, 3.1], lane: 4.2, more: [28, 7], seed: 11, at: { round: -56 } })); burning(W, S, OUT, BOATS, -9); her(W, S.L, OUT - 0.65, BOATS, { r: 4.2, back: 0.5, gain: 2.5, H: S.H }); } },
   { id: 'boats', from: BOATS, keys: [[BOATS, ...byIt(DEEP, 2.0, 2, 8, 0.45)], [251, ...byIt(DEEP, 1.75, 2, 8, 0.45)], [LAKE, ...byIt(DEEP, 1.75, 2, 8, 0.45)]], *build(W) { const S = aim(BOATS, yield* boats(W, BOATS, LAKE, { at: { round: 90 } })); her(W, S.L, BOATS - 0.65, LAKE, { r: 4, back: 1, gain: 4, H: S.H }); } },
-  { id: 'lakeside', from: LAKE, early: 1, inward: true, keys: [[LAKE, ...STILL]],
+  { id: 'lakeside', from: LAKE, early: 1, inward: true, glow: { open: 0.55, lift: 1.4 }, keys: [[LAKE, ...STILL]],
     *build(W) { const S = aim(LAKE, yield* lakeside(W, LAKE, HAND + 2, { at: { round: 118 } })); cracked(W, FALL + 0.4, 8.5); trips(W, S.L, LAKE - 1, TRIP, { H: S.H }); } },
   // nothing but her hand on the broken road; the line runs into it
   { id: 'palm', from: HAND, keys: [[HAND, ...NEAR]], *build(W) { yield* inhand(W, HAND, AWAY, { signs: SIGNS }); } },
   // up again: back out of the hand to behind her, then beside her face, and the comet lights the half of it that is turned to the lake
-  { id: 'again', from: AWAY, keys: [[AWAY, ...STILL], [289, ...STILL], [296, ...FACE]],
+  { id: 'again', from: AWAY, glow: { open: 0.5, lift: 1.35 }, keys: [[AWAY, ...STILL], [289, ...STILL], [296, ...FACE]],
     *build(W) { const S = aim(AWAY, yield* lakeside(W, AWAY, ON, { at: { round: 138 }, seed: 8, bay: [293, ON + 1] })); her(W, S.L, 282, ON + 1, { r: -3.6, road: 3.4, back: -1, gain: 2.2, H: S.H }); } },
   // no light in any house: with every tap one comes on, and those who live there go up with her. The last piece of it is the steepest
   { id: 'hamlet', from: ON - 1, keys: [[ON - 1, ...byIt(CLEARER, 2.2, 2.2, 9)], [305, ...byIt(CLEARER, 2.2, 2.2, 9)], [313, ...CLEARER]], *build(W) { const S = aim(ON, yield* hamlet(W, ON, STEEP, { seed: 4, at: { round: 160 } })), h = her(W, S.L, ON - 0.92, STEEP, { r: 3.6, road: 2.9, back: 2, gain: 4, H: S.H }); yield* goingUp(W, ON, STEEP, { lit: ON + 9, H: S.H, her: h }); } },
