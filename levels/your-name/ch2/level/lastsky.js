@@ -15,7 +15,7 @@ import { motes } from 'places/air.js';
 import { hedge } from 'places/hedge.js';
 import { matsu, farConifer } from 'places/conifers.js';
 import { oldLantern, dryWall } from 'places/drystone.js';
-import { makeUtilityPole, makeHouse } from 'models/street.js';
+import { makeUtilityPole, makeHouse, makeVendingMachine } from 'models/street.js';
 import { farBroad } from 'models/broad.js';
 import { posAt } from 'engine/path.js';
 import { poseAt, focusAt } from 'engine/camera.js';
@@ -53,7 +53,7 @@ function his() {
   const o = new THREE.Group(), F = new Faces(), R = new Faces(), W = 10.4, D = 7.6, X = W / 2, Z = D / 2, H = 5.75, G = 0x9aa3b2, T = 0x46557a, DK = 0x3a4252, up = 3.0, LOW = 0xb09c86;
   for (const q of [[-X, Z, X, Z], [X, Z, X, -Z], [X, -Z, -X, -Z], [-X, -Z, -X, Z]]) { wall(F, ...q, -1, 0.42, 'stone', 0x8f949c); wall(F, ...q, 0.42, up - 0.1, 'plaster', LOW, { hi: 0.78 }); wall(F, ...q, up - 0.1, H, 'laps', 0xd6d8da, { hi: 0.72 }); }
   // the tiled strip on the right, tile by tile
-  for (let i = 0; i < 9; i++) for (let j = 0; j < 19; j++) F.box(2.62 + i * 0.285, 0.1 + j * 0.29, Z + 0.02, 0.265, 0.27, 0.05, [0x3d5474, 0x344a6a, 0x486080, 0x3a5070][(i * 7 + j * 3) % 4], { back: false, under: true });
+  for (let i = 0; i < 9; i++) for (let j = 0; j < 38; j++) F.box(2.62 + (i + (j % 2 && i < 8 ? 0.5 : 0)) * 0.285, 0.1 + j * 0.145, Z + 0.02, 0.270, 0.130, 0.05, [0x8a6858, 0x82604f, 0x906e5e, 0x866454][(i * 7 + j * 3) % 4], { back: false, under: true });
   F.box(2.48, -1, Z + 0.03, 0.07, H + 1, 0.12, 0x6a7384); F.box(0, up - 0.24, Z + 0.02, W + 0.1, 0.16, 0.14, 0x78818f, { under: true });
   // the balcony: slab, bars, rail; the door behind it; a blind box over it
   const bx = -0.9, bw = 5.4, bd = 1.35; F.box(bx, up - 0.2, Z + bd / 2, bw, 0.2, bd, 0x858e9c, { under: true, lo: 0.6 }); for (let i = 0; i <= 30; i++) F.box(bx - bw / 2 + 0.05 + i * (bw - 0.1) / 30, up, Z + bd - 0.06, 0.035, 0.96, 0.035, 0x59626f, { top: false }); F.box(bx, up + 0.95, Z + bd - 0.06, bw, 0.07, 0.09, 0x8d96a4, { under: true }); F.box(bx, up + 0.08, Z + bd - 0.06, bw, 0.05, 0.05, 0x59626f); for (const s of [-1, 1]) { F.box(bx + s * (bw / 2 - 0.03), up + 0.95, Z + bd / 2, 0.07, 0.07, bd, 0x8d96a4, { under: true }); for (let i = 0; i < 7; i++) F.box(bx + s * (bw / 2 - 0.03), up, Z + 0.1 + i * 0.18, 0.035, 0.96, 0.035, 0x59626f, { top: false }); }
@@ -96,7 +96,7 @@ function hers() {
   { const q = w0 / 2 - 0.12, n = Math.round(w0 / 0.42); for (let i = 0; i <= n; i++) { const x = -q + i * 2 * q / n, z1 = d0 / 2 - 0.1, z0 = Z, a = 0.05, ya = y0 - 0.20, yb = y0 + (d0 / 2 - Z) * 0.44 - 0.2; F.quad([x - a, ya - 0.11, z1], [x + a, ya - 0.11, z1], [x + a, ya, z1], [x - a, ya, z1], 0x8a6a4e); F.quad([x - a, yb - 0.11, z0], [x + a, yb - 0.11, z0], [x + a, ya - 0.11, z1], [x - a, ya - 0.11, z1], 0x7a5a42); for (const s of [-1, 1]) { const c = [[x + s * a, ya - 0.11, z1], [x + s * a, yb - 0.11, z0], [x + s * a, yb, z0], [x + s * a, ya, z1]]; F.quad(...(s > 0 ? c : [c[1], c[0], c[3], c[2]]), 0x6a4c38); } } }
   o.add(parts(F, R)); for (let i = 0; i < 6; i++) { const g = new THREE.PlaneGeometry(W / 6 - 0.18, 2.06), u = g.attributes.uv, a = (i % 2) * 0.5; for (let j = 0; j < 4; j++) u.setX(j, a + u.getX(j) * 0.5); const w = mesh(g, paneMat('hers', 1.05), -X + (i + 0.5) * W / 6, up + 1.06, Z + 0.05, false); w.name = 'her paper doors'; o.add(w); }
   for (let i = 0; i < 3; i++) { const g = new THREE.PlaneGeometry(1.62, 1.8), u = g.attributes.uv; for (let j = 0; j < 4; j++) { u.setX(j, (i % 2) * 0.5 + u.getX(j) * 0.5); u.setY(j, 0.2 + u.getY(j) * 0.8); } const w = mesh(g, i === 1 ? paneMat('hers', 0.62, 'low') : paneMat('hers', 0.34, 'dim'), -X + 1.55 + i * 1.64, 1.42, Z + 0.085, false); w.name = 'her room below'; o.add(w); }
-  const k = new Kit(3); k.add(lathe([[0, -0.75], [0.10, -0.62], [0.26, -0.42], [0.30, -0.22], [0.16, -0.04], [0, 0]], 12), 0x4c3428, WOOD, 0, ry - 0.62, d1 / 2 + 0.80, { sz: 0.25 }); o.add(craft(k.geo(0.02)));
+  const k = new Kit(3); k.add(lathe([[0, -0.75], [0.10, -0.62], [0.26, -0.42], [0.30, -0.22], [0.16, -0.04], [0, 0]], 12), 0x9a7860, WOOD, 0, ry - 0.62, d1 / 2 + 0.80, { sz: 0.6 }); o.add(craft(k.geo(0.02)));
   o.userData = { at: [-1.35, up, Z + 0.72] }; return o;
 }
 
@@ -160,6 +160,11 @@ export function* lastsky(W, b0, b1) {
     for (const [i, u, s, ry] of [[0, 52, 52, 0.5], [1, 66, 74, -0.3], [0, 84, 40, 0.2], [1, 40, 96, 0.8]]) V[i].push([...on(u, s), RY + PI + ry, 1]); V.forEach((L, i) => W.many(homestead({ kind: i ? 'low' : 'long', seed: 3 + i, plain: true }), L, { shadow: false })); yield;
     for (let i = 0; i < 46; i++) { const a = i / 45; (i % 2 ? C1 : C2).push([...on(104 - 74 * a * a + r() * 10, 26 + 104 * a + r() * 8), r() * 6, 0.8 + 0.5 * r()]); } for (let i = 0; i < 26; i++) (i % 2 ? C1 : C2).push([...on(112 + r() * 46, 15 + i * 1.7 + r() * 3), r() * 6, 0.55 + 0.45 * r()]); for (let i = 0; i < 9; i++) B1.push([...on(30 + r() * 44, 30 + i * 9 + r() * 5), r() * 6, 0.8 + 0.4 * r()]);
     W.many(farConifer('sugi', 0, 20), C1, { shadow: false }); W.many(farConifer('sugi', 1, 20), C2, { shadow: false }); W.many(farBroad('oak'), B1, { shadow: false }); yield;
+    // and along the lane itself, past the two houses: on his side front after front of a street in Tokyo, a machine with drinks at the corner; on hers a clipped hedge, a farmhouse with its lamps lit, old trees
+    { const H = [[], [], []], q = (d, s_, ry, k) => { const c = at(deep(d), s_); return [c.x, 0, c.z, RY + ry, k]; }; for (let i = 0, d = 57; d < 232; i++) { const k = 1.36 + 0.3 * r(); H[(i * 2 + (r() < 0.4 ? 1 : 0)) % 3].push(q(d, -12.4 - 3.1 * k, -PI / 2 + (r() - 0.5) * 0.03, k)); d += 8.8 * k + 1.2 + 2 * r(); }
+      H.forEach((L, i) => { const o = makeHouse({ seed: 5 + i, floors: 2 }), m = once('lastsky neighbours ' + i, () => new THREE.MeshStandardMaterial({ color: 0x4a4640, emissive: i === 1 ? 0xffb868 : 0xffd090, emissiveIntensity: [1.1, 0.35, 0.9][i], roughness: 0.4 })); o.traverse((q) => { if (q.isMesh && q.material.name !== 'x' && q.material.emissiveMap) q.material = m; }); W.many(o, L, { shadow: false }); }); for (const [d, i] of [[46.5, 0], [48.6, 1]]) put(makeVendingMachine({ seed: 1 + i, light: true }), deep(d), -10.9, { ry: -PI / 2 }).scale.multiplyScalar(1.75);
+      const P = []; for (let d = 40; d <= 172; d += 12) { const c = at(deep(d), 13.4); P.push([c.x - m.x, c.z - m.z]); } W.add(hedge(P, { h: 2.0, w: 2.0, seed: 9 }), m.x, m.z); const F = homestead({ kind: 'long', seed: 6, plain: true }); F.name = 'the neighbours'; put(F, deep(118), 24, { ry: PI - 0.35 });
+      W.many(farBroad('oak'), [[78, 21, 0.9], [96, 17.5, 0.7], [150, 18, 0.9], [168, 26, 1.1]].map(([d, s_, k]) => q(d, s_, d, k)), { shadow: false }); } yield;
     const L = (x, z) => { const dx = x - A.x, dz = z - A.z; return [dx * E[0] + dz * E[1], dz * E[0] - dx * E[1]]; }, c = at(deep(8), 24); grass(W, { x0: c.x - 42, z0: c.z - 42, w: 84, d: 84, kinds: ['turf', 'low', 'tall'], season: 'autumn', flowers: { cosmos: 0.3, nokongiku: 0.3 }, name: 'her garden', tone: (x, z, q) => q.setRGB(0.17, 0.19, 0.03).multiplyScalar(0.75 + 0.5 * wave(x, z, 0.4, 3)), keep: (x, z) => { const [u, s] = L(x, z); if (s > 6.9 && s < 8.6) return 1; if (s < 13.6 || u > 60) return 0; return wave(x, z, 0.22, 5) > 0.52 ? 3 : 2; } }); } yield;
 
   // ---- the two houses, laid out as the halted camera sees them
