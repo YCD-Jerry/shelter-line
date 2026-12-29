@@ -25,7 +25,7 @@ const curve = (t, g = 0) => [EX + (RX + g) * cos(t), WALL + (RY + g) * sin(t)];
 
 // ---------------------------------------------------------------- the ceiling itself: one skin that looks down
 export const ceilingGeo = (long) => once('car ceiling' + long.toFixed(2), () => {
-  const S = [], N = 9, half = []; for (let i = 0; i < N; i++) { const a = i / N * PI / 2, b = (i + 1) / N * PI / 2, n = (t) => { const x = cos(t) / RX, y = sin(t) / RY, l = hypot(x, y); return [-x / l, -y / l]; }; half.push([curve(a), curve(b), n(a), n(b)]); }
+  const S = [], N = 20, half = []; for (let i = 0; i < N; i++) { const a = i / N * PI / 2, b = (i + 1) / N * PI / 2, n = (t) => { const x = cos(t) / RX, y = sin(t) / RY, l = hypot(x, y); return [-x / l, -y / l]; }; half.push([curve(a), curve(b), n(a), n(b)]); }
   half.push([[EX, TOP], [DUCT, TOP], [0, -1], [0, -1]], [[DUCT, TOP], [DUCT, TOP - 0.12], [1, 0], [1, 0]], [[DUCT, TOP - 0.12], [0, TOP - 0.12], [0, -1], [0, -1]]); S.push(...half); for (const [a, b, n, m] of half) S.push([[-b[0], b[1]], [-a[0], a[1]], [-m[0], m[1]], [-n[0], n[1]]]);
   const P = [], M = [], I = []; for (const [a, b, n, m] of S) { const k = P.length / 3; for (const [q, w, z] of [[a, n, -1], [b, m, -1], [a, n, 1], [b, m, 1]]) { P.push(q[0], q[1], z * long / 2); M.push(w[0], w[1], 0); } I.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M, 3)); g.setIndex(I); g.computeBoundingSphere(); return g; });
@@ -57,7 +57,7 @@ const facing = (s) => -s * PI / 2;
 const HANG = 6.28, ROW = 4.35, PAPER = [2.30, 2.30 * 192 / W1], DEEP = [0.215, 0.70];            // (where the papers hang from, and how far from the middle; how large they are; the curve's adverts reach from .. to, in its own angle)
 
 // the arch at the end of a car, from the top of the wall up; what stands below it is cars.js
-const arch = (inner = 0.6, thick = 0.18) => once('car arch' + inner, () => { const s = new THREE.Shape(), n = 12, L = (g, a, b, first) => { for (let i = 0; i <= n; i++) { const t = a + (b - a) * i / n, sd = t > PI / 2 ? -1 : 1, [x, y] = curve(sd < 0 ? PI - t : t, g); if (first && !i) s.moveTo(sd * x, y); else s.lineTo(sd * x, y); } }; s.moveTo(HALF + 0.24, WALL - 0.5); L(0.24, 0, PI / 2); L(0.24, PI / 2, PI); s.lineTo(-HALF - 0.24, WALL - 0.5); s.lineTo(-HALF + inner, WALL - 0.5); L(-inner, PI, PI / 2); L(-inner, PI / 2, 0); s.lineTo(HALF - inner, WALL - 0.5); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false }).translate(0, 0, -thick / 2); });
+const arch = (inner = 0.6, thick = 0.18, outer = 0.24) => once('car arch' + inner + outer, () => { const s = new THREE.Shape(), n = 26, L = (g, a, b, first) => { for (let i = 0; i <= n; i++) { const t = a + (b - a) * i / n, sd = t > PI / 2 ? -1 : 1, [x, y] = curve(sd < 0 ? PI - t : t, g); if (first && !i) s.moveTo(sd * x, y); else s.lineTo(sd * x, y); } }; s.moveTo(HALF + outer, WALL - 0.5); L(outer, 0, PI / 2); L(outer, PI / 2, PI); s.lineTo(-HALF - outer, WALL - 0.5); s.lineTo(-HALF + inner, WALL - 0.5); L(-inner, PI, PI / 2); L(-inner, PI / 2, 0); s.lineTo(HALF - inner, WALL - 0.5); s.closePath(); return new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false }).translate(0, 0, -thick / 2); });
 
 // bare: nothing hangs on the left (1) or on the right (-1): a camera comes in there
 export function overGeo(long, kind = 0, { pipe = 3.8, spots = [], ends = [true, true], bare = 0 } = {}) {
@@ -72,7 +72,7 @@ export function overGeo(long, kind = 0, { pipe = 3.8, spots = [], ends = [true, 
     // the papers that hang across the car, two by two, clear of its middle: there the camera goes
     const m = floor((long - 4) / 5.4); for (let i = 0; i < m; i++) { const z = (i - (m - 1) / 2) * 5.4; for (const s of [1, -1]) { const c = ADV(order[q++ % 12]); if (s === bare) continue; for (const f of [0, PI]) p.add(at(s * ROW, HANG - 0.03 - PAPER[1] / 2, z + (f ? -0.012 : 0.012), 0, f), ...PAPER, f ? ADV(order[(q + 3) % 12]) : c);
       k.add(box(PAPER[0] + 0.14, 0.09, 0.07, 0.02), STEEL, PAINT, s * ROW, HANG + 0.02, z); for (const e of [-0.95, 0.95]) k.add(new THREE.CylinderGeometry(0.022, 0.022, 0.42, 5), STEEL, PAINT, s * ROW + e, HANG + 0.2, z); } }
-    ends.forEach((on, i) => { if (on) k.add(arch(), CREAM, PAINT, 0, 0, (i ? -1 : 1) * (Z - 0.09)); });
+    ends.forEach((on, i) => { if (!on) return; const z = (i ? -1 : 1) * (Z - 0.09); k.add(arch(), CREAM, PAINT, 0, 0, z); k.add(arch(0.64, 0.24, -0.555), 0xb4bcc6, GLAZE, 0, 0, z); k.add(arch(0.33, 0.21, -0.30), 0x9aa1ab, PAINT, 0, 0, z); });      // (a rim of steel round the opening, and the joint in the sheet)
     return { steel: k.geo(0), hung: p.geo() }; });
 }
 
