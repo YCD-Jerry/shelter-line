@@ -1,23 +1,33 @@
 // Two hands held out to each other, his from a crossing, over the last white bar, hers from the grass, the kerb between
-// them. Seen from above and from far enough. Nobody taps: the line goes on, straight past them.
+// them, at the height of their eyes with the sky behind them, and from far enough. Nobody taps: the line goes on, straight past them.
 import * as THREE from 'three';
-import { mesh } from 'models/core.js';
+import { mesh, rbox, held } from 'models/core.js';
 import { mitsuha, taki } from 'places/duo.js';
 import { silhouette } from 'places/silhouette.js';
 import { groundMat } from 'engine/ground.js';
 import { sheet, grass, midline, corners, wave, smooth, PI } from 'places/land.js';
 import { stretch } from 'places/stretch.js';
-import { ASPHALT, stripes } from 'places/city.js';
+import { damp } from 'places/damp.js';
 import { swardMat } from 'places/sward.js';
 import { way } from 'places/way.js';
 import { horizon } from 'places/horizon.js';
 
+// the tar of an old crossing: stones in it, cracks, a strip laid later, bars of paint worn by wheels, the line along the kerb. u: metres on from the middle of the change, v: across
+const WORN = (m) => `{ vec2 D = vec2(${m.dx.toFixed(5)}, ${m.dz.toFixed(5)}), o = vGp.xz - vec2(${m.x.toFixed(3)}, ${m.z.toFixed(3)}); float u = dot(o, D), v = dot(o, vec2(D.y, -D.x)), fw = max(fwidth(u), 0.004);
+  float n = gN(p * 3.0) * 0.4 + gN(p * 11.0) * 0.6 * fine + 0.3 * (1.0 - fine), grit = gN(p * 24.0) * fine + 0.5 * (1.0 - fine); c *= (0.84 + 0.26 * n) * (0.92 + 0.16 * gN(p * 0.13)) * (0.88 + 0.24 * grit);
+  float later = smoothstep(0.03, 0.0, abs(u + 21.0 + 0.12 * gN(p * 0.8)) - 1.7); c *= mix(1.0, 0.86, later); c *= mix(1.0, 0.62, smoothstep(0.05 + fw, 0.02, abs(abs(u + 21.0 + 0.12 * gN(p * 0.8)) - 1.72)));
+  vec2 w = p + 1.6 * vec2(gN(p * 0.55), gN(p * 0.55 + 31.0)); float k1 = abs(gN(w * 0.16 + 5.0) - 0.5), k2 = abs(gN(w * 0.42 + 47.0) - 0.5), wide = 0.0016 + 0.35 * fw * 0.16; c *= 1.0 - 0.55 * smoothstep(wide * 1.6, wide * 0.5, k1) * smoothstep(0.42, 0.55, gN(p * 0.09 + 3.0)) - 0.35 * smoothstep(wide * 2.2, wide * 0.7, k2) * smoothstep(0.55, 0.66, gN(p * 0.12 + 13.0));
+  float q = mod(u + 46.0 + 1.3, 2.6) - 1.3, bar = smoothstep(0.675 + fw * 0.7, 0.675 - fw * 0.7, abs(q)) * step(-46.8, u) * step(u, -3.0) * smoothstep(17.0 + fw, 17.0 - fw, abs(v)), side = smoothstep(0.16 + fw, 0.16 - fw, abs(u + 1.75)) * smoothstep(19.0 - fw, 19.0 + fw, abs(v));
+  float gone = smoothstep(0.52, 0.80, 0.55 * gN(p * 1.3 + 11.0) + 0.45 * gN(p * 6.5)) * 0.42 * mix(0.6, 1.0, fine) + 0.25 * smoothstep(0.62, 0.9, grit) * fine, on = max(bar, side) * (1.0 - gone); c = mix(c, vec3(0.90, 0.915, 0.93) * (0.93 + 0.07 * n), on * 0.96); rough = mix(0.85, 0.62, on); }`;
+
 const BIG = 3.0;      // (a little larger than people are here: seen from above one is short)
 export function* hands(W, B0, B1) {
   const TURN = B0 + 3.1, L = midline(B0, B1, { w: 4 }), m = L.mid(TURN), S = 120, side = (x, z) => (x - m.x) * m.dx + (z - m.z) * m.dz;        // side: before (< 0) and after the middle
-  const road = mesh(new THREE.PlaneGeometry(1600, 90).rotateX(-PI / 2), groundMat(ASPHALT, { colour: 0x7c828c, name: 'crossing' }), 0, 0, 0, false); road.receiveShadow = true; road.name = 'crossing'; W.add(road, m.x - m.dx * 45, m.z - m.dz * 45, { ry: Math.atan2(m.dx, m.dz) });
-  { const P = [], RY = Math.atan2(m.dx, m.dz); for (let u = -46; u < -3; u += 2.6) P.push([m.x + m.dx * u, m.z + m.dz * u, 34, 1.35, RY]); W.add(stripes(P, { op: 0.96 }), 0, 0, { y: 0.02 }); }
-  const kerb = mesh(new THREE.BoxGeometry(1600, 0.3, 0.8), new THREE.MeshStandardMaterial({ color: 0xc4c0b8, roughness: 0.9 }), 0, 0, 0, false); kerb.name = 'kerb'; W.add(kerb, m.x - m.dx * 0.4, m.z - m.dz * 0.4, { y: -0.1, ry: Math.atan2(m.dx, m.dz) }); yield;
+  const road = mesh(new THREE.PlaneGeometry(1600, 90).rotateX(-PI / 2), damp(groundMat(WORN(m), { colour: 0x7c828c, name: 'crossing, worn' }), held({ value: 0.6 }), { dry: 1, rim: 0.4, clear: 0.55, size: 0.45 }), 0, 0, 0, false); road.receiveShadow = true; road.name = 'crossing'; W.add(road, m.x - m.dx * 45, m.z - m.dz * 45, { ry: Math.atan2(m.dx, m.dz) });
+  // (the kerb: one stone beside the other, each laid a little its own way; far off a plain band)
+  const RY = Math.atan2(m.dx, m.dz), GREY = new THREE.MeshStandardMaterial({ color: 0xc8c4bc, roughness: 0.9 }), stone = mesh(rbox(1.94, 0.34, 0.8, 0.05), GREY, 0, 0, 0, false), K = []; stone.name = 'kerb'; stone.receiveShadow = true;
+  for (let v = -70; v <= 70; v += 2) K.push([m.x - m.dx * 0.4 + m.dz * v, -0.1 + 0.012 * wave(v, 3, 0.9, 2), m.z - m.dz * 0.4 - m.dx * v, RY + 0.012 * (wave(v, 8, 1.3, 5) - 0.5), 1]); W.many(stone, K, { shadow: false });
+  for (const e of [-1, 1]) { const o = mesh(new THREE.BoxGeometry(700, 0.3, 0.8), GREY, 0, 0, 0, false); o.name = 'kerb'; W.add(o, m.x - m.dx * 0.4 + e * m.dz * 421, m.z - m.dz * 0.4 - e * m.dx * 421, { y: -0.1, ry: RY }); } yield;
   const C = [0x8abf4c, 0x5f9e44, 0xb8d468].map(c => new THREE.Color(c)), tone = (x, z, c) => c.copy(C[0]).lerp(C[1], smooth((wave(x, z, 0.11, 4) - 0.5) * 4)).lerp(C[2], smooth((wave(x, z, 0.07, 1) - 0.5) * 4)), H = (x, z) => side(x, z) < 0 ? -0.6 : 0.02;
   sheet(W, { x0: m.x - S, z0: m.z - S, w: 2 * S, d: 2 * S, step: 1.5, h: H, tone, mat: swardMat(), name: 'grass', hole: (x, z) => side(x, z) < -1 }); way(W, B0 - 1.2, TURN, { kind: 'city' }); way(W, TURN, B1 + 1, { kind: 'earth' });
   grass(W, { x0: m.x - 60, z0: m.z - 60, w: 120, d: 120, tone, kinds: ['turf', 'low'], keep: (x, z) => side(x, z) < 1 || W.gap(x, z) < 1.1 || L.off(x, z) > 26 ? 0 : wave(x, z, 0.2, 9) > 0.48 ? 2 : 1 }); yield;
