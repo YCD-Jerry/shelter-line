@@ -38,7 +38,7 @@ export class Ink {
       A.push(p); D.push(n); }
     // which side is out: away from the middle of its own ring, unless told
     for (let j = 0; j <= nv; j++) { const m = V(); for (let i = 0; i <= nu; i++) m.add(A[j * (nu + 1) + i]); m.multiplyScalar(1 / (nu + 1)); for (let i = 0; i <= nu; i++) { const k = j * (nu + 1) + i; turn += out ? D[k].dot(out) : D[k].dot(V().copy(A[k]).sub(m)) * 20; } } const s = turn < 0 ? -1 : 1;
-    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const k = j * (nu + 1) + i, u = u0 + (u1 - u0) * i / nu, v = v0 + (v1 - v0) * j / nv, p = A[k], n = D[k].multiplyScalar(s), q = one || pair(col(u, v)), e = edge ? pair(edge)[0] : q[0].map((c, i) => c * 0.16 + [0.010, 0.009, 0.014][i]), l = mid ? V().copy(p).sub(mid).normalize().multiplyScalar(soft).addScaledVector(n, 1 - soft).normalize() : n; this.P.push(p.x, p.y, p.z); this.N.push(l.x, l.y, l.z); this.O.push(n.x, n.y, n.z); this.E.push(...e); this.C.push(...q[0]); this.L.push(...q[1]); this.W.push(sway ? sway(u, v) : 0, phase); if (this.X) this.X.push(...(tex ? tex(u, v, p) : [0, 0, 0])); if (this.belongs) this.belongs.push(this.onto); }
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const k = j * (nu + 1) + i, u = u0 + (u1 - u0) * i / nu, v = v0 + (v1 - v0) * j / nv, p = A[k], n = D[k].multiplyScalar(s), q = one || pair(col(u, v)), e = edge ? pair(edge)[0] : q[0].map((c, i) => c * 0.16 + [0.010, 0.009, 0.014][i]), so = typeof soft === 'function' ? soft(p) : soft, l = mid ? V().copy(p).sub(mid).normalize().multiplyScalar(so).addScaledVector(n, 1 - so).normalize() : n; this.P.push(p.x, p.y, p.z); this.N.push(l.x, l.y, l.z); this.O.push(n.x, n.y, n.z); this.E.push(...e); this.C.push(...q[0]); this.L.push(...q[1]); this.W.push(sway ? sway(u, v) : 0, phase); if (this.X) this.X.push(...(tex ? tex(u, v, p) : [0, 0, 0])); if (this.belongs) this.belongs.push(this.onto); }
     const T = line ? this.I : this.J; for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = base + j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; if (s > 0) T.push(a, b, c, b, d, c); else T.push(a, c, b, b, c, d); } return this;
   }
   // a drawn line on a sheet: through the points [u, v], w metres wide in the middle, pointed at both ends
@@ -93,13 +93,14 @@ export const SKIN = (key = '', x = {}) => once('ink skin' + key, () => {
         vec3 own_ = vColor, lit_ = vLit; ${x.colour || ''}
         // round, not cut out of paper: what looks up takes the colour of the sky, what looks down that of the ground, a little darker; the light is softest where the
         // band begins; and along the edge a thin bright rim, of the sun on its side, of the sky from above, as the film gives everybody who stands against one
-        vec3 up_ = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), v_ = normalize(vViewPosition); float h_ = dot(n_, up_) * 0.5 + 0.5, edge_ = smoothstep(0.55, 0.80, 1.0 - abs(dot(n_, v_))) * (gl_FrontFacing ? 1.0 : 0.0), rim_ = edge_ * smoothstep(0.05, 0.35, d_), air_ = edge_ * smoothstep(0.40, 0.75, h_); vec3 round_ = vec3(1.0);
+        vec3 up_ = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), v_ = normalize(vViewPosition); float h_ = dot(n_, up_) * 0.5 + 0.5, edge_ = smoothstep(0.55, 0.80, 1.0 - abs(dot(n_, v_))) * (gl_FrontFacing ? 1.0 : 0.0), rim_ = edge_ * smoothstep(0.05, 0.35, d_)${x.rim ? ' * ' + x.rim : ''}, air_ = edge_ * smoothstep(0.40, 0.75, h_)${x.rim ? ' * ' + x.rim : ''}; vec3 round_ = vec3(1.0);
         #if NUM_HEMI_LIGHTS > 0
           round_ = clamp(mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, h_) / max(sky_ / RECIPROCAL_PI, vec3(0.001)), 0.55, 1.45); round_ = mix(vec3(1.0), round_, 0.55);
         #endif
         round_ *= 0.92 + 0.18 * h_;
         outgoingLight = mix(own_ * (gl_FrontFacing ? 1.0 : 0.62) * all_ * round_, lit_ * (glow_ * 0.85 + key_ * 0.42) * mix(0.90, 1.06, smoothstep(0.16, 0.85, d_)), on_);
-        outgoingLight += (lit_ * 0.60 + 0.16) * key_ * 0.60 * rim_ + (lit_ * 0.7 + 0.10) * sky_ * 0.75 * air_ * (1.0 - rim_); }
+        float ink_ = smoothstep(0.015, 0.06, dot(lit_, vec3(0.3, 0.55, 0.15)));      // (a drawn line stays dark)
+        outgoingLight += (lit_ * 0.60 + 0.16 * ink_) * key_ * 0.60 * rim_ + (lit_ * 0.7 + 0.10 * ink_) * sky_ * 0.75 * air_ * (1.0 - rim_); }
       #include <opaque_fragment>`); };
   return m;
 });

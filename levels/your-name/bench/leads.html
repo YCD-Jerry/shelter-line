@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>leads</title>
+<script type="importmap">{ "imports": { "three": "../shared/vendor/three.module.min.js", "models/": "../shared/models/", "engine/": "../shared/engine/", "places/": "../shared/places/", "level/": "../ch1/level/" } }</script>
+<style>html,body{margin:0;background:#cfe0f4;overflow:hidden}</style></head><body><script type="module">
+// The two of them from all sides: ?rows=her:uniform:stand:calm,him:suit:stand:wide  &turns=0,30,60,90,180  &view=face|bust|body|hand  &sun=x,y,z
+import * as THREE from 'three';
+import { mitsuha, taki } from 'places/duo.js';
+await import('level/wardrobe.js').catch(() => 0);
+const Q = new URLSearchParams(location.search), rows = (Q.get('rows') || 'her:uniform:stand:calm,him:uniform:stand:calm').split(',').map(r => r.split(':')), turns = (Q.get('turns') || '0,30,60,90,180').split(',').map(Number), view = Q.get('view') || 'face';
+const R = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.setSize(innerWidth, innerHeight); R.toneMapping = THREE.NoToneMapping; document.body.append(R.domElement); R.autoClear = false; R.setScissorTest(true);
+const S = new THREE.Scene(); S.background = new THREE.Color(0xd6e2f6); const sun = new THREE.DirectionalLight(0xfff2e0, 2.6); sun.position.set(...(Q.get('sun') || '-3,6,5').split(',').map(Number)); S.add(sun, new THREE.HemisphereLight(0xcfe0ff, 0x9a90c0, 1.5));
+const w = innerWidth / turns.length, h = innerHeight / rows.length, H = { face: [0.30, 0.10], bust: [0.62, 0.22], body: [1.78, 0], legs: [0.95, 0], hand: [0.30, 0] }[view], C = new THREE.PerspectiveCamera(12, w / h, 0.1, 100);
+for (const [j, [who, look = 'uniform', pose = 'stand', face = 'calm']] of rows.entries()) { const o = (who === 'her' ? mitsuha : taki)({ look, pose, face }); if (Q.has('sil')) { const { silhouette } = await import('places/silhouette.js'); silhouette(o, { own: 0.96, tint: [0.80, 0.85, 0.98], k: 0.42 }); } S.add(o); let n = 0; o.traverse((m) => { if (m.geometry) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); console.log(who, look, pose, Math.round(n)); const box = new THREE.Box3().setFromObject(o), top = box.max.y, y = Q.has('y') ? +Q.get('y') : view === 'body' ? 0.84 : top - 0.02 - (H[0] / 2) + (view === 'face' ? 0 : 0), x = view === 'body' ? 0 : +(Q.get('x') || 0), z = +(Q.get('z') || 0);
+  turns.forEach((t, i) => { const a = t * Math.PI / 180, d = Math.max(H[0], H[0] * 0.9 * 0) / 2 / Math.tan(6 * Math.PI / 180); o.rotation.y = a; const c = new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), a); C.position.set(c.x, y + d * +(Q.get('up') || 0), c.z + d); C.lookAt(c); R.setViewport(i * w, innerHeight - (j + 1) * h, w, h); R.setScissor(i * w, innerHeight - (j + 1) * h, w, h); R.clear(); R.render(S, C); }); S.remove(o); } window.done = true;
+</script></body></html>
