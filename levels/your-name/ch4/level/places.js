@@ -63,7 +63,7 @@ export const PLACES = [
   // she out of her station, he out of his, in the same minute
   { id: 'hers', from: 176, early: true, glow: { lamp: 0.22, open: 0.8, lift: 1.12 }, keys: [[176, ...STATIONSPRING]], *build(W) { TWO.hers(W, yield* exit(W, 176, 188, { place: 'sendagaya', spring: true }), 176, 188); } },
   { id: 'his', from: 188, early: true, keys: [[188, ...light.exit]], *build(W) { TWO.his(W, yield* exit(W, 188, 200, { place: 'south' }), 188, 200); } },
-  { id: 'stairs', from: 200, early: true, keys: [[200, ...light.home], [222, ...light.home], [228, ...last]], *build(W) {
+  { id: 'stairs', from: 200, early: true, glow: { lamp: 0.08, open: 0.9, lift: 1.04 }, keys: [[200, ...light.home], [222, ...light.home], [228, ...last]], *build(W) {
     let hill; yield* lens(W, (function* () { hill = yield* templeLane(W, 200, STOP); })(), 200, STOP); on(W, 200, STOP);
 const t = TWO.stairs(W, 200, STOP, hill); tie(W, t.hers, t.his, STOP + 11, { across: t.across });
   } },
