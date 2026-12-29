@@ -37,7 +37,7 @@ export function* hands(W, B0, B1) {
   sheet(W, { x0: m.x - S, z0: m.z - S, w: 2 * S, d: 2 * S, step: 1.5, h: H, tone, mat: swardMat(WIDE), name: 'grass', hole: (x, z) => side(x, z) < -1 }); way(W, B0 - 1.2, TURN, { kind: 'city' }); way(W, TURN, B1 + 1, { kind: 'earth' });
   grass(W, { x0: m.x - 60, z0: m.z - 60, w: 120, d: 120, tone, kinds: ['turf', 'low'], keep: (x, z) => side(x, z) < 1 || W.gap(x, z) < 1.1 || L.off(x, z) > 24 + 30 * wave(x, z, 0.35, 21) ? 0 : wave(x, z, 0.2, 9) > 0.48 ? 2 : 1 }); yield;
   { const G = new THREE.PlaneGeometry(1600, 800).rotateX(-PI / 2); G.setAttribute('color', new THREE.Float32BufferAttribute([0, 1, 2, 3].flatMap(() => C[0].toArray()), 3)); const far = mesh(G, swardMat(WIDE), 0, 0, 0, false); far.receiveShadow = false; far.name = 'the meadow further off'; W.add(far, m.x + m.dx * 402, m.z + m.dz * 402, { y: -0.12, ry: Math.atan2(m.dx, m.dz) }); }
-  belt(W, m.x, m.z, -0.4, B0, B1, { R: 360, tall: 15, seed: 3, wood: 0.62, haze: 0.30, cut: [m.dx, m.dz, 14] }); belt(W, m.x, m.z, -0.4, B0, B1, { R: 210, tall: 9, seed: 8, wood: 0.2, haze: 0.14, cut: [m.dx, m.dz, 30] }); horizon(W, m.x, m.z, 6, B0, B1, { round: true, turn: 0.9 });
+  belt(W, m.x, m.z, -0.4, B0, B1, { R: 360, tall: 15, seed: 3, wood: 0.62, haze: 0.30, cut: [m.dx, m.dz, 14] }); horizon(W, m.x, m.z, 6, B0, B1, { round: true, turn: 0.9 });
   // the two of them stand small beside the way (Jerry, 26 Dec: no faces and no hands before the lens), he at the end of the crossing, she where
   // the grass begins, a hand held out to each other over the kerb; the late sun is behind them and lays their shadows toward the way
   for (const [o, d] of [[taki({ look: 'uniform', pose: 'reach' }), -0.62], [mitsuha({ look: 'uniform', pose: 'reach' }), 0.62]]) {
