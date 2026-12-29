@@ -241,7 +241,7 @@ if (uLkShadeK > 0.001) {
   if (lkBK.x > 0.0) {
     vec3 lkN = inverseTransformDirection(normal, viewMatrix), lkBp = vLkW + lkN * 0.62; vec2 lkBh = lkBp.xz - lkBO.xz;
     vec3 lkBu = vec3(dot(lkBh, lkBF.xy), dot(lkBh, vec2(-lkBF.y, lkBF.x)), 0.0) * lkBF.z; lkBu.z = (lkBp.y - lkBO.y) * lkBO.w;
-    vec2 lkBe = min(lkBu.xy, lkBN.xy - 1.0 - lkBu.xy); float lkBin = smoothstep(0.0, 5.0, min(lkBe.x, lkBe.y)) * (1.0 - smoothstep(lkBN.z - 2.2, lkBN.z - 0.9, lkBu.z));       // (over its highest layer there is only the sky)
+    vec2 lkBe = min(lkBu.xy, lkBN.xy - 1.0 - lkBu.xy); float lkBin = smoothstep(0.0, 5.0, min(lkBe.x, lkBe.y)) * (1.0 - smoothstep(lkBN.z - 6.5, lkBN.z - 0.9, lkBu.z));       // (over its highest layer there is only the sky)
     if (lkBin > 0.0) {
       vec3 lkBt = clamp(lkBu, vec3(0.0), lkBN - 1.0) + lkBA + 0.5;
       vec4 lkBs = texture(uLkBakeT, lkBt * uLkBakeS), lkBl = texture(uLkBakeT, (lkBt + vec3(0.0, 0.0, lkBN.z)) * uLkBakeS);
