@@ -120,7 +120,8 @@ async function hand() {
       const n = old.said, S = await old.ask('carry'); if (old.said !== n || !rests(S.state) || !S.R.alive) {      // (fallen: the place to go on from is put together a moment after the card)
         await nap(30); continue; }
       now = B; up(); const first = B.ask('adopt', { S }); if (waiting) { waiting = false; $('title').classList.add('ready'); if (goal !== null) { B.say('do', { f: 'leap', a: [goal, null] }); goal = null; } else B.say('do', { f: 'resume' }); }
-      await first; while (B.st.state === 'card' || B.st.drawn < 2) await B.news(); show(old, B, S.state === 'card'); return;
+      await first; if (S.state === 'card' && !B.o.until) setTimeout(() => { if (!over) film('whole'); }, 5000);      // (whoever lingers at the card: the next chapter need not wait for that)
+      while (B.st.state === 'card' || B.st.drawn < 2) await B.news(); show(old, B, S.state === 'card'); return;
     }
     if (state === 'play' && old.st.alive && old.st.b > START && old.st.b < (old.o.until || END) - 1) {
       B.kept = []; const S = await old.ask('carry'); if (S.state !== 'play') { B.kept = null; continue; } B.ask('adopt', { S }); B.flush();
