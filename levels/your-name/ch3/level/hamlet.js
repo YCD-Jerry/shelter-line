@@ -4,7 +4,7 @@
 //     steep   how many degrees the lane climbs. The way itself is always level (the line runs on y = 0), so everything that
 //             stands upright leans forward instead, and the land beside it sinks away: that is how a steep street looks from in it
 //     top     the beat over which the town hall stands, high above the last roofs, with light in its windows
-import { THREE, country, hard, STONE, DARK, MOSS, held, mesh, glow, rng, smooth, clamp, lerp, wave, PI, tarmac, DEW, seesPast } from './vista.js';
+import { THREE, country, hard, STONE, DARK, MOSS, held, mesh, glow, rng, smooth, clamp, lerp, wave, PI, tarmac, seesPast } from './vista.js';
 import { Kit, box, craft, tween, ease, once, WOOD, PAINT, METAL } from 'models/core.js';
 import { CHART } from 'engine/chart.js';
 import { posAt, beatOf } from 'engine/path.js';
@@ -52,7 +52,7 @@ export function* hamlet(W, b0, b1, { seed = 6, at = null, steep = 0, top = null 
   const prof = (r, b, n, m) => r < 0 ? (-r < 8.6 ? 0 : 1.5 * smooth((-r - 8.6) / 0.8) + 0.4 * Math.max(0, Math.min(-r, 80) - 20) * (0.7 + 0.6 * n) - 0.35 * sink(b) * smooth((-r - 22) / 20)) : r < 9 ? 0 : -Math.min(6.6, 1.0 + 0.4 * sink(b)) * smooth((r - 9) / 7) - 9 * smooth((r - 30) / 14) - 5 * smooth((r - 44) / 16);
   const C = yield* country(W, b0, b1, { prof, lake: LAKE, seed, at: at && { side: 1, ...at, vale: { open: (x, z) => { if (M.off(x, z) < 27) return true; if (!T) return false; const u = (x - T.x) * T.dx + (z - T.z) * T.dz, v = Math.abs((x - T.x) * T.dz - (z - T.z) * T.dx); return u > -75 && u < 40 && v < 40; } } }, step: 1.7, lawn: [6.5, 16, 0, 56, 1.2], rim: [2.9, 2.9], close: 2.6, firm: true, tone: (r, b, c) => { if (Math.abs(r) < 8.6) c.lerp(STONE, 0.45); }, wood: [['cedar', -24, -40, 90, 13], ['broad', -20, -30, 30, 7], ['cedar', -34, -58, 150, 15], ['broad', 24, 40, 14, 6, 1, pines]] }), { L, H, r } = C;
   const END = b1 + 14;      // (one sees further than a place is long)
-  way(W, b0 - 2.5, END, { kind: 'stone', glow: 0.16, tint: 0xa19c91 }); yield* tarmac(W, b0 - 4, END + 1, { out: 2.9, colour: 0x4e545e, dew: DEW }); yield;
+  way(W, b0 - 2.5, END, { kind: 'stone', glow: 0.16, tint: 0xa19c91 }); yield* tarmac(W, b0 - 4, END + 1, { out: 2.9, colour: 0x4e545e }); yield;
   // whatever stands beside a steep street stands upright: seen from the street it leans
   const upright = (o, b) => { if (!steep) return o; const m = L.mid(b); AX.set(-m.dz, 0, m.dx).normalize(); o.quaternion.premultiply(Q.setFromAxisAngle(AX, -steep * PI / 180)); return o; };
   // the houses, as near to the way as it lets them; between two of them now and then the dark lake

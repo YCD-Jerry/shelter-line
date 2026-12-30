@@ -9,8 +9,7 @@ import { hall } from 'places/hall.js';
 import { PAVING } from 'places/city.js';
 import { maple, maples, under, fallen, falling } from 'models/maple.js';
 import { Kit, craft, box, rbox, PAINT, METAL, tween, ease } from 'models/core.js';
-import { tarmac, inFront, thicket, DEW } from './vista.js';
-import { inTheWet } from 'places/damp.js';
+import { tarmac, inFront, thicket } from './vista.js';
 import { dryWall } from 'places/drystone.js';
 import { homestead } from 'places/homes.js';
 
@@ -22,8 +21,7 @@ export function* square(W, b0, b1, { seed = 11, open = 1e9, stop = b1, at = null
     wood: [['broad', -17, -60, 170, 8], ['cedar', -26, -75, 170, 13], ['cedar', 178, 245, 1000, 11, 0.9], ['cedar', 213, 251, 900, 7, 0.5]] }), { L, H, r } = C;
   C.seen.push(...thicket(W, H, [1140, 1226, 1246, 1306], 6, 8, (x, z) => H(x, z) > 2.5 && L.off(x, z) > 40));      // (the slope over the lower town, bare since the woods leave the view of the hall open)
   C.seen.push(...thicket(W, H, [1372, 1446, 1360, 1500], 5.6, 8, (x, z) => H(x, z) > 0.2 && L.off(x, z) > 17 && (x > 1378 || z > 1408) && L.off(x, z) > 20), ...thicket(W, H, [1318, 1374, 1420, 1486], 6.2, 6, (x, z) => H(x, z) > -14));      // (and the hill behind the hall: one sees it bare when the lens climbs over the roof)
-  const WET = [];      // what one sees in the wet stones
-  yield* tarmac(W, b0 - 3, b1 + 5, { out: 4.2, colour: 0x646872, paint: PAVING, name: 'the square', dew: { ...DEW, mirror: true, shine: 1.5, sky: 1 } }); way(W, b0 - 2.5, b1 + 3, { kind: 'stone', glow: 0.18, tint: 0x6c6764 }); yield;
+  yield* tarmac(W, b0 - 3, b1 + 5, { out: 4.2, colour: 0x646872, paint: PAVING, name: 'the square' }); way(W, b0 - 2.5, b1 + 3, { kind: 'stone', glow: 0.18, tint: 0x6c6764 }); yield;
   // The nearer the end, the closer it gets: old stone walls on both sides, from bar to bar higher and nearer to the way, and the dark red
   // trees behind them lean over it. Only before the door is there room again. (No tree stands before the one lit house)
   { const door = L.mid(stop + 11); const D = (b) => lerp(8.4, 3.9, smooth((b - b0 - 4) / (open - b0 - 10))), T = [[], []], WALLS = [1.3, 2.3, 3.4].map(() => []), st = 0.25;
@@ -37,7 +35,7 @@ export function* square(W, b0, b1, { seed = 11, open = 1e9, stop = b1, at = null
     { const by = new Map(); T.flat().forEach(([x, y, z, t, k], i) => { const key = i % 4; by.has(key) || by.set(key, []); by.get(key).push([x, y, z, t, k * 1.42]); }); for (const [i, l] of by) { maples(W, maple({ seed: [3, 14, 5, 12][i], height: 6.6, stems: 2 + i % 2, bole: 0.30, wide: 3.9, rich: 0.8, hue: [0.52, 0.40, 0.66, 0.30][i], leaf: { light: 0.62 } }), l, { shadow: true }); yield; }
       const Y = (x, z) => H(x, z) + 0.035, F = under(T.flat().map(([x, , z, , k]) => [x, z, 4.6 * k]), { seed: 4, thick: 0.34, size: 1.5, keep: (x, z) => { const g = W.gap(x, z), q = L.loc(x, z); return Math.abs(q.r) > 12.6 ? 0 : 0.10 + 0.75 * smooth((g - 1.6) / 4) * (0.35 + 0.65 * smooth((wave(x, z, 0.31, 6) - 0.4) * 5)); } }); fallen(W, { ...F, y: Y, hue: 0.5, seed: 7 }); yield; for (let b = b0 + 2; b < open; b += 7) { const q = L.mid(b); falling(W, q.x, q.z, { wide: 26, high: 9, n: 16, hue: 0.5, size: 1.5, seed: b }); } }
     // (their shadow is thrown by a plain block inside the stones: it looks the same and costs next to nothing)
-    WALLS.forEach((l, i) => { const h = [1.3, 2.3, 3.4][i]; if (!l.length) return; const w = W.many(dryWall({ L: 5.3, h, t: 0.8, size: 0.72, round: 0.4, moss: 0.55, grass: 0.6, colour: 0xb8b2a2, seed: 5 + i, back: false, plain: true }), l, { shadow: false }); hard(W, w); WET.push(...w); W.many(mesh(new THREE.BoxGeometry(5.24, h - 0.08, 0.6), new THREE.MeshStandardMaterial({ color: 0x2a2723, roughness: 1 }), 0, h / 2 - 0.06, 0), l); });
+    WALLS.forEach((l, i) => { const h = [1.3, 2.3, 3.4][i]; if (!l.length) return; const w = W.many(dryWall({ L: 5.3, h, t: 0.8, size: 0.72, round: 0.4, moss: 0.55, grass: 0.6, colour: 0xb8b2a2, seed: 5 + i, back: false, plain: true }), l, { shadow: false }); hard(W, w); W.many(mesh(new THREE.BoxGeometry(5.24, h - 0.08, 0.6), new THREE.MeshStandardMaterial({ color: 0x2a2723, roughness: 1 }), 0, h / 2 - 0.06, 0), l); });
     // the flagstones lie in grass: turf up to the walls, and beyond the one on the hill's side it grows knee-high toward the wood
     const stones = (x, z) => WALLS.some(l => l.some(([X, , Z, ry]) => { const dx = x - X, dz = z - Z, c = Math.cos(ry), s = Math.sin(ry); return Math.abs(dx * c - dz * s) < 2.7 && Math.abs(dx * s + dz * c) < 0.75; }));
     const M0 = L.mid(b0 - 3), M1 = L.mid(stop + 12), dark = new THREE.Color(0x2f4c3e), moss = new THREE.Color(0x4c6b44), x0 = Math.min(M0.x, M1.x) - 16, z0 = Math.min(M0.z, M1.z) - 16, x1 = Math.max(M0.x, M1.x, L.bank(stop, -27).x + 2) + 16;
@@ -48,7 +46,7 @@ export function* square(W, b0, b1, { seed = 11, open = 1e9, stop = b1, at = null
       T.push([q.x, q.z, e]); const seed = 1 + (T.length * 5 + i) % 3; (at_[kind + seed] ??= [kind, seed, []])[2].push([q.x, Math.min(...[[-4, -4], [4, -4], [-4, 4], [4, 4]].map(([u, v]) => H(q.x + u, q.z + v))) + 0.5, q.z, q.ry + (r() < 0.3 ? 0 : -PI / 2) + 0.24 * (r() - 0.5), 1]); }
     for (const [kind, seed, l] of Object.values(at_)) C.seen.push(...W.many(homestead({ kind, seed, plain: true }), l, { shadow: false })); } yield;
   // the town hall, straight ahead: its windows are lit from its own engine, and warm light stands behind the glass of its doors; when somebody opens them it is red as a fire in there
-  const m = L.mid(stop + 11), h = hall({ seed: 3, bays: 9, floors: 3, lit: 0.85, waits: 0.5, empty: 0.3, time: [8, 40] }), ry = Math.atan2(-m.dx, -m.dz); h.scale.setScalar(1.45); h.userData.hangs = 'on its base'; W.add(h, m.x, m.z, { ry, y: 0 }); inTheWet(W, [h, ...WET], b0 + 0.01, stop, { y: 0.012 });
+  const m = L.mid(stop + 11), h = hall({ seed: 3, bays: 9, floors: 3, lit: 0.85, waits: 0.5, empty: 0.3, time: [8, 40] }), ry = Math.atan2(-m.dx, -m.dz); h.scale.setScalar(1.45); h.userData.hangs = 'on its base'; W.add(h, m.x, m.z, { ry, y: 0 });
   { const st = [0, 1, 2, 3, 4].map(i => { const q = L.mid(stop + 9.4 - i * 2.4); return W.lamp(q.x, q.z, { colour: 0xff7a3a, reach: 15 - i, k: 1.5 - 0.2 * i, on: i === 0 }); }), g = glow(0xff6a2c, 34, 1), q = L.mid(stop + 10.4); g.name = 'the light from its door'; g.material.opacity = 0; g.material.fog = false; W.add(g, q.x, q.z, { y: 4 });
     W.at(open, () => { h.userData.open(2.4); st.forEach((l, i) => l.light(1.4 + 0.5 * i)); tween(2.6, t => { g.material.opacity = lerp(0.12, 0.5, ease.out(t)); }); });
     // (from far off the door is no more than a spark: there its light spreads wider)

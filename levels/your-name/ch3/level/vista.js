@@ -128,11 +128,9 @@ export function railing(W, pts, s = 1) {
 import { groundMat } from 'engine/ground.js';
 import { ASPHALT, wetMat } from 'places/city.js';
 import { strip } from 'places/lane.js';
-import { damp, DEW } from 'places/damp.js';
-export { DEW };
-export function* tarmac(W, b0, b1, { out = 0.35, colour = 0x59606c, y = 0.012, name = 'the road', paint = ASPHALT, wet = 0, dew = null } = {}) {
+export function* tarmac(W, b0, b1, { out = 0.35, colour = 0x59606c, y = 0.012, name = 'the road', paint = ASPHALT, wet = 0 } = {}) {
   const S = sections(b0, b1), P = [], I = [], N = [], sides = (q, m = 0) => { const e = 0.35 * (wave(q.u, 0, 0.5, 3) - 0.5) + m; return [q.lo - out - e, q.hi + out + e]; };
-  if (!wet && paint === ASPHALT) { const o = strip(S.map(q => { const [l, h] = sides(q, 0.25); return [...toXZ(q.u, l), ...toXZ(q.u, h), l, h]; }), colour, dew); o.name = name; W.add(o, 0, 0, { y }); yield; return o; }
+  if (!wet && paint === ASPHALT) { const o = strip(S.map(q => { const [l, h] = sides(q, 0.25); return [...toXZ(q.u, l), ...toXZ(q.u, h), l, h]; }), colour); o.name = name; W.add(o, 0, 0, { y }); yield; return o; }
   S.forEach((q, i) => { for (const v of sides(q)) { const [x, z] = toXZ(q.u, v); P.push(x, 0, z); N.push(0, 1, 0); } if (i) { const a = i * 2; I.push(a - 2, a - 1, a, a - 1, a + 1, a); } });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); const m = wet ? wetMat(paint, { colour, wet, name: 'tarmac' }) : dew ? damp(groundMat(paint, { colour, name: 'tarmac' }), { value: dew.wet ?? 1 }, { mirror: false, ...dew }) : groundMat(paint, { colour, name: 'tarmac' }); m.side = THREE.DoubleSide; m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -1; const o = mesh(g, m, 0, 0, 0, false); o.receiveShadow = true; o.name = name; W.add(o, 0, 0, { y }); yield; return o;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); const m = wet ? wetMat(paint, { colour, wet, name: 'tarmac' }) : groundMat(paint, { colour, name: 'tarmac' }); m.side = THREE.DoubleSide; m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -1; const o = mesh(g, m, 0, 0, 0, false); o.receiveShadow = true; o.name = name; W.add(o, 0, 0, { y }); yield; return o;
 }

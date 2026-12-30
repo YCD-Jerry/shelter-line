@@ -47,7 +47,7 @@ export const VIEWS = [
   { b: 143.4, sky: 0.40, turn: -2, tall: -2, far: 0.95, fov: 2, line: 0.80, tallSky: 0.38, tallLine: 0.72, tallFar: 0.85, ease: 2.2 },   // ... to the old house
   { b: 146.4, sky: 0.56, turn: 2, tall: 2, far: 0.9, fov: 4, line: 0.84, tallSky: 0.48, tallLine: 0.74, tallFar: 0.85, ease: 2.6 },
   { b: 152.4, ...LOOKUP, sky: 0.58, turn: 24, tall: 12, ease: 4.6 },
-  { b: 157.4, sky: 0.50, turn: 22, tall: 9, far: 0.92, fov: 2, line: 0.84, tallSky: 0.44, tallLine: 0.75, tallFar: 1.12, tallSide: 4, ease: 4.2 },      // a hand held out to each other, at the height of their eyes, the sky behind them
+  { b: 157.4, tilt: 9, turn: 0, tall: 0, far: 0.86, fov: 4, tallTilt: 7, tallFar: 0.9, ease: 4.2 },                  // the hands, from above
   // the last run: a new picture every four or five beats (LAST), the way always in the same place
   { b: 161.4, sky: 0.46, turn: 34, tall: 14, far: 1.25, fov: 4, line: 0.84, tallSky: 0.46, tallLine: 0.78, tallFar: 1.2, ease: 3.4 },     // both of them, the cord between them
   { b: LAST[0] + 0.9, sky: 0.50, turn: 26, tall: 10, far: 1.25, fov: 4, line: 0.84, tallSky: 0.46, tallLine: 0.78, tallFar: 1.2, ease: 1.8 },      // both of them, the cord drawn tight

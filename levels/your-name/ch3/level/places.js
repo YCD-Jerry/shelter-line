@@ -36,7 +36,7 @@ import { reflects } from 'engine/mirror.js';
 import { strike } from './strike.js';
 import { runs } from './runner.js';
 import { night } from './sky.js';
-import { hard, thin, both, posts, DEW } from './vista.js';
+import { hard, thin, both, posts } from './vista.js';
 import { inhand } from './inhand.js';
 import { SPLIT, TRIP, FALL, HAND, AWAY, SIGNS, FROM, STRIKE, BLANK, OVER } from './level.js';
 import { fleece } from 'engine/clouds.js';
@@ -175,7 +175,7 @@ export const PLACES = [
   { id: 'wood', from: DOWN, keys: [[DOWN, ...FIRST], [DOWN + 4, ...BARE], [DOWN + 8, ...BLUE]],
     *build(W) { const n = W.root.children.length, S = yield* forest(W, DOWN + 1, ROAD + 3, { seed: 5, town: true, clear: [111, 117] }); S.L = inBeats(S.L, DOWN + 1); lean(W.root.children.slice(n), S.H); const she = runs(W, S.L, 86, 108, { r: 4.8, back: -1, gain: 4.5, H: S.H }), her = Array.from({ length: 90 }, (_, i) => she?.userData.where(86.05 + i * 0.244)).filter(Boolean), free = (x, z, r) => her.every(p => Math.hypot(p.x - x, p.z - z) > r + 0.8); mown(W.root.children.slice(n), free); fernFloor(W, S, DOWN, ROAD + 2, { n: 24, from: 4.4, to: 15, free }); further(W, DOWN - 2, null, DOWN + 1, 0, { kind: 'earth', glow: 0.2 }); } },
   { id: 'road', from: ROAD, keys: [[ROAD, ...ROADS]],
-    *build(W) { const C = yield* lakeroad(W, ROAD, IN, { lake: -1, wall: true, seed: 11, dew: DEW, more: [4, 27], at: { round: -45, vale: { wat: { windy: 0.09, stars: 1.7 } } } }); rides(W, C.L, ROAD + 1, IN, { r: -3.2, ahead: 2.4, room: 1.5, H: C.H }); } },
+    *build(W) { const C = yield* lakeroad(W, ROAD, IN, { lake: -1, wall: true, seed: 11, more: [4, 27], at: { round: -45, vale: { wat: { windy: 0.09, stars: 1.7 } } } }); rides(W, C.L, ROAD + 1, IN, { r: -3.2, ahead: 2.4, room: 1.5, H: C.H }); } },
   { id: 'feast', from: IN, glow: { lamp: (b) => (b < CUT ? 1 : 0) }, keys: [[IN, ...FEAST], [CUT - 0.3, ...FEAST], [CUT + 0.8, ...OUTAGE]],
     *build(W) { yield* feast(W, IN, STREET + 1, { cut: CUT }); further(W, IN - 2.5, STREET + 6, IN - 1, STREET + 2, { kind: 'stone', glow: 0.14, tint: 0x8a7f74 }); } },
   { id: 'lane', from: STREET, glow: { lamp: 0, open: 0.5, lift: 1.3 }, keys: [[STREET, ...OUTAGE]],
@@ -183,7 +183,7 @@ export const PLACES = [
   // the first chorus: she runs along the lake, the comet in two over her, and beside the road they still take pictures of it. First
   // right beside her, then from high up, looking back at all of it, then down before her: she comes at us with the comet behind her
   { id: 'shore', from: OUT, early: 1, inward: true, keys: [[OUT, ...byIt(CLEARER, 2.05)], [214, ...byIt(CLEARER, 2.05)], [223, ...byIt(CLEARER, 3.05)], [230, ...byIt(CLEARER, 3.05)], [239, ...byIt(DEEP, 2.85)]],
-    *build(W) { const S = aim(OUT, yield* lakeroad(W, OUT, BOATS, { lake: 1, wall: false, town: -1e9, folk: [OUT + 12, BOATS - 8, 3.1], lane: 4.2, more: [28, 7], seed: 11, dew: DEW, at: { round: -56 } })); burning(W, S, OUT, BOATS, -9); her(W, S.L, OUT - 0.65, BOATS, { r: 4.2, back: 0.5, gain: 2.5, H: S.H }); } },
+    *build(W) { const S = aim(OUT, yield* lakeroad(W, OUT, BOATS, { lake: 1, wall: false, town: -1e9, folk: [OUT + 12, BOATS - 8, 3.1], lane: 4.2, more: [28, 7], seed: 11, at: { round: -56 } })); burning(W, S, OUT, BOATS, -9); her(W, S.L, OUT - 0.65, BOATS, { r: 4.2, back: 0.5, gain: 2.5, H: S.H }); } },
   { id: 'boats', from: BOATS, keys: [[BOATS, ...byIt(DEEP, 2.0, 2, 8, 0.45)], [251, ...byIt(DEEP, 1.75, 2, 8, 0.45)], [LAKE, ...byIt(DEEP, 1.75, 2, 8, 0.45)]], *build(W) { const S = aim(BOATS, yield* boats(W, BOATS, LAKE, { at: { round: 90 } })); her(W, S.L, BOATS - 0.65, LAKE, { r: 4, back: 1, gain: 4, H: S.H }); } },
   { id: 'lakeside', from: LAKE, early: 1, inward: true, glow: { open: 0.55, lift: 1.4 }, keys: [[LAKE, ...STILL]],
     *build(W) { const S = aim(LAKE, yield* lakeside(W, LAKE, HAND + 2, { at: { round: 118 } })); cracked(W, FALL + 0.4, 8.5); trips(W, S.L, LAKE - 1, TRIP, { H: S.H }); } },

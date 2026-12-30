@@ -9,7 +9,6 @@
 import * as THREE from 'three';
 import { once, rng, mesh, smooth } from 'models/core.js';
 import { groundMat } from '../engine/ground.js';
-import { damp } from './damp.js';
 
 // Broken plates, seen from above, a piece that fits on to itself on all sides: red how light a plate is, green the gaps, blue
 // the lip of a gap that looks to one side. Not every plate has come loose all round: a third of the gaps are left out.
@@ -37,18 +36,17 @@ const PAINT = `{ float s = vLn.x, r = vLn.y, e = min(vLn.z, vLn.w) - 0.20 * gN(p
   float rim = 1.0 - smoothstep(0.0, 1.5, e + 0.9 * (gN(p * 0.8) - 0.5));
   c *= 1.0 - 0.07 * dug; c *= 1.0 + 0.09 * (a.r - 0.5 * z); c *= 1.0 + 0.07 * a.b * near; c = mix(c, c * mix(vec3(0.66, 0.67, 0.70), vec3(0.50, 0.62, 0.36), rim), a.g * (0.26 + 0.40 * near)); c *= 1.0 - 0.20 * seam * near;
   c = mix(c, c * vec3(0.88, 0.86, 0.72), rim * 0.85); c *= 1.0 - 0.16 * rim * smoothstep(0.62, 0.74, gN(p * 7.0)) * fine; c *= 1.0 - 0.42 * gLine(e, 0.06) * near; rough = 0.95; }`;
-const plain = (colour) => { const m = groundMat(PAINT, { colour, uniforms: { lnT: { value: plates() } }, tools: 'uniform sampler2D lnT; varying vec4 vLn;', name: 'old road' }), was = m.onBeforeCompile; m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -1;
-  m.onBeforeCompile = function (s, r) { was.call(this, s, r); s.vertexShader = 'attribute vec4 aLn; varying vec4 vLn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLn = aLn;'); }; return m; }, mat = (colour) => once('old road ' + colour, () => plain(colour));
+const mat = (colour) => once('old road ' + colour, () => { const m = groundMat(PAINT, { colour, uniforms: { lnT: { value: plates() } }, tools: 'uniform sampler2D lnT; varying vec4 vLn;', name: 'old road' }), was = m.onBeforeCompile; m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -1;
+  m.onBeforeCompile = function (s, r) { was.call(this, s, r); s.vertexShader = 'attribute vec4 aLn; varying vec4 vLn;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLn = aLn;'); }; return m; });
 
-export function oldRoad(L, b0, b1, { edge, colour = 0x74777e, from = -8.3, to = 7.4, step = 0.1, dew = null } = {}) {
+export function oldRoad(L, b0, b1, { edge, colour = 0x74777e, from = -8.3, to = 7.4, step = 0.1 } = {}) {
   const rows = [], sd = (b, r) => { const q = L.bank(b, r); return edge(q.x, q.z, { b, r }); };
   // how far it goes on one side of the middle at beat b: outward in steps until the turf begins, then to where it does
   const reach = (b, s, end) => { let r = s * 2, e = sd(b, r); while (Math.abs(r) < Math.abs(end)) { const n = r + s * 0.25, f = sd(b, n); if (f >= 0) return r + s * 0.25 * e / (e - f); r = n; e = f; } return end; };
   const n = Math.ceil((b1 - b0) / step); for (let i = 0; i <= n; i++) { const b = b0 + i * step, l = reach(b, -1, from), h = reach(b, 1, to), a = L.bank(b, l), c = L.bank(b, h); rows.push([a.x, a.z, c.x, c.z, l, h]); }
-  const o = strip(rows, colour, dew); o.name = 'the lane'; return o;
+  const o = strip(rows, colour); o.name = 'the lane'; return o;
 }
-// (dew: the settings of damp() when dew or a little rain still lies on it, else it is dry)
-export function strip(rows, colour = 0x74777e, dew = null) {
+export function strip(rows, colour = 0x74777e) {
   const P = [], M = [], A = [], I = []; let S = 0, was = null; rows.forEach(([x, z, u, w, l, h], i) => { const t = -l / (h - l), m = [x + (u - x) * t, z + (w - z) * t]; S += was ? Math.hypot(m[0] - was[0], m[1] - was[1]) : 0; was = m; P.push(x, 0, z, u, 0, w); M.push(0, 1, 0, 0, 1, 0); A.push(S + 200, l, 0, h - l, S + 200, h, h - l, 0); if (i) { const k = i * 2; I.push(k - 2, k - 1, k, k - 1, k + 1, k); } });
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M, 3)); g.setAttribute('aLn', new THREE.Float32BufferAttribute(A, 4)); g.setIndex(I); g.computeBoundingSphere(); return mesh(g, dew ? once('dewy lane ' + colour + JSON.stringify(dew), () => damp(plain(colour), { value: dew.wet ?? 1 }, { mirror: false, ...dew })) : mat(colour), 0, 0, 0, false);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(M, 3)); g.setAttribute('aLn', new THREE.Float32BufferAttribute(A, 4)); g.setIndex(I); g.computeBoundingSphere(); return mesh(g, mat(colour), 0, 0, 0, false);
 }

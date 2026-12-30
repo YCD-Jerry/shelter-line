@@ -40,7 +40,6 @@ import { sugi, conifers } from './conifers.js';
 import { broad, broads } from 'models/broad.js';
 import { way } from './way.js';
 import { oldRoad } from './lane.js';
-import { DEW } from './damp.js';
 import { guardrail } from './guardrail.js';
 import { hall as townHall } from './hall.js';
 import { homestead } from './homes.js';
@@ -77,7 +76,7 @@ export function* lakeside(O, { night, power = null, warm = night, seed = 16, gon
   // near the way a fine sheet, further out a coarse one
   const near = (x, z, R = 0) => { const q = L.loc(x, z), e = Math.max(0, B0 - 8 - q.b, q.b - B1 - 8) * 5.82; return Math.max(q.d, e) < 56 + R && Math.abs(x - c0.x) < w0 - 6 + R && Math.abs(z - c0.z - 4) < w0 - 10 + R; };
   const land = yield* tiles(W, { x0: c0.x - w0, z0: c0.z - w0 + 4, w: w0 * 2, d: w0 * 2, step: 1.15, h: H, tone, mat: swardMat('', true), name: 'hillside', keep: near });
-  if (!gone) W.add(oldRoad(L, B0 - 12, B1 + 13, { edge: verge, colour: ROAD.getHex(), dew: night ? DEW : null }), 0, 0, { y: 0.012 });
+  if (!gone) W.add(oldRoad(L, B0 - 12, B1 + 13, { edge: verge, colour: ROAD.getHex() }), 0, 0, { y: 0.012 });
   way(W.raw, t(B0) - 1.2, t(B1), { kind: 'asphalt', glow: night ? 0.16 : 0 }); yield;      // (it lies there before the line comes: the change of place runs a beat ahead of it)
   const V = yield* vale(W, F, { h: H, ours: near, night, warm, deep: night ? 0x0a1a44 : 0x1d5a86, thin: night ? 0.12 : 0.3, lamps: (m) => { if (power) FAR_LIT.push(m); } }), wat = V.lake; yield;
   // ---- woods near the way: real trees. Everything further off is vale()'s

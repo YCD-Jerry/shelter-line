@@ -2,7 +2,7 @@
 // right, tubs of green at the railing on the left, and beyond it all the city, violet with its own light. The sky is what one
 // looks at: seven tenths of the picture.
 import * as THREE from 'three';
-import { Kit, craft, mesh, box, rbox, tube, once, held, canvasTex, METAL, PAINT as FLAT } from 'models/core.js';
+import { Kit, craft, mesh, box, rbox, tube, once, canvasTex, METAL, PAINT as FLAT } from 'models/core.js';
 import * as M from 'models/plants.js';
 import { groundMat } from 'engine/ground.js';
 import { corners, posAt, rng, lerp, PI, TAU } from 'places/land.js';
@@ -11,7 +11,6 @@ import { towers, wires, PAVING } from 'places/city.js';
 import { farwest } from 'places/farwest.js';
 import { way } from 'places/way.js';
 import { unit, goose, slim } from 'places/rooftop.js';
-import { damp, inTheWet } from 'places/damp.js';
 
 // The roof itself: every square of it that has the way nearer than `room` metres. The outline comes out in steps, as houses
 // that were built on have it. Gives back the squares and the edges: { x, z, ry, l } with the outside at +z of the edge
@@ -21,7 +20,7 @@ export function steppedRoof(b0, b1, { cell = 7.2, room = 5.4 } = {}) {
   for (const k of has) { const [i, j] = k.split(',').map(Number); cells.push([(i + 0.5) * cell, (j + 0.5) * cell]); for (const [di, dj, ry] of [[1, 0, PI / 2], [-1, 0, -PI / 2], [0, 1, 0], [0, -1, PI]]) if (!has.has(key(i + di, j + dj))) edges.push({ x: (i + 0.5 + di / 2) * cell, z: (j + 0.5 + dj / 2) * cell, ry, front: di + dj > 0 }); }
   return { cells, edges, cell };
 }
-// a coat of grey rubber laid in lengths, the seams welded and swollen, patched where it once leaked; dirt in rings where water stood and dried; and in its hollows still the rain of the evening
+// a coat of grey rubber laid in lengths, the seams welded and swollen, patched where it once leaked; dirt in rings where water stood and dried
 const ROOF = `{ vec2 q = p / vec2(3.6, 7.2); q.y += 0.37 * floor(q.x); vec2 f = fract(q), e = min(f, 1.0 - f) * vec2(3.6, 7.2); float n = gN(p * 0.5) * 0.45 + gN(p * 2.1) * 0.3 + gN(p * 9.0) * 0.25 * fine + 0.125 * (1.0 - fine), id = gH(floor(q));
   c *= 0.80 + 0.36 * n; c *= 0.93 + 0.14 * id; float s = min(e.x, e.y); c *= 1.0 + 0.16 * smoothstep(0.20, 0.10, s) * smoothstep(0.03, 0.07, s); c *= 1.0 - 0.52 * gLine(s, 0.035);
   float w = gN(p * 0.21 + 5.0), ring = abs(fract(w * 4.0) - 0.5) * 2.0; c *= 1.0 - 0.13 * smoothstep(0.80, 0.98, ring); c *= 1.0 - 0.20 * smoothstep(0.55, 0.75, w);
@@ -46,10 +45,10 @@ const railing = (cell) => once('roof railing' + cell, () => { const k = new Kit(
 
 const HUT = -PI * 0.28;
 export function* roof(W, B0, B1, { door = 5, seed = 4 } = {}) {
-  const r = rng(seed), R = steppedRoof(B0 - 1.6, B1 + 2.2), C = R.cell, from = W.root.children.length;
+  const r = rng(seed), R = steppedRoof(B0 - 1.6, B1 + 2.2), C = R.cell;
   // (one sheet, not a square many times over: the ground's paint is laid by where in the world a dot lies)
   { const P = [], I = [], h = C / 2; R.cells.forEach(([x, z], i) => { P.push(x - h, 0, z - h, x - h, 0, z + h, x + h, 0, z + h, x + h, 0, z - h); I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); }); const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); q.setIndex(I);
-    const g = mesh(q, damp(groundMat(ROOF, { colour: 0x5f6880, name: 'roof' }), held({ value: 1 }), { dry: 0.15, clear: 0.7, size: 0.6, shine: 3, more: 0.035 }), 0, 0, 0, false); g.receiveShadow = true; g.name = 'roof'; W.add(g); }
+    const g = mesh(q, groundMat(ROOF, { colour: 0x6d7689, name: 'roof' }), 0, 0, 0, false); g.receiveShadow = true; g.name = 'roof'; W.add(g); }
   { const g = new THREE.InstancedMesh(once('roofwall', () => new THREE.PlaneGeometry(1, 1).translate(0, -0.5, 0)), new THREE.MeshStandardMaterial({ color: 0x4a5266, roughness: 0.9 }), R.edges.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0); R.edges.forEach((e, i) => g.setMatrixAt(i, m.compose(new THREE.Vector3(e.x, 0, e.z), q.setFromAxisAngle(up, e.ry), new THREE.Vector3(C, 40, 1)))); g.name = 'house below'; g.computeBoundingSphere(); W.add(g); }
   // the hut on the right of the way; the railing stops at its walls
   let H0 = null; for (const [b, s] of [[door, 13.5], [door, 15], [door + 1, 14], [door - 1, 15], [door + 2, 15.5]]) { const p = W.side(b, 3, s); if (W.gap(p.x, p.z) > 6.4) { H0 = p; W.add(hut(), p.x, p.z, { ry: HUT, solid: true }); break; } }
@@ -85,7 +84,5 @@ export function* roof(W, B0, B1, { door = 5, seed = 4 } = {}) {
   // ---- the answers: rings of cold light on the roof, sparks go up; whenever a corner lies near the railing it rings along it
   const lit = stretch(W, B0, B1, { colour: 0xc8ecff, power: 0.85 });
   for (const q of corners(B0 + 0.1, B1)) { W.onTap(q.beat, () => lit.go(q)); }
-  // (what the water on the roof holds: the railing, the hut, the towers; the sky and the comet it takes from the sky itself)
-  inTheWet(W, W.root.children.filter((o, i) => i >= from || o.name === 'taki').filter((o) => !/^(roof|house below|the way.*)$/.test(o.name) && !o.isPoints), B0, B1, { y: 0.004 });      // (y not quite 0: then what lies under the roof's own height is cut out of the picture, or the houses down there would stand in the water)
   yield; return { at, edges: R.edges };
 }

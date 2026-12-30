@@ -9,38 +9,11 @@ import { stretch } from 'places/stretch.js';
 import { frame } from 'places/tokyoparts.js';
 import { paintedTree } from 'places/woods.js';
 import { way } from 'places/way.js';
-import { motes } from 'places/air.js';
 import { templeHall } from 'places/temple.js';
 import { makeStoneLantern } from 'models/shrine.js';
-import { inTheWet } from 'places/damp.js';
-import { MIRROR, MIRROR_GLSL } from 'engine/mirror.js';
-import { LOOK } from 'engine/look.js';
 
 const BOARDS = '{ float B = 1.1, s = (p.x + p.y) * 0.7071, d = (p.y - p.x) * 0.7071, row = floor(d / B), id = gH(vec2(row, 2.0)), f = fract(d / B) * B, g = gN(vec2(s * 0.6 + id * 30.0, d * 14.0)) * 0.6 + gN(vec2(s * 1.6, d * 36.0)) * 0.4; c *= mix(0.78, 1.16, id) * (0.80 + 0.36 * g); c *= 1.0 - 0.65 * gLine(min(f, B - f), 0.03); rough = 0.38; }';
 const curtain = () => once('shrinecurtain', () => canvasTex(1024, 256, (g, w, h) => { g.fillStyle = '#2b2450'; g.fillRect(0, 0, w, h); g.fillStyle = '#d8d2e6'; for (let i = 0; i < 4; i++) { const x = 128 + i * 256; for (let k = 0; k < 5; k++) { const a = k / 5 * TAU - PI / 2; g.beginPath(); g.arc(x + Math.cos(a) * 34, 128 + Math.sin(a) * 34, 24, 0, 7); g.fill(); } g.beginPath(); g.fillStyle = '#2b2450'; g.arc(x, 128, 14, 0, 7); g.fill(); g.fillStyle = '#d8d2e6'; } }));
-// the floor is worn smooth by feet and cloth: the lamps, the posts and she stand in it upside down, broken a little at every joint, the more the flatter one looks along it
-const polish = (m) => { const old = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.onBeforeCompile = function (s, r) { old.call(this, s, r); Object.assign(s.uniforms, MIRROR); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + MIRROR_GLSL).replace('#include <opaque_fragment>', `{ vec2 p = vGp.xz; float d = (p.y - p.x) * 0.7071 / 1.1, row = floor(d), id = gH(vec2(row, 2.0)), f = abs(fract(d) - 0.5) * 2.0, wear = gN(p * 0.23) * 0.6 + gN(p * 1.1 + 7.0) * 0.4;
-      vec3 v = normalize(vGp - cameraPosition); vec4 q = mrM * vec4(vGp, 1.0), t = vec4(0.0); vec2 uv = q.xy / q.w + vec2((id - 0.5) * 0.012, (gH(vec2(row, 9.0)) - 0.5) * 0.010); float all_ = 0.0, far = length(vGp - cameraPosition), blur = 0.0045 + 0.008 * wear;
-      if (mrK > 0.5) { for (int i = -4; i < 5; i++) { float k = float(i), a = exp(-k * k * 0.10); t += texture2D(mrT, uv + vec2(0.0012 * k * (id - 0.5) * 4.0, k * blur)) * a; all_ += a; } t /= all_; }
-      float k = mix(0.10, 0.80, pow(clamp(1.0 + v.y, 0.0, 1.0), 2.4)) * mix(1.0, 0.45, smoothstep(0.35, 0.75, wear)) * (1.0 - smoothstep(0.93, 0.98, f)); outgoingLight = outgoingLight * (1.0 - 0.45 * k) + t.rgb * vec3(1.0, 0.90, 0.78) * k; }
-      #include <opaque_fragment>`); }; m.customProgramCacheKey = () => key + ' polished'; return m; };
-// fire in a basket: tongues that climb and tear, drawn on a card that always faces the camera
-const fireMat = () => once('mikofire', () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { t: LOOK.uLkT }, vertexShader: `varying vec2 u; varying float ph;
-  #include <common>
-  #include <clipping_planes_pars_vertex>
-  void main() { u = uv; vec4 o = vec4(0.0, 0.0, 0.0, 1.0);
-  #ifdef USE_INSTANCING
-    o = instanceMatrix * o;
-  #endif
-    o = modelMatrix * o; ph = fract(sin(dot(o.xz, vec2(12.9, 78.2))) * 437.5) * 40.0; vec3 d = cameraPosition - o.xyz; vec2 r = normalize(vec2(d.z, -d.x)); o.xyz += vec3(r.x * position.x, position.y, r.y * position.x); vec4 mvPosition = viewMatrix * o; gl_Position = projectionMatrix * mvPosition;
-    #include <clipping_planes_vertex>
-  }`, fragmentShader: `uniform float t; varying vec2 u; varying float ph; float H(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); } float N(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(H(i), H(i + vec2(1, 0)), f.x), mix(H(i + vec2(0, 1)), H(i + vec2(1, 1)), f.x), f.y); }
-  #include <clipping_planes_pars_fragment>
-  void main() {
-    #include <clipping_planes_fragment>
-    float s = t * 1.5 + ph, y = u.y; vec2 q = vec2((u.x - 0.5) * 2.0, y); q.x += (N(vec2(y * 2.6 - s * 1.3, ph)) - 0.5) * 0.75 * y; float n = N(vec2(q.x * 3.2 + ph, y * 2.8 - s * 2.6)) * 0.62 + N(vec2(q.x * 7.5, y * 6.0 - s * 4.4)) * 0.38, wide = 0.62 * pow(max(1.0 - y, 0.0), 0.62) * smoothstep(-0.10, 0.16, y);
-    float body = 1.0 - abs(q.x) / max(wide, 0.001), k = smoothstep(0.0, 0.5, body - 0.95 * n * smoothstep(0.05, 0.85, y) + 0.05); vec3 c = mix(vec3(1.0, 0.20, 0.03), vec3(1.0, 0.62, 0.16), smoothstep(0.15, 0.65, k)); c = mix(c, vec3(1.0, 0.93, 0.66), smoothstep(0.62, 1.0, k * (1.15 - 0.6 * y)));
-    gl_FragColor = vec4(c * 1.7 * k, k); }`, clipping: true }));
 // a lamp of paper on ribs: brightest low in the middle, where the flame stands, darker to its rim, the shrine's mark on two sides
 const lampPaper = () => once('mikolamp', () => canvasTex(512, 256, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); [[0, '#7a3c14'], [0.16, '#c8762e'], [0.45, '#ffc56e'], [0.64, '#fff0c4'], [0.84, '#e89a48'], [1, '#8a4418']].forEach(([a, c]) => l.addColorStop(a, c)); g.fillStyle = l; g.fillRect(0, 0, w, h);
   g.fillStyle = 'rgba(150,34,24,.86)'; for (const x of [128, 384]) { for (let k = 0; k < 5; k++) { const a = k / 5 * TAU - PI / 2; g.beginPath(); g.ellipse(x + Math.cos(a) * 21, 128 + Math.sin(a) * 31, 14, 21, 0, 0, 7); g.fill(); } }
@@ -50,7 +23,7 @@ const paperMat = () => once('mikolampmat', () => { const m = new THREE.MeshStand
 export function* miko(W, B0, B1) {
   const F = frame(W, B0, B1, { room: 3.0, least: 7 }), { at, put, len, left, right } = F, r = rng(12); let WL = 0, WR = 0; for (let u = -20; u < len + 30; u += 3) { WL = Math.max(WL, left(u)); WR = Math.max(WR, right(u)); } WL += 2; WR += 6;
   const mid = len / 2 + 6, LONG = len + 60, WIDE = WL + WR, SC = (WR - WL) / 2;
-  const floor = mesh(new THREE.PlaneGeometry(WIDE, LONG).rotateX(-PI / 2), polish(groundMat(BOARDS, { colour: 0x4c3220, name: 'dance floor' })), 0, 0, 0, false); floor.receiveShadow = true; floor.name = 'dance floor'; put(floor, mid, SC); { const o = mesh(new THREE.PlaneGeometry(500, 500).rotateX(-PI / 2), groundMat(PAINT.soil || PAINT.sand, { colour: 0x1c221e, name: 'yard' }), 0, 0, 0, false); o.name = 'yard'; put(o, mid, 0, -1.3); }
+  const floor = mesh(new THREE.PlaneGeometry(WIDE, LONG).rotateX(-PI / 2), groundMat(BOARDS, { colour: 0x4c3220, name: 'dance floor' }), 0, 0, 0, false); floor.receiveShadow = true; floor.name = 'dance floor'; put(floor, mid, SC); { const o = mesh(new THREE.PlaneGeometry(500, 500).rotateX(-PI / 2), groundMat(PAINT.soil || PAINT.sand, { colour: 0x1c221e, name: 'yard' }), 0, 0, 0, false); o.name = 'yard'; put(o, mid, 0, -1.3); }
   way(W, B0 - 1.2, B1 + 1, { kind: 'boards', tint: 0x6e4c30, line: 0xffd898, glow: 0.10 }); yield;
   // posts with a rail between them, along both edges and across the end
   { const k = new Kit(3), H = 10.7; k.add(box(0.62, H, 0.62, 0.09), 0x8a5a34, WOOD, 0, H / 2, 0); for (const y of [1.0, 1.9, 8.9]) for (const e of [-1, 1]) { k.add(box(0.07, 0.34, 0.34, 0.03), 0xc89a48, FLAT, e * 0.33, y, 0); k.add(box(0.34, 0.34, 0.07, 0.03), 0xc89a48, FLAT, 0, y, e * 0.33); } k.add(box(2.3, 0.42, 0.44, 0.12), 0x7a4e2c, WOOD, 0, H - 0.2, 0); k.add(box(0.44, 0.42, 2.3, 0.12), 0x7a4e2c, WOOD, 0, H - 0.2, 0); k.add(box(0.8, 0.5, 0.8, 0.04), 0xd8b060, FLAT, 0, 0.25, 0); k.add(box(0.94, 0.42, 0.94, 0.08), 0x8a5a34, WOOD, 0, H - 0.62, 0); const post = craft(k.geo(0)), P = [], E = mid + LONG / 2; for (let u = mid - LONG / 2; u <= E; u += 8.5) for (const s of [-WL, WR]) P.push([u, s]); for (let s = -WL + WIDE / 4; s < WR - 1; s += WIDE / 4) P.push([E, s]); post.name = 'post'; for (const o of W.many(post, P.map(([u, s]) => { const q = at(u, s); return [q.x, 0, q.z, F.RY]; }))) o.userData.hard = { name: 'a post', y: 1 };
@@ -66,12 +39,9 @@ export function* miko(W, B0, B1) {
     const q = new Kit(14), sl = Math.hypot(half, half * FALL), a = Math.atan(FALL); for (const e of [-1, 1]) { const cy = (y(0) + y(half)) / 2; for (let i = 0; i < 5; i++) q.add(box(sl, 0.34, 0.30, 0.04), L, WOOD, e * half / 2, cy + 0.10, (i - 2) * S / 5, { rz: -e * a, g: 1 }); for (let j = 0; j < 9; j++) { const t = (j + 0.5) / 9; q.add(box(sl / 9 - 0.03, 0.05, S, 0.004), 0x5c3a20, WOOD, e * half * t, y(half * t) + 0.31, 0, { rz: -e * a, g: 2 }); }
       for (const s0 of [0, WIDE / 4, WIDE / 2]) if (s0 || e > 0) q.add(box(0.44, 0.46, S, 0.05), D, WOOD, e * s0, y(s0) - 0.2, 0, { g: 2 }); q.add(box(0.22, 0.42, S, 0.03), 0x5a3a22, WOOD, e * half, y(half) + 0.14, 0, { g: 2 }); }
     const bay = craft(q.geo(0)); bay.name = 'rafters'; const B = []; for (let u = U0 + S / 2; u < E; u += S) { const q = at(u, SC); B.push([q.x, 0, q.z, F.RY]); } W.many(bay, B, { shadow: false }); } yield;
-  // fires in iron baskets outside along the rail, sparks going up from them; at the far end, under the trees, lanterns of stone and the shrine itself with its paper lit
-  { const k = new Kit(15); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU, c = Math.cos(a), z = Math.sin(a); k.add(tube([[c * 1.0, 0, z * 1.0], [c * 0.12, 2.2, z * 0.12], [-c * 0.46, 3.1, -z * 0.46]], 0.055, 8, 6), 0x2a2224, FLAT); } for (const [y, R] of [[3.0, 0.46], [3.35, 0.62], [3.75, 0.74]]) k.add(tube(Array.from({ length: 17 }, (_, i) => [Math.cos(i / 16 * TAU) * R, y, Math.sin(i / 16 * TAU) * R]), 0.045, 32, 5), 0x2a2224, FLAT); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; k.add(tube([[Math.cos(a) * 0.3, 2.9, Math.sin(a) * 0.3], [Math.cos(a) * 0.62, 3.35, Math.sin(a) * 0.62], [Math.cos(a) * 0.78, 3.95, Math.sin(a) * 0.78]], 0.03, 6, 5), 0x2a2224, FLAT); } for (let i = 0; i < 7; i++) k.add(box(1.15, 0.17, 0.17, 0.05), 0x5a2c14, WOOD, 0, 3.35 + i * 0.09, 0, { ry: i * 0.9, rz: (i % 3 - 1) * 0.35 });
-    const iron = craft(k.geo(0)), fire = mesh(new THREE.PlaneGeometry(2.9, 4.2).translate(0, 5.3, 0), fireMat(), 0, 0, 0, false), P = []; iron.name = 'fire basket'; fire.name = 'fire'; for (let u = mid - LONG / 2 + 4.2; u < mid + LONG / 2; u += 17) for (const s of [-WL - 6.2, WR + 6.2]) { const p = at(u + (s < 0 ? 0 : 8.5), s); P.push([p.x, -1.3, p.z, 0]); if (W.lamp) W.lamp(p.x, p.z, { colour: 0xff8a38, reach: 17, k: 1.5, on: true }); } W.many(iron, P, { shadow: false }); const f = W.many(fire, P, { shadow: false }); for (const o of f) { o.renderOrder = 3; o.frustumCulled = false; }
-    const sp = motes(W, { colour: 0xff9a44, seed: 8, size: 0.11, n: 150, spread: 9, up: 8, drift: [0.4, 1.1, 0.2] }); void sp;
-    const E = mid + LONG / 2; put(templeHall().clone(), E + 30, SC, -1.3, PI, { s: 1.25 }); const st = makeStoneLantern({ light: true }), Q = []; for (let i = 0; i < 4; i++) for (const e of [-1, 1]) { const p = at(E + 5 + i * 5.5, SC + e * 7.0); Q.push([p.x, -1.3, p.z, F.RY, 1.35]); if (W.lamp && i % 2 === 0) W.lamp(p.x, p.z, { colour: 0xffb060, reach: 10, k: 1.2, on: true }); } W.many(st, Q, { shadow: false }); { const p = at(E + 17, SC); if (W.lamp) W.lamp(p.x, p.z, { colour: 0xffc070, reach: 20, k: 1.6, on: true }); } } yield;
+  // at the far end, under the trees, lanterns of stone and the shrine itself with its paper lit
+  { const E = mid + LONG / 2; put(templeHall().clone(), E + 30, SC, -1.3, PI, { s: 1.25 }); const st = makeStoneLantern({ light: true }), Q = []; for (let i = 0; i < 4; i++) for (const e of [-1, 1]) { const p = at(E + 5 + i * 5.5, SC + e * 7.0); Q.push([p.x, -1.3, p.z, F.RY, 1.35]); if (W.lamp && i % 2 === 0) W.lamp(p.x, p.z, { colour: 0xffb060, reach: 10, k: 1.2, on: true }); } W.many(st, Q, { shadow: false }); { const p = at(E + 17, SC); if (W.lamp) W.lamp(p.x, p.z, { colour: 0xffc070, reach: 20, k: 1.6, on: true }); } } yield;
   const lit = stretch(W, B0, B1, { colour: 0xfff0c0, power: 0.85 });
   for (const q of corners(B0, B1)) { W.onTap(q.beat, () => lit.go(q)); }
-  yield; { const me = W.places.indexOf(W.cur), no = /the way|floor|yard|spots|sign|stretch|lit|crown|gem|cedar|tree|lantern|temple|motes|air/i; inTheWet(W, W.root.children.filter(o => o.userData.place === me && !no.test(o.name)), B0 - 1, B1 + 0.6); } return F;
+  yield; return F;
 }
