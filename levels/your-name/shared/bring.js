@@ -24,8 +24,10 @@
   const film = (() => { try { return parent !== window && parent.film && parent.film.handed ? parent.film : null; } catch { return null; } })();       // (null: somebody else's page around this one)
   const list = own(new URL('files.json', root), { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(begin).catch(() => { soon(); marks = marks || new Map(); if (not) not('no list'); });
 
+  // a telephone or a tablet gets the half-size pictures (tex/half), under the large ones' names, so that nobody else needs to know. Not if its player asked for the best picture, nor with ?whole
+  const less = new Map(), finger = () => { let q = null; try { q = JSON.parse(localStorage.getItem('your-name.quality')); } catch { /* as it comes */ } return matchMedia('(pointer: coarse)').matches && q !== 'high' && !Q.has('whole'); };
   function begin(L) {
-    const mine = (L.parts[part] || []).map(i => [new URL(L.files[i], root).href, (L.marks || [])[i]]), code = mine.filter(([u]) => u.endsWith('.js') && !/work\.js$|bring\.js$/.test(u)), all = mine.filter(([u]) => PICTURE.test(u)), spare = (L.made || {})[part]?.spare, name = (u) => u.replace(/^.*\/|\.\w+$/g, ''), early1 = (L.early || {})[part] || 0; let pictures = all, early = early1; marks = new Map(L.files.map((f, i) => [new URL(f, root).href, (L.marks || [])[i]])); me.code = (L.code || {})[part] || null;      // (code: what the part is made of now: engine/early.js, sure)
+    const mine = (L.parts[part] || []).map(i => [new URL(L.files[i], root).href, (L.marks || [])[i]]), code = mine.filter(([u]) => u.endsWith('.js') && !/work\.js$|bring\.js$/.test(u)), all = mine.filter(([u]) => PICTURE.test(u)), spare = (L.made || {})[part]?.spare, name = (u) => u.replace(/^.*\/|\.\w+$/g, ''), early1 = (L.early || {})[part] || 0; let pictures = all, early = early1; marks = new Map(L.files.map((f, i) => [new URL(f, root).href, (L.marks || [])[i]])); me.code = (L.code || {})[part] || null; if (L.small && finger()) for (const i in L.small) { const u = new URL(L.files[i], root).href; less.set(u, u.replace('/tex/', '/tex/half/')); marks.set(u, L.small[i][1]); }      // (code: what the part is made of now: engine/early.js, sure)
     const made = (L.made || {})[part], plain = fell(); if (not && (!made || plain && !Q.has('two'))) { not('no such file'); not = null; }
     // (spare: what the very beginning can do without of the pictures that are waited for; the others first, then the song, then these)
     if (not && spare && Q.get('two') !== '2') { const now = all.slice(0, early1).filter(([u]) => !spare.includes(name(u))); pictures = [...now, ...all.filter(q => !now.includes(q))]; early = now.length; }
@@ -41,7 +43,7 @@
   async function find(u, mark) {
     const given = film && film.handed(u); if (given) { me.handed++; lay(u, mark, given); return given; }
     const s = mark && await place(), r = s && await s.match(`${u}?${mark}`).catch(() => null); if (r) { const b = await r.blob(); if (b.size) { me.kept++; me.bytes += b.size; return b; } }
-    const f = await own(u, { priority: 'low' }); if (!f.ok) throw new Error(f.status); const b = await f.blob(), how = f.headers.get('cache-control') || '', age = /max-age=(\d+)/.exec(how); if (/no-store|no-cache/.test(how) || age && +age[1] < 3600) lay(u, mark, b); return b;
+    const s2 = less.get(u); let f = s2 && await own(s2, { priority: 'low' }).catch(() => null); if (!f || !f.ok) f = await own(u, { priority: 'low' }); if (!f.ok) throw new Error(f.status); const b = await f.blob(), how = f.headers.get('cache-control') || '', age = /max-age=(\d+)/.exec(how); if (/no-store|no-cache/.test(how) || age && +age[1] < 3600) lay(u, mark, b); return b;
   }
   const place = () => shelf || (shelf = (async () => { try { return await Promise.race([caches.open('your-name'), new Promise(r => setTimeout(r, 1000, null))]); } catch { return null; } })());
   const lay = async (u, mark, b) => { try { const s = mark && await place(); if (!s) return; await s.put(`${u}?${mark}`, new Response(b, { headers: { 'content-type': b.type } })); me.laid++; } catch { shelf = Promise.resolve(null); } };

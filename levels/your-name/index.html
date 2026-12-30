@@ -102,11 +102,13 @@ const blow = (on, s) => { if (!card || Q.has('mute')) return; let v = 0.9; try {
 // and pictures laid by on the device, where the next part looks for them (shared/bring.js); held here too, if the device keeps nothing
 // What a song begins with (shared/two: the game as one file) comes before all the rest, for every song there is, and is kept here: whichever is chosen, it begins at once. Then the songs, then the pictures
 const plays = new Map(); let list = null, round = 0, left = null, speed = 2.5e5, stores = true, state = { done: true, files: 0, bytes: 0 }; const had = new Set(), held = new Map(), nap = (ms) => new Promise(r => setTimeout(r, ms)), shelf = async () => { try { return await caches.open('your-name'); } catch { return null; } };
+// (a telephone's pictures, half as large: shared/bring.js, less. The address they are fetched from; everything else goes by the large one's name)
+const less = new Map(), little = (L, full) => { let q = null; try { q = JSON.parse(localStorage.getItem('your-name.quality')); } catch { /* as it comes */ } if (less.size || !finger || !L.small || q === 'high' || Q.has('whole')) return; for (const i in L.small) { const u = full(L.files[i]); less.set(u, u.replace('/tex/', '/tex/half/')); [L.sizes[i], L.marks[i]] = L.small[i]; } };
 async function ahead() {
   const my = ++round, at = now, st = state = { done: false, files: 0, bytes: 0 }, on = () => my === round, full = (f) => new URL(f, document.baseURI).href;
   for (const [u, h] of held) if (h.part === at) { held.delete(u); had.delete(u); }      // (that part is built)
   await nap(menuOn ? 100 : 4000); if (!on()) return;
-  try { list = list || await (await fetch('files.json', { priority: 'low' })).json(); } catch { st.done = true; return; }
+  try { list = list || await (await fetch('files.json', { priority: 'low' })).json(); little(list, full); } catch { st.done = true; return; }
   // (a chapter that is played while it is being built, shared/two, needs two files instead of all its scripts)
   const two = (() => { try { return !!$('chapter').contentWindow.__two; } catch { return false; } })(), needs = (p) => { const L = list.parts[p] || [], m = two && (list.made || {})[p]; return m ? [...L.filter(k => !/\.js$/.test(list.files[k]) || /work\.js$/.test(list.files[k])), list.files.indexOf(m.play), list.files.indexOf(m.shell)] : L; };
   const files = (i) => needs(PARTS[i]).map(k => [full(list.files[k]), list.sizes[k], i, (list.marks || [])[k]]), kind = (u) => /\.(?:webp|jpg|png|woff2)$/.test(u) ? 1 : /\.mp3$/.test(u) ? 2 : 0, line = []; if (stores) for (const [u] of files(at)) had.add(u);
@@ -114,7 +116,7 @@ async function ahead() {
   const one = async () => { while (on() && line.length) {
     const [u, size, i, mark, far] = line[0], secs = left ? left() : Infinity; if (secs < 10 + 2 * size / speed) { await nap(1000); continue; }
     line.shift(); const chart = u.endsWith('/chart.json'); if (u.endsWith('/play.made.js')) { if (!plays.has(u)) { const p = fetch(u, { priority: menuOn ? 'high' : 'low' }).then(r => r.ok ? r.text() : Promise.reject(r.status)); plays.set(u, p); await p.catch(() => plays.delete(u)); } continue; } if (had.has(u) || !stores && !kind(u) && !chart) continue; had.add(u); const s = mark && kind(u) === 1 ? await shelf() : null, name = `${u}?${mark}`, t = performance.now();
-    try { if (s && await s.match(name)) continue; const r = await fetch(u, { priority: 'low' }), b = await r.blob(), keeps = !/no-store/.test(r.headers.get('cache-control') || ''); if (!r.ok) continue; st.files++; st.bytes += b.size;
+    try { if (s && await s.match(name)) continue; let r = await fetch(less.get(u) || u, { priority: 'low' }); if (!r.ok && less.has(u)) r = await fetch(u, { priority: 'low' }); const b = await r.blob(), keeps = !/no-store/.test(r.headers.get('cache-control') || ''); if (!r.ok) continue; st.files++; st.bytes += b.size;
       if (stores && !keeps) { stores = false; for (const [v] of files(at)) had.delete(v); } if (!stores && kind(u)) { const lies = s && await s.put(name, new Response(b, { headers: { 'content-type': b.type } })).then(() => true, () => false); if (!lies && i === (at + 1) % PARTS.length) held.set(u, { b, part: i }); } if (kind(u) && size > 5e4) speed += (b.size / Math.max(5, performance.now() - t) * 1000 - speed) * 0.4;
       // (the song of a part, and what else it plays, are named in its chart)
       if (chart && !Q.has('mute')) { const c = JSON.parse(await b.text()); for (const f of [c.audio && c.audio.file, c.score && c.score.file]) if (f) { const at = line.findIndex(q => q[4] > far + 3); line.splice(at < 0 ? line.length : at, 0, [new URL(f, full(PARTS[i] + '/')).href, 5e6, i, undefined, far + 3]); } }
