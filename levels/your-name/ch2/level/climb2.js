@@ -56,11 +56,11 @@ export function* cords(W, b0, b1) {
   C.forEach((q) => { const p = of(q.x, q.z), h = ring(W, q.x, q.z, { R: 5, colour: 0xffd9a0, power: 0.45 }), a = q.ahead(2.4); W.onTap(q.beat, () => { h.go(); air.burst(a.x, 0.6, a.z, 7); const v = hits[st.n++ % 4]; v.set(p.u, p.s, 0, 0); tween(1.1, (t) => { v.z = t; }); if (st.n % 2) stand.userData.react(); }); });
 }
 
-export const SUMMIT = light.noon, BOWL = light.gold;      // (noon between two golden places: three alike would be one)
+export const SUMMIT = light.noon, BOWL = [{ ...G0, sat: 1.06, exposure: 1.12, film: { ...G0.film, zen: 0x2a5080, mid: 0xc4b0c8, hor: 0xffdca2, cum: 0.5, squeeze: 2.6 } }, GF];      // (noon between two golden places: three alike would be one)
 // (the same path as in song 3, by the light of noon: places/crest.js. A cairn, a rock that the frost has split, and over the far edge the clouds come in.
 // The flags are laid 24 metres further than the line runs here: from beat 224 on one sees that far, and a path does not stop on a hilltop)
 export function* summit(W, b0, b1) {
-  const { lay, surge } = crest('noon'), R = yield* rim(W, b0, b1, { tree: (b0 + b1) / 2 + 4, lay: (W, from, to) => lay(W, from, to + 4.5), tilt: 0.6, until: b1 - 1.85, meadow: [0x9cbc50, 0x4f8a44] });
+  const { lay, surge } = crest('noon'), R = yield* rim(W, b0, b1, { tree: (b0 + b1) / 2 + 4, lay: (W, from, to) => lay(W, from, to + 4.5), tilt: 0.6, until: b1 - 1.85, meadow: [0x929c80, 0x4a6a5e] });
   surge(W, R, { rise: [b0 - 3, b0 + 9], brim: [b1 + 90, b1 + 99], round: -150, along: 72, heads: [24, 11, 25, 34], under: 80, scraps: 0.48 }); return R;
 }
 export function* bowl(W, b0, b1) { return yield* crater(W, b0, b1, { time: 'noon', lush: 0.6, moor: true }); }
