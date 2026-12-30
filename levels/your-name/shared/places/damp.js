@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { skyUniforms, SKY_GLSL } from '../engine/skies.js';
 import { MIRROR, MIRROR_GLSL, reflects } from '../engine/mirror.js';
+import { LOOKCFG } from '../engine/look.js';
 
 // a country road after a shower, by night: water stands in its hollows, and the sky with its comet lies in it
 export const DEW = { size: 0.32, clear: 0.38, more: 0.01, dry: 0.7, sky: 1.05, deep: 0.8 };
@@ -28,7 +29,7 @@ export function inTheWet(W, list, b0, b1, { y = 0, wet = null } = {}) { const no
 export function damp(m, wet, { mirror = true, dry = 0, slush = false, rim = 1, clear = 0.05, size = 1, where = '1.0', shine = 1, more = 0, sky = 1, deep = null } = {}) {
   const runs = typeof dry === 'object', D = runs ? 'dpD' : dry.toFixed(2), LOW = (0.50 - 0.16 * rim).toFixed(3), C = clear.toFixed(3), G = (1 / size).toFixed(3), DEEP = (deep ?? 0.50 - 0.16 * smoothstep(clear - 0.05)).toFixed(3);
   const old = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.onBeforeCompile = function (s, r) { old.call(this, s, r); Object.assign(s.uniforms, skyUniforms(), MIRROR, { dpW: wet }, runs ? { dpD: dry } : {});
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float dpW${runs ? ', dpD' : ''};\n` + SKY_GLSL + MIRROR_GLSL).replace('#include <opaque_fragment>', `{ vec2 p = vGp.xz; float fell = dpW * (${where}); if (fell > 0.004) {
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float dpW${runs ? ', dpD' : ''};\n${deep !== null && LOOKCFG.phone ? '#define SK_NO_FLEECE\n' : ''}` + SKY_GLSL + MIRROR_GLSL).replace('#include <opaque_fragment>', `{ vec2 p = vGp.xz; float fell = dpW * (${where}); if (fell > 0.004) {
       vec3 v = normalize(vGp - cameraPosition); float n = texture2D(skN, p * ${G} * 0.017).r * 0.6 + texture2D(skN, p * ${G} * 0.061 + 0.3).r * 0.4, film = smoothstep(${LOW}, 0.50, n), pool = smoothstep(${(0.525 - more).toFixed(3)}, ${(0.56 - more).toFixed(3)}, n), coarse = mix(1.0, 0.12, pool);
       ${deep === null ? '' : `float k0 = mix(mix(0.05, ${C}, pool), 1.0, pow(clamp(1.0 + v.y, 0.0, 1.0), 3.0)) * mix((0.42 + 0.30 * film) * (1.0 - ${D}), 1.0, pool) * fell; if (k0 < 0.03) outgoingLight *= mix(1.0, mix(mix(0.70, 1.0 - 0.24 * film, ${D}), ${DEEP}, pool), fell); else`} {
       vec2 g = vec2(texture2D(skN, p * 0.83).r, texture2D(skN, p * 0.83 + 0.37).r) - 0.5; vec2 h = (vec2(texture2D(skN, p * 0.09).r, texture2D(skN, p * 0.09 + 0.37).r) - 0.5) * 0.08 + g * 0.015; vec3 N = normalize(vec3(h.x * coarse, 1.0, h.y * coarse)), w = reflect(v, N);      // (the sky moves in it in long soft waves: with the grain of the tar a red cloud lay there in crumbs, like leaves)
