@@ -27,7 +27,7 @@ export function init(calls, music) {
   { const F = round(); $('viewRow').hidden = !F; if (F) again.push(seg('view', () => F.view(), (v) => F.view(v))); }
   { const mark = seg('skin', () => skin, pick); skins = () => { mark(); for (const b of $('skin').children) b.disabled = locked(b.dataset.v); $('skinNote').hidden = !locked('phones'); }; }
   for (const k of ['guide', 'calm']) { const b = $(k), mark = () => b.setAttribute('aria-pressed', String(SET[k])); b.onclick = () => { SET[k] = !SET[k]; save(k, SET[k]); mark(); }; mark(); }
-  const demos = [...document.querySelectorAll('.demo button')]; markAuto = () => { demos.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === SET.auto))); const e = $('demoTag'); e.hidden = !SET.auto; e.textContent = SET.auto + '×'; };
+  const demos = [...document.querySelectorAll('.demo button')]; markAuto = () => { demos.forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === SET.auto))); const e = $('demoTag'); e.hidden = !SET.auto; e.textContent = SET.auto + '×'; stay(); };
   demos.forEach(b => { b.onclick = (e) => { e.stopPropagation(); b.blur(); setAuto(+b.dataset.v); }; }); go('demoTag', () => setAuto(SPEEDS[(SPEEDS.indexOf(SET.auto) + 1) % SPEEDS.length])); markAuto();
   const range = (id, v, f, unit) => { const e = $(id), out = $(id + 'V'), put = () => { out.textContent = e.value + unit; e.style.setProperty('--p', (e.value - e.min) / (e.max - e.min)); }; e.value = v; put(); e.oninput = () => { f(+e.value); put(); }; return (x) => { e.value = x; put(); }; };
   range('vol', Math.round(music.vol * 100), (v) => music.setVolume(v / 100), '');
@@ -84,13 +84,14 @@ export function loading(k, secs) {
   const on = (t) => { if (!pace) return; f.style.transform = `scaleX(${pace.step(Math.min(0.1, Math.max(0, t - paceAt) / 1000)).toFixed(4)})`; paceAt = t; requestAnimationFrame(on); }; requestAnimationFrame(on);
 }
 // the bar at the lower edge: where we are, and dragged, where to go on from. a, z: the beats at its two ends; sec: the second a beat falls on
-let barOn = false, barOff = 0, dragging = false;
+// While auto play is paused it stays, on every device; at any other time it comes when it is asked for (Jerry, 12-30)
+let barOn = false, barOff = 0, dragging = false, stay = () => {}; const stays = () => now === 'pause' && !!SET.auto;
 export function bar(a, z, sec, go, said) {
   const i = $('barAt'), s0 = sec(a), all = sec(z) - s0, clock = (s) => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, beat = () => a + (z - a) * i.value / 1000, say = (b) => { i.style.setProperty('--p', i.value / 1000); $('barNow').textContent = clock(sec(b) - s0); };
-  const show = (on) => { clearTimeout(barOff); if (on === barOn) return; barOn = on; document.body.classList.toggle('bar', on); said(on); }, later = (ms) => { clearTimeout(barOff); barOff = setTimeout(() => { if (!dragging) show(false); }, ms); }; $('barAll').textContent = clock(all);
+  const show = (on) => { clearTimeout(barOff); if (on === barOn || !on && stays()) return; barOn = on; document.body.classList.toggle('bar', on); said(on); }, later = (ms) => { clearTimeout(barOff); barOff = setTimeout(() => { if (!dragging) show(false); }, ms); }; $('barAll').textContent = clock(all); stay = () => { if (stays()) show(true); else if (barOn && !dragging) later(150); };
   const may = () => now !== 'title' && now !== 'settings' && !document.body.classList.contains('look'), low = (e) => e.clientY > innerHeight - (barOn ? 96 : 72) && (barOn || now === 'play' || e.clientX > 130 && e.clientX < innerWidth - 130);      // (the corners belong to the two names there)
   addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || dragging) return; if (low(e) && may()) show(true); else if (barOn) later(500); }); document.addEventListener('mouseleave', () => { if (barOn) later(500); });
-  i.oninput = () => { dragging = true; say(beat()); go(beat(), false); }; i.onchange = () => { dragging = false; i.blur(); go(beat(), true); later(1800); }; i.onkeydown = (e) => e.stopPropagation();
+  i.oninput = () => { dragging = true; say(beat()); go(beat(), false); }; i.onchange = () => { dragging = false; i.blur(); go(beat(), true); later(now === 'title' ? 0 : 1800); }; i.onkeydown = (e) => e.stopPropagation();
   return { at: (b) => { if (barOn && !dragging) { i.value = Math.round((b - a) / (z - a) * 1000); say(b); } }, edge: (e) => { if (e.pointerType === 'mouse' || !may() || e.clientY < innerHeight - 26) return false; show(true); later(4000); return true; } };
 }
 // a quiet passage, and what comes before the song: the way past it stands small in the corner, and only there
@@ -102,7 +103,7 @@ let said = null; export function say(o) { if (o === said) return; said = o; if (
 export function ask(v) { if (v !== asked) { asked = v; document.body.classList.toggle('ask', v); } }
 export function show(name) {
   look(false); if (name !== now && (name === 'settings' || now === 'settings')) on.sheet(name === 'settings'); if (name === 'settings') { back = now; leapTo(); opened(); skins(); } now = name; document.body.dataset.ui = name;
-  for (const id of ['title', 'pause', 'card', 'settings']) { const e = $(id), hide = id !== name; e.classList.toggle('off', hide); e.inert = hide; } if (name === 'title') { title(); lastly(); } songSay(); if (name !== 'settings') { for (const f of shut) f(); shut = []; }
+  for (const id of ['title', 'pause', 'card', 'settings']) { const e = $(id), hide = id !== name; e.classList.toggle('off', hide); e.inert = hide; } if (name === 'title') { title(); lastly(); } songSay(); if (name !== 'settings') { for (const f of shut) f(); shut = []; } stay();
 }
 export const at = () => now;
 // the settings, from any screen: out of the running song by way of the pause. closed(): waits until nobody is at them
