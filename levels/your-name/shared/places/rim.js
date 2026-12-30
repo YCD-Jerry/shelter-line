@@ -27,7 +27,8 @@ const [STONE, STONE_N] = await pictures(['stone', 'stone_n']), GRAIN = () => onc
 
 const { abs, min, max, hypot, sin, cos, atan2, floor } = Math;
 // numbers strung on a line, and a soft curve through them: 0..1
-const hash = (i, k) => { const q = sin(i * 127.1 + k * 311.7) * 43758.5453; return q - floor(q); }, line = (x, k) => { const i = floor(x), f = x - i; return lerp(hash(i, k), hash(i + 1, k), f * f * (3 - 2 * f)); };
+const hash = (i, k) => { const q = sin(i * 127.1 + k * 311.7) * 43758.5453; return q - floor(q); }, KEPT = new Map(), kept = (k) => { let T = KEPT.get(k); if (!T) { KEPT.set(k, T = new Float64Array(2048)); for (let i = 0; i < 2048; i++) T[i] = hash(i - 1024, k); } return T; };      // (kept: each number is asked for some hundred times)
+let lastK = NaN, lastT = null; const line = (x, k) => { const i = floor(x), f = x - i, j = i + 1024; if (j < 0 || j > 2046) return lerp(hash(i, k), hash(i + 1, k), f * f * (3 - 2 * f)); if (k !== lastK) { lastT = kept(k); lastK = k; } return lerp(lastT[j], lastT[j + 1], f * f * (3 - 2 * f)); };
 export { line };
 
 // ---------------------------------------------------------------- the ground's own paint

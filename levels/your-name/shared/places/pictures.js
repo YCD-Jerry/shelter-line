@@ -22,8 +22,12 @@ export async function dots(n) { const u = new URL(`./tex/${n}.webp`, import.meta
   const blob = await fetch(u).then(r => r.ok ? r.blob() : null).catch(() => null), show = (src) => new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = () => no(new Error(n)); i.src = src; });
   if (blob) { const a = URL.createObjectURL(blob); try { return new Dots(await show(a), blob); } catch { /* a page that may not show it so: from its own address */ } finally { URL.revokeObjectURL(a); } } return new Dots(await show(u));
 }
+// Whoever builds only the very beginning of a song (two/shell.js) does not wait for the pictures that beginning has no use for: `spare`, written down by tools/programs.cjs (window.__spare) and good for exactly these scripts.
+// Those are then a plain grey dot, and nobody looks at them. An answer to `then` is no use of it: a promise asks for that
+const GREY = { width: 1, height: 1, data: new Uint8ClampedArray([128, 128, 128, 255]) }, spare = typeof window !== 'undefined' && window.__far && window.__far.given.spare, unused = typeof window !== 'undefined' && new URLSearchParams(location.search).has('record') ? window.__spare = new Set() : null;
+const none = (n) => new Proxy({}, { get: (_, k) => { if (k in GREY) console.warn('the beginning does use', n); return GREY[k]; } }), SEEN = new Set(), seen = (n, o) => { if (!unused) return o; if (!SEEN.has(n)) unused.add(n); return new Proxy(o, { get: (o, k) => { if (k !== 'then') { SEEN.add(n); unused.delete(n); } return o[k]; } }); };
 // several at once; a plain grey dot instead of what does not come
-export const pictures = (names) => typeof window === 'undefined' ? names.map(() => null) : Promise.all(names.map(n => dots(n).catch(e => { console.warn('no picture', n, e); return { width: 1, height: 1, data: new Uint8ClampedArray([128, 128, 128, 255]) }; })));
+export const pictures = (names) => typeof window === 'undefined' ? names.map(() => null) : Promise.all(names.map(n => spare && spare.includes(n) ? none(n) : dots(n).then(o => seen(n, o)).catch(e => { console.warn('no picture', n, e); return { width: 1, height: 1, data: new Uint8ClampedArray([128, 128, 128, 255]) }; })));
 
 // (the page goes on at once: somebody beside it makes the copies meanwhile, and they are laid in when they are there, long before the first picture is drawn)
 const fileOf = (im) => { if (!im.blob || typeof OffscreenCanvas === 'undefined') throw new Error('not here'); return im.blob; };
