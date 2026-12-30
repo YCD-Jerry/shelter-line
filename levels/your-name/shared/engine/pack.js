@@ -95,10 +95,11 @@ export function* pack(root, each = null) {
   KEPT = null;
 }
 // what no program reads is not kept. (each: calls back with every object that draws, the strips of cull.js too)
-export function strip(renderer, each) {
+// A program that is not translated yet is not asked, for the answer would be waited for: its things keep all they have. (skip(g): this shape lies on the card already; for when it is done a second time)
+export function strip(renderer, each, skip = null, late = (p) => !p.isReady()) {
   const used = new Map(), of = new Map(), prop = renderer.properties;
-  const reads = (m) => { let s = of.get(m); if (s === undefined) { const P = prop.has(m) ? prop.get(m).programs : null; s = P && P.size ? new Set() : null; if (s) for (const p of P.values()) for (const k in p.getAttributes()) s.add(k); of.set(m, s); } return s; };
-  each(o => { const g = o.geometry; if (!g || !o.isMesh || !(LIGHT.get(g) === g || o.isInstancedMesh)) return; let u = used.get(g); if (!u) used.set(g, u = { keep: false, s: new Set() });
+  const reads = (m) => { let s = of.get(m); if (s === undefined) { const P = prop.has(m) ? prop.get(m).programs : null; s = P && P.size && [...P.values()].every(p => !late(p)) ? new Set() : null; if (s) for (const p of P.values()) for (const k in p.getAttributes()) s.add(k); of.set(m, s); } return s; };
+  each(o => { const g = o.geometry; if (!g || !o.isMesh || !(LIGHT.get(g) === g || o.isInstancedMesh) || skip && skip(g)) return; let u = used.get(g); if (!u) used.set(g, u = { keep: false, s: new Set() });
     if (o.customDepthMaterial || o.customDistanceMaterial) u.keep = true;
     for (const m of [].concat(o.material)) { const s = reads(m); if (s) for (const k of s) u.s.add(k); else u.keep = true; } });
   for (const [g, u] of used) if (!u.keep) for (const k of ['uv', 'normal', 'color']) if (g.attributes[k] && !u.s.has(k)) delete g.attributes[k];

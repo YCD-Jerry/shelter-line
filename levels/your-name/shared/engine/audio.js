@@ -18,13 +18,16 @@ let OUTER = null, AHEAD = 0; try { if (parent !== window && parent.film && paren
 const SOME = 6e5, join = (L, n) => { const out = new Uint8Array(n); n = 0; for (const p of L) { out.set(p, n); n += p.length; } return out.buffer; };
 async function bytes(url, heard, part) {
   if (window.__bring && !window.__bring.light) await window.__bring.early;
-  const r = await fetch(url), all = +r.headers.get('content-length') || 5e6; if (!r.body || !r.body.getReader) return r.arrayBuffer(); const from = r.body.getReader(), L = []; let n = 0, next = SOME, last = performance.now();
-  for (;;) { const { done, value } = await from.read(); if (done) break; L.push(value); n += value.length; heard(Math.min(0.9, 0.9 * n / all)); if (n >= next && n < all * 0.8 && (next === SOME || performance.now() - last > 8000)) { next = n * 2; last = performance.now(); part(join(L, n)); } }      // (the first, and more only on a slow net: every piece is read as sound anew)
+  // (no byte for ten seconds: the rest is asked for anew, from where it stopped, five times at the most)
+  const stall = (p) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(no, 10000, new Error('no byte')); })]).finally(() => clearTimeout(t)); }, t0 = performance.now(); let again = 5;
+  let r = await stall(fetch(url)).catch(() => fetch(url)); const all = +r.headers.get('content-length') || 5e6; if (!r.body || !r.body.getReader) return r.arrayBuffer(); let from = r.body.getReader(), L = [], n = 0, next = SOME, last = performance.now();
+  for (;;) { let q; try { q = await stall(from.read()); } catch (e) { for (;;) { if (!again--) throw e; from.cancel().catch(() => {}); try { r = await stall(fetch(url, { headers: { Range: `bytes=${n}-` } })); if (r.ok) break; } catch { /* once more */ } } if (r.status !== 206) { L = []; n = 0; } from = r.body.getReader(); continue; }
+    const { done, value } = q; if (done) break; L.push(value); n += value.length; if (next === SOME && n > SOME * 0.4 && performance.now() - t0 > 4000) next = SOME * 0.4 + 1; heard(Math.min(0.9, 0.9 * n / all)); if (n >= next && n < all * 0.8 && (next <= SOME || performance.now() - last > 8000)) { next = n * 2; last = performance.now(); part(join(L, n)); } }      // (SOME; on a slow net ten seconds of music will do to begin with. More of it, before all is there, only on a slow net: every piece is read as sound anew)
   const out = join(L, n); heard(0.9); if (next === SOME && n > 2 * SOME) await part(out.slice(0, SOME)); return out;
 }
 export class Music {
   constructor({ mute = false } = {}) {
-    this.mute = mute; this.ctx = null; this.buffer = null; this.got = 0; this.src = null; this.gain = null; this.off = null; this.synced = null; this.err = 0; this.slipped = false;
+    this.mute = mute; this.ctx = null; this.buffer = null; this.got = 0; this.src = null; this.gain = null; this.off = null; this.synced = null; this.err = 0; this.slipped = false; this.silent = false;
     this.clock = { mode: 'perf', t0: 0, p0: 0, beat: 0 }; this.shift = 0; this.own = false; this.latency = load('lat', 0) / 1000; this.vol = load('vol', 0.9); this.rate = 1; this.soon = new Promise(r => { this.some = r; });      // (soon: so much of the song is there that it can begin; what comes later is joined on, more(). rate: how fast the song and its clock run; only when the level plays itself, see setRate)
   }
   // chart.json audio.file: a song of yours beside index.html (keep it out of a public repository unless it is yours to
@@ -41,7 +44,7 @@ export class Music {
   // (n: out of how many bytes it was read. Its length in seconds says nothing: a browser may take that from the head of the file, and what is not there yet is silence)
   // Is the page kept busy just then, the new piece may be started after its time: it would begin at the place it was given all the same, and the song lag behind the picture from there on. So it is looked at,
   // and done once more; only when the new one is known to be in time does the old one go
-  more(buf, n) { if (n <= this.got) return; this.got = n; this.buffer = buf; this.joined(0.12); }
+  more(buf, n) { if (n <= this.got) return; this.got = n; this.buffer = buf; if (this.silent) { const n = performance.now() + 150; this.start(this.beatAt(n)); } else this.joined(0.12); }      // (silent: the song began without its sound, that had not come)
   joined(ahead) {
     const buf = this.buffer; if (!this.src || this.src.buffer === buf || this.clock.mode !== 'ctx') return;
     const c = this.ctx, k = this.clock, { src, gain } = this, p = performance.now(), T = c.currentTime + ahead, file = secAt(k.beat) + this.shift + (T - k.t0) * this.rate, s = c.createBufferSource(), g = c.createGain();
@@ -98,7 +101,7 @@ export class Music {
   }
   // call it inside the tap's own handler: a phone only lets sound begin there
   async start(beat) {
-    const k = this.clock, lead = 0.15; this.stop(0);
+    const k = this.clock, lead = 0.15; this.stop(0); this.silent = !this.mute && !this.buffer;
     if (this.open()) await Promise.race([this.ctx.resume().catch(() => {}), new Promise(r => setTimeout(r, 250))]);
     if (OUTER && this.ctx && this.ctx.state !== 'running') { OUTER = null; AHEAD = 0; this.ctx = null; await Promise.race([this.open().resume().catch(() => {}), new Promise(r => setTimeout(r, 250))]); }      // (a browser that takes a tap in here for no tap out there)
     k.beat = beat; k.p0 = performance.now() + lead * 1000; k.mode = 'perf'; k.was = null; this.off = this.synced = null; this.err = 0; this.slipped = false;
@@ -111,7 +114,7 @@ export class Music {
   }
   // tape: it slows down as it fades, like a tape running out (a fall)
   stop(fade = 0.02, tape = false) {
-    if (!this.src) return; const { src, gain: g } = this, t = this.ctx.currentTime; this.src = null; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + Math.max(0.02, fade));
+    this.silent = false; if (!this.src) return; const { src, gain: g } = this, t = this.ctx.currentTime; this.src = null; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + Math.max(0.02, fade));
     if (tape) { src.playbackRate.setValueAtTime(this.rate, t); src.playbackRate.linearRampToValueAtTime(this.rate * 0.35, t + fade); } src.stop(t + Math.max(0.03, fade) + 0.05);
   }
   // A piece of music inside a quiet passage (chart.json "score"): it comes in softly, runs by itself however long the player is waited for, and is cut off

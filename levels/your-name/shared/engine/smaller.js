@@ -13,7 +13,7 @@ const NAMED = /\b(?:textureLod|textureSize|texelFetch|textureLodOffset)\s*\(\s*(
 // the pictures a shader reads in such a way, by the names it has for them
 function named(gl, p, seen) {
   if (!p) return new Set(); let S = seen.get(p.id); if (S) return S; seen.set(p.id, S = new Set());
-  for (const s of gl.getAttachedShaders(p.program) || []) for (const m of (gl.getShaderSource(s) || '').matchAll(NAMED)) S.add(m[1]);
+  const text = p.program.todo ? p.program.todo.slice(0, 2) : (gl.getAttachedShaders(p.program) || []).map(s => gl.getShaderSource(s) || ''); for (const t of text) for (const m of t.matchAll(NAMED)) S.add(m[1]);      // (todo: it stands in line still, early.js)
   return S;
 }
 function half(i) {

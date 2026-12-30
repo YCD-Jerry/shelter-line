@@ -42,6 +42,11 @@ class Img extends OffscreenCanvas {
 }
 set({ Image: Img, HTMLImageElement: Img });
 
+// (what goes wrong in here without anybody waiting for it: the page is told, shell.js)
+self.addEventListener('unhandledrejection', (e) => { far.say('oops', { why: String(e.reason && e.reason.message || e.reason) }); });
+// A browser whose helpers have no pictures to count by (an old one inside another app), or where they stand still: then the clock does it, sixty times a second
+{ const raf = here.requestAnimationFrame && here.requestAnimationFrame.bind(here); let beats = false; const timed = (f) => setTimeout(() => f(performance.now()), 16); if (raf) raf(() => { beats = true; set({ requestAnimationFrame: raf }); }); let waited = 0; const t = setInterval(() => { if (beats || ++waited > 20) clearInterval(t); if (!beats && waited > 20 && !document.hidden) set({ requestAnimationFrame: timed }); }, 100); if (!raf) set({ requestAnimationFrame: timed }); }
+
 // the steps of the opening (../bring.js counts them in the page)
 const mark = performance.mark.bind(performance); performance.mark = (n, o) => { far.say('mark', { n, at: performance.timeOrigin + performance.now() }); return mark(n, o); };
 // the window's size, whether anybody is looking, and the hand

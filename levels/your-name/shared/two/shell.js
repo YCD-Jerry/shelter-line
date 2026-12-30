@@ -31,38 +31,43 @@ const size = () => ({ w: innerWidth, h: innerHeight, dots: devicePixelRatio }), 
 // one helper with the game in it, and the picture it draws
 class Runner {
   constructor(o) {
-    this.o = o; this.st = { state: 'load', b: OPEN, alive: true, drawn: 0, late: 0 }; this.asked = new Map(); this.no = 0; this.said = 0; this.k = 0; this.secs = -1; this.guess = 60; this.told = 0; this.ready = false; this.bells = []; this.kept = null;
+    this.o = o; this.st = { state: 'load', b: OPEN, alive: true, drawn: 0, late: 0 }; this.asked = new Map(); this.no = 0; this.said = 0; this.last = this.from = performance.now(); this.k = 0; this.secs = -1; this.guess = 60; this.told = 0; this.ready = false; this.bells = []; this.kept = null;
     this.canvas = o.canvas; this.w = o.w || new Worker(given.play, { type: 'module' }); this.w.onmessage = ({ data }) => this.hear(data); this.w.onerror = (e) => { e.preventDefault(); lost(this, e.message); }; this.w.onmessageerror = () => lost(this, 'message'); if (o.w) this.hear({ k: 'here' });
   }
   say(k, o = {}, give = []) { this.said++; this.w.postMessage({ ...o, k }, give); }
   post(o) { this.w.postMessage(o); }
   ask(k, o = {}) { return new Promise(r => { this.asked.set(++this.no, r); this.w.postMessage({ ...o, k, id: this.no }); }); }
   // what is tapped goes to it at once, or, while a run is on its way to it, right after that
+  // how long the player has been waiting for this one, in ms
+  waits() { return Math.min(waitedFor(), performance.now() - this.from); }
   tap(d) { if (this.kept) this.kept.push(d); else this.say('tap', d); }
   flush() { const L = this.kept || []; this.kept = null; for (const d of L) this.say('tap', d); }
   news() { return new Promise(r => this.bells.push(r)); }
   gone() { this.dead = true; this.w.terminate(); }
   async hear(d) {
-    if (this.dead) return; const answer = (v) => { if (!this.dead) this.w.postMessage({ k: 'answer', id: d.id, v }); }, mine = this === now;
+    if (this.dead) return; this.last = performance.now(); const answer = (v) => { if (!this.dead) this.w.postMessage({ k: 'answer', id: d.id, v }); }, mine = this === now;
     switch (d.k) {
-      case 'here': { const c = this.canvas.transferControlToOffscreen(); this.w.postMessage({ k: 'begin', page: given.page, search: location.search, canvas: c, ...size(), coarse, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, kept: kept(), set: { ...ui.SET }, lat: music.latency, n: performance.now(), code: given.code, film: !!film('chapters'), follows: follows(), place: this.o.place || null, until: this.o.until, since: !!this.o.since, short: !!this.o.short, spare: this.o.short && given.spare || null, exact: !!this.o.exact, behind: this.o.behind, gentle: !!this.o.behind && gentle(this) }, [c]); this.say('heard', { v: heard }); break; }
+      case 'here': { const c = this.canvas.transferControlToOffscreen(); this.w.postMessage({ k: 'begin', page: given.page, search: location.search, canvas: c, ...size(), coarse, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, kept: kept(), set: { ...ui.SET }, lat: music.latency, n: performance.now(), waits: this.o.behind && !this.o.since ? null : this.waits() || null, code: given.code, film: !!film('chapters'), follows: follows(), place: this.o.place || null, until: this.o.until, since: !!this.o.since, short: !!this.o.short, spare: this.o.short && given.spare || null, exact: !!this.o.exact, behind: this.o.behind, gentle: !!this.o.behind && gentle(this) }, [c]); this.say('heard', { v: heard }); break; }
       case 'answer': { const f = this.asked.get(d.id); this.asked.delete(d.id); if (f) f(d.v); break; }
       case 'at': if (mine && next) kind(d, this.st); this.st = d; for (const f of this.bells.splice(0)) f(); break;
-      case 'ui': if (d.f === 'loading') { [this.k, this.secs, this.guess] = d.a; if (mine && !waiting && !holds() || waiting && this === next) ui.loading(this.k, this.secs); { const p = this === next ? now : this === after ? next : null; if (p && !p.ready && performance.now() - this.told > 200) { this.told = performance.now(); p.say('behind', { secs: this.guess }); } } } else if (mine && ui[d.f] && !(waiting && d.f === 'show')) ui[d.f](...d.a); break;
+      case 'ui': if (d.f === 'loading') { [this.k, this.secs, this.guess] = d.a; if (waiting && this === next) ui.loading(this.k, this.secs); { const p = this === next ? now : this === after ? next : null; if (p && !p.ready && performance.now() - this.told > 200) { this.told = performance.now(); p.say('behind', { secs: this.guess }); } } } else if (mine && ui[d.f] && !((waiting || going && !this.ready) && d.f === 'show')) ui[d.f](...d.a); break;
       case 'music': if (mine) music[d.f](...d.a); break;
       case 'start': if (mine) await music.start(d.beat); answer(clock()); break;
-      case 'tune': await music.soon; await reel.ready; answer(); break;
+      case 'tune': await Promise.race([music.soon, nap(20000)]); await reel.ready; answer(); break;
       case 'can': answer(await music.can()); break;
       case 'closed': if (mine) await ui.closed(); answer(); break;
-      case 'want': answer(await fetch(d.u).then(r => r.ok ? r.blob() : null).catch(() => null)); break;
+      case 'want': answer(await picture(this, d.u)); break;
       case 'keep': if (mine) { try { localStorage.setItem(d.n, d.v); } catch { /* not kept */ } for (const r of [next, after]) if (r) r.say('kept', { all: { ...kept(), [d.n]: d.v } }); } break;
-      case 'mark': if (d.n === 'load pack') { this.packed = true; if (pair && !held) { if (plan.length) more(); else if (mine && !next && !this.o.short) behind(); } } if (mine && !this.ready) performance.mark(d.n, { startTime: Math.max(0, d.at - performance.timeOrigin) }); break;
+      case 'mark': if (mine && !this.ready) performance.mark(d.n, { startTime: Math.max(0, d.at - performance.timeOrigin) }); break;
       case 'film': if (mine) film(d.f, d.v); break;
       case 'canvas': if (mine) this.canvas.classList.add(d.n); break;
       case 'next': if (mine) { d.got.word = ui.verdict(d.got); film('next', { toBlob: (f) => f(d.b) }, d.got); } break;
       case 'until': d.b = Math.min(d.b, END + 20); this.o.until = d.b; if (mine) { given.until = d.b; if (this.o.short && plan.length && d.b < given.start - 1 && secAt(d.b) - secAt(OPEN) < 40) plan.unshift(given.start); } if (next && next.o.until && next.o.until < now.o.until + 12) skip(); break;      // (the second would reach hardly further than the first does)
       case 'fed': this.fed = true; turns(); break;
-      case 'ready': this.ready = this.fed = true; turns(); if (mine) begin(); else { if (!this.o.until) all = true; more(); hand(); } break;
+      case 'ready': this.ready = this.fed = true; turns(); if (mine) { if (going) this.say('go'); begin(); follow(); } else { more(); hand(); } break;
+      case 'stands': if (mine) begin(); break;
+      case 'lost': if (!this.ready) lost(this, d.why); break;
+      case 'oops': console.warn('beside the page, unasked:', d.why); break;
       case 'wait': if (mine) wait(); break;
       // (what was asked for lies before the stretch that this one has: the whole does it)
       case 'back': if (mine) { goal = { f: d.f, a: d.a }; if (stands() === 'play') now.say('do', { f: 'pause', a: [false] }); if (!next) behind(); wait(); } break;
@@ -80,18 +85,17 @@ export async function run(o) {
   document.documentElement.classList.add('loading'); if (film('chapters')) document.documentElement.classList.add('film'); window.__settings = ui.settings; window.__again = to('again'); ui.show('title');
   tune = music.prepare((v) => { heard = v; for (const r of [now, next, after]) if (r) r.say('heard', { v }); });
   bar = ui.bar(OPEN, END, secAt, (b, done) => { flush(); if (!next || done && here(b)) now.say('scrub', { b, done }); else if (done) leap(pctAt(b), null); }, (on) => film(on ? 'title' : stands() === 'play' ? 'playing' : 'paused'));
-  const start = held && !!outside().start, whole = !o.until && !o.start, chain = CHAIN && !!o.start && !pct && (!held || start); if (chain) { plan = o.plan.slice(1); given.until = o.start; } now = new Runner({ w: o.first, canvas: $('cv'), until: chain ? o.start : whole ? 0 : far ? END + 20 : o.until, since: far, short: chain, behind: held, place: at || null }); if (far) given.until = END + 20; pair = !whole; if (held) { now.turn = true; now.say('feed'); watch(); } else if (pair && MANY && !chain) behind(); if (chain && !held) hold(); hands(); requestAnimationFrame(turn);
+  const start = held && !!outside().start, whole = !o.until && !o.start, chain = CHAIN && !!o.start && !pct && (!held || start); if (chain) { plan = o.plan.slice(1); given.until = o.start; } now = new Runner({ w: o.first, canvas: $('cv'), until: chain ? o.start : whole ? 0 : far ? END + 20 : o.until, since: far, short: chain, behind: held, place: at || null }); if (far) given.until = END + 20; pair = !whole; if (held) { now.turn = true; now.say('feed'); watch(); } setInterval(guard, 200); hands(); requestAnimationFrame(turn);
   window.__come = come;
 }
-// (a processor with few cores: the first stretch is built first, and only what comes after that goes on side by side)
-const MANY = (navigator.hardwareConcurrency || 4) > 5; let pair = false, plan = [];
+let pair = false, plan = [];
 // (not on a phone: three at once take more memory there, and one stop in the middle of the song costs more than the three seconds won before it)
 const CHAIN = Q.get('two') !== '2';
 // (built while a song is played: its first second, all pictures unpacked at once and three helpers of its own, is what made the pictures late. So one after the other then, and one helper)
 const gentle = (r) => { try { return !now || r === now ? held && film('front').state === 'play' : now.ready; } catch { return false; } };
 function behind(until = 0) { const exact = plan.length > 1; const c = document.createElement('canvas'); c.style.cssText = 'transition:none;opacity:1;visibility:hidden'; (next ? next.canvas : $('cv')).before(c); const r = new Runner({ canvas: c, until, exact, behind: true }); if (next) after = r; else next = r; turns(); }
-// (the chain: the second is begun as soon as the scenes of the first stand, the third when the second is ready: never two that build at once beside the one that is played)
-function more() { if (held || after || !plan.length || !(next || now).packed || next && !next.ready) return; const o = plan.shift(); behind(o); }
+// (the chain: the second is begun as soon as the first is ready, the third when the second is: never two that build at once)
+function more() { if (held || after || !plan.length || !(next || now).ready) return; const o = plan.shift(); behind(o); }
 // the second one is not needed any more, or cannot go on: the third moves up
 function skip() { const r = next; next = after; after = null; r.gone(); r.canvas.remove(); if (!next) behind(plan.length ? plan.shift() : 0); else more(); turns(); }
 // one card serves them all. The programs of the first one are made first, then those of the next (engine/early.js); while the song plays the one behind
@@ -103,25 +107,40 @@ let looks = 0; function watch() { let was = { state: '', late: 0 }; looks = setI
   if (on && st.late > was.late && t > until + hush) { hush = t - until < 3000 ? Math.min(600, hush * 2) : 100; until = t + hush; now.say('quiet', { ms: hush }); } was = { state: st.state, late: st.late }; }, 50); }
 // it is this chapter's turn. What was chosen meanwhile in another chapter's settings is taken over. to: { pct }, where to begin
 let first = 0; function come(to) {
-  if (!held || over) return; held = false; clearInterval(looks); note(!document.hidden); ui.reread(); music.reread(); now.say('kept', { all: kept() }); now.say('played', { v: false }); now.say('alone', { v: true }); first = to && to.pct > 0 ? to.pct : 0; if (pair) { if (now.o.short) { since = performance.now(); if (!first) hold(); more(); } else behind(0); } if (stood) begin();
+  if (!held || over) return; held = false; clearInterval(looks); note(!document.hidden); ui.reread(); music.reread(); now.say('kept', { all: kept() }); now.say('played', { v: false }); now.say('alone', { v: true }); first = to && to.pct > 0 ? to.pct : 0; since = performance.now(); if (now.ready) { begin(); follow(); }
 }
 function kind(d, was) { const on = d.state === 'play'; const rest = after ? [next, after] : [next]; if (on !== (was.state === 'play')) for (const r of rest) r.say('played', { v: on }); const t = performance.now(); if (!on || d.late <= was.late || t < until + hush) return;
   if ((secAt(given.until) - secAt(d.b)) / music.rate < next.guess * 1.25 + 4) return; hush = t - until < 3000 ? Math.min(600, hush * 2) : 100; until = t + hush; for (const r of rest) r.say('quiet', { ms: hush }); }
 // the first one stands: as main.js does it at the end of its load()
-// (Jerry, 12-30, after playing on his phone: rather a longer wait than a song that stutters, but no more than twelve seconds from the tap. So the song does not begin as soon as its beginning stands, but when
-// the whole stands, or HOLD ms after the tap: whatever is built before that is not built beside the play. And all its files are to be there, the song itself as well, for which a slow net gets until FILES ms.
-// While the menu is open there is all the time in the world. Meanwhile the bar goes on: half for what is done, half for the time)
-const HOLD = 11500, FILES = 20000; let all = false, since = 0, filed = false, bar1 = 0, tells = 0; const holds = () => tells !== 0, waitedFor = () => { let t; try { t = parent === window ? undefined : parent.tapped; } catch { /* in a page of another address */ } return t === 0 ? 0 : performance.now() - Math.max(since, t ? t - performance.timeOrigin : 0); };      // (parent.tapped: when a song was chosen on the menu; 0: it is still open)
-function tell() { if (over || held) return; const e = Math.min(1, waitedFor() / HOLD), part = since ? 0 : 0.45; bar1 = Math.max(bar1, Math.min(0.99, all && filed ? 0.99 : part * (now.ready ? 1 : now.k) + (1 - part) * e)); ui.loading(bar1, Math.max(0.5, (HOLD - waitedFor()) / 1000), Math.max(0.5, (HOLD - waitedFor()) / 1000)); }
-function hold() { if (tells) return; const B = window.__bring; Promise.all([tune, B && B.all].map(p => Promise.resolve(p).catch(() => {}))).then(() => { filed = true; }); tells = setInterval(tell, 100); }
-const enough = async () => { while (!over && !((all || waitedFor() > HOLD) && (filed || waitedFor() > FILES))) await nap(50); clearInterval(tells); tells = 0; };
+// (Jerry, 12-30: TEN SECONDS from the tap to the song at the most, ready or not. So the song begins as soon as its beginning stands, and the next stretch is begun only then: nothing takes the card, the memory or the
+// net away from the beginning. The helper knows how long ago the tap was (`tapped`) and goes on with what there is when it is time: main.js, late. waitedFor: ms since the tap; 0: the menu is still open)
+let since = 0; const waitedFor = () => { let t; try { t = parent === window ? undefined : parent.tapped; } catch { /* in a page of another address */ } return t === 0 ? 0 : performance.now() - Math.max(since, t ? t - performance.timeOrigin : 0); };      // (parent.tapped: when a song was chosen on the menu)
+// And a clock of the page's own, that goes on whatever becomes of a helper: one that has fallen silent, or is not done after half a minute, is sent away, and another begins (anew)
+// (the bar: how much is done, or how much of the time is over, whichever is more)
+const WAIT = 9500; let tries = 0, lifted = false, lifting = false, going = false; function guard() {
+  if (over || held || now.ready) return; const w = waitedFor(), t = performance.now(), e = Math.min(1, now.waits() / WAIT); if (!lifted) ui.loading(Math.min(0.99, Math.max(now.k, e)), Math.max(0.3, Math.min(now.secs > 0 ? now.secs : 99, w ? (WAIT - now.waits()) / 1000 : 99)));
+  if (!w) return; if (!now.knows) { now.knows = true; now.say('tapped', { ms: now.waits() }); }
+  if (document.hidden) { now.last = t; return; } if (w > 8000 && t - now.last > 8000) lost(now, 'silent'); else if (now.waits() > 30000) lost(now, 'too long');
+}
+function anew() {
+  for (const q of [next, after]) if (q) { q.gone(); q.canvas.remove(); } next = after = null; handing = false; const old = now, c = document.createElement('canvas'); old.gone(); c.id = 'cv'; old.canvas.replaceWith(c);
+  if (old.o.short) { plan = given.plan.slice(1); given.until = given.start; } now = new Runner({ ...old.o, w: null, canvas: c, until: old.o.short ? given.start : old.o.until, behind: false }); now.turn = true; now.say('feed'); performance.mark('two anew'); if (lifted) { lifted = lifting = false; $('title').classList.remove('ready'); ui.show('title'); }
+}
+// a picture for a helper. The beginning does not wait for one that is late: it goes without
+const picture = (r, u) => { const p = fetch(u).then(q => q.ok ? q.blob() : null).catch(() => null); if (r !== now || r.ready) return p; let t = 0; const late = new Promise(ok => { t = setInterval(() => { if (!held && r.waits() > 5500) ok(null); }, 200); }); return Promise.race([p, late]).finally(() => clearInterval(t)); };
+// the first one stands: the next is begun, a moment later, so that the first second of the song is nobody else's
+function follow() { setTimeout(() => { if (over || held || next || !pair) return; if (plan.length) more(); else if (now.o.until) behind(); }, waitedFor() ? 800 : 0); }
 async function begin() {
-  if (held) { stood = true; film('ready'); return; } if (tells) await enough(); else if (!pair) await Promise.race([Promise.all([tune, window.__bring && window.__bring.all]).catch(() => {}), nap(FILES)]); if (over) return; if (now.o.behind) now.say('wake');
+  if (held) { stood = true; film('ready'); return; } if (lifting) return; lifting = true;
+  // (a tap must bring the sound at once: so the song's first part is waited for)
+  if (!music.buffer) await Promise.race([pair ? music.soon : tune, nap(20000)]); if (over) return; if (now.o.behind) now.say('wake'); lifted = true; now.canvas.classList.add('on'); ui.loading(1, 0);
   const B = window.__bring; if (!pair) setTimeout(safe, 5000); if (B) { B.end(); if (Q.has('times')) B.show(); }
   open(); if (first) { const p = first; first = 0; leap(p, null); }
 }
+// the player's tap on the opening picture: the song begins, whatever is still being got ready behind it (main.js, gone)
+function go() { if (going) return; going = !now.ready; ui.show('play'); now.say('go'); }
 function open() {
-  document.documentElement.classList.remove('loading'); const on = film('ready', () => now.say('go'), !!ui.SET.auto, () => stands() === 'play' ? (secAt(END) - secAt(beat())) / music.rate : Infinity); if (on) document.body.classList.add('film');
+  document.documentElement.classList.remove('loading'); const on = film('ready', go, !!ui.SET.auto, () => stands() === 'play' ? (secAt(END) - secAt(beat())) / music.rate : Infinity); if (on) document.body.classList.add('film');
 }
 
 // ---------------------------------------------------------------- from the one to the other
@@ -175,19 +194,26 @@ function nearer(pct) {
 const here = (b) => now.o.since ? !!now.o.place && b > beatOf(now.o.place.pct) : b < given.until - 12;
 const beatOf = (pct) => { let a = START, z = END; for (let i = 0; i < 40; i++) { const m = (a + z) / 2; if (pctAt(m) < pct) a = m; else z = m; } return a; };
 // one of the two could not go on. The one nobody sees: tried once more, and then no more. The one that is shown: the page begins again, and builds the chapter itself
-function lost(r, why) { console.warn('beside the page:', why); if (r.dead || over) return; if (held) { over = true; clearInterval(looks); r.gone(); film('gone'); return; } if (r !== now && !(waiting && r === next) && stands() !== 'load') { r.gone(); r.canvas.remove(); if (r === next) { next = after; handing = false; } after = null; if (!next && !again++) behind(); else if (next) { if (next.o.until && !again++) behind(); turns(); if (next.ready) hand(); } return; } over = true; for (const q of [now, next, after]) if (q) q.gone(); note(true); location.reload(); }
+function lost(r, why) {
+  if (r.dead || over) return; console.warn('beside the page:', why); if (held) { over = true; clearInterval(looks); r.gone(); film('gone'); return; }
+  if (r === now && !r.ready && tries++ < 2) { anew(); return; }      // (nothing has been played yet: another one begins)
+  if (r !== now) { r.gone(); r.canvas.remove(); if (r === next) { next = after; handing = false; } after = null; if (!next && again++ < 2) { behind(); if (waiting) next.say('alone', { v: true }); } else if (next) { if (next.o.until && !again++) behind(); turns(); if (next.ready) hand(); } if (next || !waiting) return; }
+  over = true; for (const q of [now, next, after]) if (q) q.gone(); note(true); location.reload();
+}
 let again = 0;
 
 // ---------------------------------------------------------------- what the page tells, picture by picture
 let bar, was = {}, wore = skin; const watched = ['quality', 'guide', 'calm', 'auto'];
 function flush() { for (const n of watched) if (was[n] !== ui.SET[n]) { was[n] = ui.SET[n]; for (const r of [now, next, after]) if (r) r.say('set', { n, v: was[n] }); } if (wore !== skin) { wore = skin; for (const r of [now, next, after]) if (r) r.say('kept', { all: kept() }); } }
-function turn(t) { if (over) return; requestAnimationFrame(turn); music.sync(t); flush(); const c = { ...clock(), k: 'clock' }; for (const r of [now, next, after]) if (r && r.st.state !== 'load') r.post(c); bar.at(beat()); reel(beat(), stands(), music.rate); }
+function turn(t) { if (over) return; requestAnimationFrame(turn); music.sync(t); flush(); soon(); const c = { ...clock(), k: 'clock' }; for (const r of [now, next, after]) if (r && r.st.state !== 'load') r.post(c); bar.at(beat()); reel(beat(), stands(), music.rate); }
+// the end of what stands is near and the next one is not there: it is to come with what is needed first (main.js, hurried)
+function soon() { if (!next || next.ready || next.hurried || !now.o.until || !(waiting || stands() === 'play' && (secAt(given.until) - secAt(beat())) / music.rate < 10)) return; next.hurried = true; next.say('hurry', { b: Math.max(OPEN, given.until - 4) }); }
 // (the settings lie over the game: it must know, or a key would go to both)
 function sheet(on) { film('sheet', on); Promise.resolve().then(() => { now.say('at', { at: ui.at() }); }); }
 
 // ---------------------------------------------------------------- the hand (main.js: the same rules)
 function hands() {
-  const wake = () => { if (!music.mute) { const c = music.open(); if (c && c.state !== 'running') c.resume().catch(() => {}); } }, busy = () => held || waiting || holds() || stands() === 'load', all = (d) => { now.tap(d); if (next && handing) next.tap(d); };
+  const wake = () => { if (!music.mute) { const c = music.open(); if (c && c.state !== 'running') c.resume().catch(() => {}); } }, busy = () => held || waiting || !lifted, all = (d) => { if (stands() === 'load') { go(); return; } now.tap(d); if (next && handing) next.tap(d); };
   addEventListener('pointerdown', (e) => { wake(); if (e.target.closest && e.target.closest('button, input, a, #sheet, #bar')) return; if (bar.edge(e)) return; if (e.pointerType === 'mouse' && e.button || busy() || ui.at() === 'settings') return; all({ t: e.timeStamp > 0 && Math.abs(e.timeStamp - performance.now()) < 500 ? e.timeStamp : performance.now(), key: false }); });
   addEventListener('keydown', (e) => {
     if (e.repeat) return; wake(); const k = e.code, body = document.activeElement === document.body, state = stands(), back = k === 'Escape' || k === 'KeyP'; if (ui.at() === 'settings') { if (back) $('sBack').click(); return; } if (busy()) return;
@@ -200,4 +226,4 @@ function hands() {
   addEventListener('resize', () => { for (const r of [now, next, after]) if (r) r.say('size', size()); });
 }
 // (for the tools: which one is shown, and when the change was)
-export const two = window.__two = { get now() { return now; }, get next() { return next; }, get after() { return after; }, music, leap, shown: 0 };
+export const two = window.__two = window.__two || { get now() { return now; }, get next() { return next; }, get after() { return after; }, music, leap, shown: 0 };

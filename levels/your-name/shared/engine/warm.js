@@ -20,8 +20,8 @@ function kinds(scene, culler) {
 }
 
 // build every program, with the number of clipping planes it is going to be drawn with
-// (gently: another part is being played meanwhile: so few at a time, and what to wait for in between)
-export async function compileAll(renderer, scene, cam, culler = null, onStep = null, gently = null) {
+// (gently: another part is being played meanwhile: so few at a time, and what to wait for in between. asked(): all have been asked for; stop(): the rest is not waited for; late(p): is this one not ready? early.js)
+export async function compileAll(renderer, scene, cam, culler = null, onStep = null, gently = null, asked = null, stop = null, late = null) {
   const by = new Map(), all = kinds(scene, culler), one = new Set();
   for (const o of all) for (const m of [].concat(o.material)) {
     const n = m.clippingPlanes && (!m.isShaderMaterial || m.clipping) ? m.clippingPlanes.length : 0, k = m.id + '|' + (o.isInstancedMesh ? (o.instanceColor ? 2 : 1) : 0);
@@ -37,12 +37,12 @@ export async function compileAll(renderer, scene, cam, culler = null, onStep = n
     if (!gently) { renderer.compile({ traverse: f => list.forEach(f), traverseVisible() {} }, cam, scene); continue; }
     for (let i = 0; i < list.length; i += gently.few) { const part = list.slice(i, i + gently.few); renderer.compile({ traverse: f => part.forEach(f), traverseVisible() {} }, cam, scene); await gently.rest(); }
   }
-  delete scene.traverseVisible; renderer.clippingPlanes = was; renderer.render(none, cam); renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = auto; rt.dispose();
+  delete scene.traverseVisible; renderer.clippingPlanes = was; renderer.render(none, cam); renderer.setRenderTarget(prev); renderer.shadowMap.autoUpdate = auto; rt.dispose(); if (asked) asked();
   return new Promise(done => {
-    if (!renderer.extensions.get('KHR_parallel_shader_compile')) return done();
+    if (!late && !renderer.extensions.get('KHR_parallel_shader_compile')) return done();
     const t0 = performance.now(), P = renderer.info.programs.slice(), wait = () => {
-      const left = P.filter(p => !p.isReady()).length; if (onStep) onStep(1 - left / Math.max(1, P.length));
-      if (left && performance.now() - t0 < 60000) setTimeout(wait, 30); else done();
+      const left = P.filter(late || (p => !p.isReady())).length; if (onStep) onStep(1 - left / Math.max(1, P.length));
+      if (left && performance.now() - t0 < 60000 && !(stop && stop())) setTimeout(wait, 30); else done();
     };
     wait();
   });
@@ -62,7 +62,7 @@ function samples(renderer, scene, culler) {
   }
   return [...by.values()].map(e => e[0]);
 }
-export function warmUp(renderer, scene, culler = null, per = 260, onStep = null, T = null) {   // (onStep(k): how far it is, 0-1, for the loading bar; T: a rehearsal that follows, rehearse.js: its target, and one triangle of each)
+export function warmUp(renderer, scene, culler = null, per = 260, onStep = null, T = null, stop = null) {   // (stop(): the rest is left out; onStep(k): how far it is, 0-1, for the loading bar; T: a rehearsal that follows, rehearse.js: its target, and one triangle of each)
   return new Promise((done) => {
     const L = 31, all = samples(renderer, scene, culler), lights = [], root = culler ? culler.root : null;
     scene.traverse(o => { if (o.isLight) lights.push(o); });
@@ -84,8 +84,8 @@ export function warmUp(renderer, scene, culler = null, per = 260, onStep = null,
         for (const o of lights) o.layers.disable(L);
       } catch (e) { if (root) root.children = kids; console.warn('warm-up step failed', e); }
       i += per; if (onStep) onStep(Math.min(1, i / Math.max(1, all.length)));
-      if (i < all.length) rest().then(step); else { if (!T) rt.dispose(); done(); }
+      if (i < all.length && !(stop && stop())) rest().then(step); else { if (!T) rt.dispose(); done(); }
     };
-    step();
+    if (stop && stop()) { if (!T) rt.dispose(); done(); } else step();
   });
 }

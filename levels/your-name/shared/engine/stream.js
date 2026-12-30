@@ -20,7 +20,7 @@ const HEAVY = 1.2e6;                             // bytes of one shape that woul
 const HELP = 320e3, MUCH = 1.5e6;               // bytes a frame: usually, and when something is needed soon
 
 const geoBytes = (g) => { let n = g.index ? g.index.array.byteLength : 0; for (const k in g.attributes) { const a = g.attributes[k]; n += (a.isInterleavedBufferAttribute ? a.data.array : a.array).byteLength; } return n; };
-const onCard = (g) => { const l = g._listeners && g._listeners.dispose; return !!(l && l.length); };        // (three.js listens for the end of every shape it has sent)
+export const onCard = (g) => { const l = g._listeners && g._listeners.dispose; return !!(l && l.length); };        // (three.js listens for the end of every shape it has sent)
 const texBytes = (t) => { const i = t.image; return i && i.width ? Math.max(i.width * i.height * 4, i.data ? i.data.byteLength : 0) : 0; };
 function pictures(o, out, prop) {
   for (const m of [].concat(o.material || [], o.customDepthMaterial || [])) {
@@ -85,7 +85,8 @@ function given(S, L, drawn, own, stub) {
 }
 
 // a small scene of stand-ins: drawing it, none of their triangles, sends their buffers to the card
-const STAND = new THREE.Scene(), EYE = new THREE.PerspectiveCamera(), NONE = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, fog: false }), DOT = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), NOTHING = { start: 0, count: 0 };
+// (NONE: a program of two lines, one and the same for every kind of shape: nothing is to be waited for here)
+const STAND = new THREE.Scene(), EYE = new THREE.PerspectiveCamera(), NONE = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'in vec3 position; void main() { gl_Position = vec4(position, 1.); }', fragmentShader: 'precision mediump float; out vec4 c; void main() { c = vec4(0.); }', colorWrite: false, depthWrite: false }), DOT = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), NOTHING = { start: 0, count: 0 };
 
 export class Stream {
   constructor(renderer, culler, start, end, room = 0) {
@@ -239,19 +240,20 @@ export class Stream {
     this.empty = [...this.pics.keys()].filter(t => !need.has(t.source)); for (const t of this.empty) t.source.dataReady = false;
   }
   trim() { for (const t of this.empty || []) { t.source.dataReady = true; t.dispose(); } this.empty = null; }
-  // everything the first bars show, before the start; the title or the card is up, so the helpings are larger
-  prime(b, onStep = null) {
-    this.trim(); if (this.album) for (const t of this.views(this.items).L) this.queue.push({ t }); for (const it of this.heavy) this.want(it, false); this.advance(b, 14); while (this.at < this.fit) { const it = this.items[this.at++]; if (this.whole || it.b1 >= this.start - BEHIND) this.want(it, false); } return this.flush(onStep); }
+  // everything the first bars show, before the start; the title or the card is up, so the helpings are larger. What is seen first goes first; stop(): when that is over there, the rest goes while the line runs (tick)
+  prime(b, onStep = null, stop = null) {
+    this.trim(); this.advance(b, 14); const near = this.queue.length; if (this.album) for (const t of this.views(this.items).L) this.queue.push({ t }); for (const it of this.heavy) this.want(it, false); while (this.at < this.fit) { const it = this.items[this.at++]; if (this.whole || it.b1 >= this.start - BEHIND) this.want(it, false); } return this.flush(onStep, stop && ((left, all) => stop() && left <= all - near)); }
   // (rehearse.js goes through all of it: where there is no room, what it has passed is given back at once; from: the place the line will start at)
   shed(b, from) { for (const d of this.all) { if (d.end + BEHIND > b) break; if (d.g && d.from > from + 14 && this.has(d)) this.give(d); } }
-  flush(onStep = null) {
+  flush(onStep = null, stop = null) {
     const all = Math.max(1, this.queue.length + this.hot.length);
     return new Promise(done => { const step = () => { const t = performance.now(); let more; do more = this.send(this.gentle ? 1.5e6 : 4e6); while (more && !this.gentle && this.hot.length + this.queue.length && performance.now() - t < 14);
-      if (onStep) onStep(1 - (this.queue.length + this.hot.length) / all); if (more) (this.hot.length + this.queue.length ? rest().then(step) : setTimeout(step, 4)); else done(); }; step(); });
+      if (onStep) onStep(1 - (this.queue.length + this.hot.length) / all); if (more && stop && stop(this.hot.length + this.queue.length, all)) { this.owes = true; done(); } else if (more) (this.hot.length + this.queue.length ? rest().then(step) : setTimeout(step, 4)); else done(); }; step(); });
   }
   advance(b, ahead) { while (this.at < this.items.length && this.items[this.at].b0 <= b + ahead) { const it = this.items[this.at++]; if (it.b1 >= this.start - BEHIND) this.want(it, false); } }      // (long behind the place this try starts from: only if the camera comes to look its way)
   // once a frame, just after a picture is drawn (the culler's view is this picture's)
   tick(b) {
+    if (this.owes && !this.hot.length && !this.queue.length && !this.away && !this.part.size) { this.owes = false; this.release(); }
     if (!this.pics || this.whole && !this.hot.length && !this.queue.length && this.at >= this.items.length) return;          // (its programs are still being built; or all of it is there)
     this.advance(b, AHEAD);
     // the camera may look further than that (the sky shots, the high views): whatever is nearly in the picture is wanted at once

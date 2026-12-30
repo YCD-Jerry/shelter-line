@@ -25,12 +25,13 @@ import { SKY } from './engine/skies.js';
 import { Guide } from './engine/guide.js';
 import { LOOK, LOOKCFG, GRADE, cutByCard, cutting } from './engine/look.js';
 import { early } from './engine/early.js';
+import { Unready } from './engine/unready.js';
 import { sunShadow } from './engine/shadow.js';
 import { Rewind } from './engine/rewind.js';
 import { Culler } from './engine/cull.js';
 import { Twins } from './engine/twins.js';
 import { joinWoods } from './engine/woods.js';
-import { Stream } from './engine/stream.js';
+import { Stream, onCard } from './engine/stream.js';
 import { smaller } from './engine/smaller.js';
 import { pack, strip } from './engine/pack.js';
 import { compileAll, warmUp } from './engine/warm.js';
@@ -106,7 +107,7 @@ function govern(ms) {
 // (a quarter of the time is left over: a card that is not driven that hard runs slower, and for a while there is another part to be built beside the play)
 const gauge = { load: 0, ms: 0, js: 0 };
 async function weigh(b) {
-  const gl = renderer.getContext(); let best = 1e9, js = 0; for (let n = 0; n < 2; n++) { draw(b, 0); await caughtUp(gl); const t = performance.now(); for (let i = 0; i < 4; i++) draw(b, 0); const j = (performance.now() - t) / 4; await caughtUp(gl); const ms = (performance.now() - t) / 4; if (ms < best) { best = ms; js = j; } if (best < 12) break; }
+  const gl = renderer.getContext(); let best = 1e9, js = 0; for (let n = 0; n < 2; n++) { draw(b, 0); await caughtUp(gl, cut); const t = performance.now(); for (let i = 0; i < 4; i++) draw(b, 0); const j = (performance.now() - t) / 4; await caughtUp(gl, cut); const ms = (performance.now() - t) / 4; if (ms < best) { best = ms; js = j; } if (best < 12) break; }
   if (best > gauge.ms) { gauge.ms = best; gauge.js = js; }
 }
 function suit() {
@@ -144,9 +145,9 @@ function burst({ x, y, z }) {
 const guide = new Guide(scene, P, yAt, LINE_W), CLEAN = 0.06 / SPB;      // the guide line (settings; ?guide in the address): engine/guide.js. A corner within CLEAN of its beat lights the yellow square
 
 // ---------------------------------------------------------------- the run
-const music = new Music({ mute: MUTE }), judge = new Judge(WINDOW, SPB), world = new World(scene, PLACES, { low: low() }); if (!low()) sunShadow(renderer, world.sun); kinds(renderer); if (!Q.has('dots')) cutByCard(renderer); let state = 'load', since = 0, rewind, culler, stream, R, holdAt = AT, fails = 0, busy = null, holdB = null;
+const music = new Music({ mute: MUTE }), judge = new Judge(WINDOW, SPB), world = new World(scene, PLACES, { low: low() }); if (!low()) sunShadow(renderer, world.sun); const unready = new Unready(renderer, scene, () => ahead); kinds(renderer); if (!Q.has('dots')) cutByCard(renderer); let state = 'load', since = 0, rewind, culler, stream, R, holdAt = AT, fails = 0, busy = null, holdB = null;
 // (the card's programs, translated while the level is built: engine/early.js)
-const ahead = Q.has('late') || Q.has('debug') || low() ? null : early(renderer.getContext(), Q.has('record') ? null : new URL('programs.json', document.baseURI), () => LOOKCFG.phone ? cutting() ? 'cut' : 'dots' : 'pc', { first: UNTIL < END, start: START1, none: SINCE !== null, many: coarse ? 6 : clamp((navigator.hardwareConcurrency || 8) - 4, 6, 12), ...far && { done: () => far.say('fed'), ...BEHIND && { turn: () => new Promise(r => far.on('feed', r)), kind: async (many) => { if (!played) return many; await calm(); return 1; } } } });
+const ahead = Q.has('late') || Q.has('debug') || low() ? null : early(renderer.getContext(), Q.has('record') ? null : new URL('programs.json', document.baseURI), () => LOOKCFG.phone ? cutting() ? 'cut' : 'dots' : 'pc', { first: UNTIL < END, start: START1, none: SINCE !== null, many: coarse ? 6 : clamp((navigator.hardwareConcurrency || 8) - 4, 6, 12), ...far && { done: () => far.say('fed'), ...BEHIND && { turn: () => new Promise(r => far.on('feed', r)), kind: async (many) => { if (!played || hurried) return many; await calm(); return coarse ? 1 : Math.min(3, many); } } } });
 const SAVES = [...(CHART.saves || CHART.checkpoints || []).map(s => ({ ...s })), ...(CHART.crowns || []).map(c => ({ ...c, crown: true }))].sort((a, b) => a.beat - b.beat);
 // cp: where to start from: { b, own, crowns, gems } (own: from this beat on the player plays): what had been taken by then stays taken
 let opened = false;      // (what comes before the song is seen once: after a fall one starts at the song)
@@ -288,7 +289,7 @@ function frame(now, blind = false) {
   if (ACTS) ui.ask(state === 'play' && acts.long); ui.passing(state === 'play' && (WATCH || b < START)); if (SCORE) { if (b < CUTB - 3) cutNow = false; music.score(state === 'play' && b >= SCORE.beat && b < CUTB && !cutNow ? (b - SCORE.beat) * SPB : null); } music.ambient(state === 'play' ? b : null); if (LEVEL.says) ui.say(state === 'play' ? (LEVEL.says.find(q => b >= q[0] && b < q[1]) || [])[2] || null : null);
   guide.update(b, (SET.guide || GUIDE) && state !== 'title', dt, R.head);
   SKINU.uSkP.value.x += dt; drawLine(); drawOther(b); aim(b, dt); if (!blind) draw(b, dt); lift(dt); if (over) { over = false; if (!WATCH && !R.jump && !R.auto) ui.stopped(0); const sum = tally(100, true); if (sum.perfect) save('perfect', true); if (!film('next', canvas, { ...sum, watch: WATCH, part: R.jump, all: sum.allGems, falls: fails, word: ui.verdict(sum), marks: (CHART.crowns || []).map(c => pctAt(c.beat)) })) { result(100, true); set('end'); } }      // (now, while the picture is still there to be kept)
-  guide.look(renderer, post, cam, now, R.head); stream.tick(b); govern(gap);
+  guide.look(renderer, post, cam, now, R.head); stream.tick(b); govern(gap); if (unready.on && (fpsN & 15) === 0 && !(ahead ? ahead.pending().size : unready.left)) { unready.on = false; if (ahead) ahead.settle(); } unready.left = 0;
 }
 
 let hidden = 0;      // (goes along unseen, two/shell.js: every third picture is enough then, or the one that is seen comes late)
@@ -333,23 +334,37 @@ async function rehearse(T, onStep) {
   // than that one was: then these alone, in that one's view, and a phone need not look for its shapes either)
   const news = ahead && ahead.news, sure = !!news && SINCE === null && !!news.view && ahead.sure() && (innerHeight > innerWidth) === LOOKCFG.phone && cam.aspect <= news.view * 1.02, told = sure && LOOKCFG.phone ? stream.told(news.used) : null;
   const known = news && new Set(LOOKCFG.phone && (stream.whole || told) ? news.kinds : [...news.kinds, ...news.shapes]); let i = Math.round((BASE - OPEN) / STRIDE) - 1; if (sure) { cam.aspect = news.view; cam.updateProjectionMatrix(); }
-  for (let b = BASE; b < to; b += STRIDE) { i++; const look = !known || !sure && i % (SINCE !== null ? 2 : 4) === 0 || known.has(i);
+  for (let b = BASE; b < to; b += STRIDE) { if (cut()) { T.cut = true; break; } i++; const look = !known || !sure && i % (SINCE !== null ? 2 : 4) === 0 || known.has(i);
     const dt = secAt(b + STRIDE) - secAt(b); if (b < END) { stepLine(b); collect(b); } else { R.steer.head(b, R.head); R.beat = b; }
     lineGroup.visible = b >= START; LOOK.uLkHead.value.set(R.head.x, R.head.z); LOOK.uLkLine.value.set(lineColour(b)); world.update(b, dt, R.head); tick(dt); guide.update(b, SET.guide || GUIDE, dt, R.head); if (look) { drawLine(); drawOther(b); aim(b, dt); const { made, kinds } = T;
     if (world.instead) draw(b, dt); else T.picture(scene, cam, culler, world.pre); T.note(i, made, kinds); }
     const load = look ? T.tris + T.calls * 600 : 0; if (BEHIND) gauge.most = Math.max(gauge.most || 0, load); else if (GOV.on && !document.hidden && load > Math.max(4e5, gauge.load * 1.2)) { gauge.load = load; await weigh(b); }
     if (!stream.whole && b > shed) { shed = b + 4; stream.shed(b, from); }
-    const now = performance.now(); if (now - t > (BEHIND && !alone ? 8 : 24)) { js += now - t; onStep((b - BASE) / (to - BASE)); if (now - slow > 400) { await caughtUp(gl); slow = performance.now(); } else await rest(); t = performance.now(); }
+    const now = performance.now(); if (now - t > (BEHIND && !alone ? 8 : 24)) { js += now - t; onStep((b - BASE) / (to - BASE)); if (now - slow > 400) { await caughtUp(gl, cut); slow = performance.now(); } else await rest(); t = performance.now(); }
   }
-  CURTAIN.down = false; if (Q.has('record')) { T.news.view = cam.aspect; T.news.used = stream.tell(T.used, T.worn); } if (ahead) ahead.heard(T.news); opened = was; await caughtUp(gl); T.took = { script: Math.round(js), all: Math.round(performance.now() - t0), made: T.made, sure }; return told;
+  CURTAIN.down = false; if (Q.has('record')) { T.news.view = cam.aspect; T.news.used = stream.tell(T.used, T.worn); } if (ahead) ahead.heard(T.news); opened = was; await caughtUp(gl, cut); T.took = { script: Math.round(js), all: Math.round(performance.now() - t0), made: T.made, sure, cut: !!T.cut }; return told;
 }
 // FIRST: how much of the song is there to be before it begins. All that was planned (tools/first.cjs), or, on a quick device, less: as soon as what stands plays longer
 // than the one after it still needs by the look of it, and a good deal over, for a guess may be wrong and a stop in the middle of the song is the last thing anybody wants
-// The very beginning (START1): one place at the least, and more, up to the beat that was planned, while it is early enough for the player to be in the song some twelve seconds after the tap. (Jerry, 12-30: a balance, no fixed number; to run smoothly with the sound comes first)
-const waited = () => far.given.n + performance.now() - born, born = performance.now();
+// The very beginning (START1): one place at the least, and more, up to the beat that was planned, while it is early enough.
+// Jerry, 12-30: at most TEN SECONDS from the tap to the opening picture, ready or not; it stands there until the player taps once more, and until then everything goes on being got ready, first of all what
+// the opening needs. So first the opening picture is drawn (load, the first picture), with what is seen in it; when all the rest is done too, or it is time, the page takes its waiting screen away ('stands').
+// Whoever taps before all is done is not kept waiting: what is missing is done while the song plays. Programs that are not translated leave their things out of the picture until they are (unready.js), shapes
+// and pictures go over as the line comes near them (stream.js), and what the rehearsal has not come to is met for the first time in play.
+// waited: since the song was chosen, in ms (0: the menu is still open; null: nobody waits for this one). gone: the player has tapped. hurried: this one is built behind another whose end is near. cut(): time to go on with what there is
+const STANDS = 9000; let tapped = far && far.given.waits !== null ? performance.now() - far.given.waits : null, hurried = 0, hurryAt = OPEN, gone = false; const waited = () => tapped === null ? 0 : performance.now() - tapped, cut = () => gone || hurried > 0 || !PICTURE && tapped !== null && waited() > STANDS;
+if (far) { far.on('tapped', ({ ms }) => { if (tapped === null) tapped = performance.now() - ms; }); far.on('hurry', ({ b }) => { if (!hurried) { hurried = performance.now(); hurryAt = b; if (ahead && stream && stream.pics) ahead.order(needed(b)); } }); { const t = setInterval(() => { if (R && state !== 'load') clearInterval(t); else far.say('beat'); }, 1000); } }      // (beat: it is alive)
+// which program is needed first, from beat b on: the line and the sky, then thing by thing as the line comes to it, the large ones first; last of all what lies behind it
+function needed(b) {
+  const by = new Map(), prop = renderer.properties, note = (o, r) => o.traverse(q => { for (const m of [].concat(q.material || [], q.customDepthMaterial || [])) { const P = prop.has(m) && prop.get(m).programs; if (P) for (const p of P.values()) { const was = by.get(p.program); if (was === undefined || r < was) by.set(p.program, r); } } });
+  for (const c of scene.children) if (c !== world.root) note(c, -1e6); for (const it of stream.items) note(it.q.o, (it.b1 < b - 4 ? 1e6 : 0) + Math.max(b, it.b0) - Math.min(500, it.q.r) / 1000); return (p) => by.get(p) ?? 1e9;
+}
+// (is there a program that was asked for and is not ready?)
+const unripe = (q) => ahead ? ahead.late(q) : !q.isReady(), missing = () => ahead ? ahead.pending().size > 0 : renderer.info.programs.some(unripe), PICTURE = !!far && (!BEHIND || START1);
+const nearly = (b) => { if (ahead) for (const p of ahead.pending()) if (!(p.rank > b)) return false; return true; };
 let behindSecs = Infinity; if (FIRST) far.on('behind', ({ secs }) => { behindSecs = secs; });
 function enough(from) {
-  const b = from - 4.01; if (b > UNTIL || SINCE !== null && secAt(b) - secAt(BASE) > 75) { UNTIL = Math.min(UNTIL, b); return true; } if (START1) { if (b < UNTIL - 0.1 && (secAt(b) - secAt(BASE) < 7 || (BEHIND || waited() < 6000))) return false; UNTIL = b; return true; } if (EXACT) { if (b < UNTIL - 0.1) return false; UNTIL = b; return true; } if (secAt(b) - secAt(BASE) < 38) return false; const own = BEHIND ? 0 : (performance.now() - built) / 1000 * 0.7;      // (own: what this one still has to do before it can begin. The one in the middle takes over from one that is playing by then)
+  const b = from - 4.01; if (b > UNTIL || SINCE !== null && secAt(b) - secAt(BASE) > (waited() > 3500 ? 25 : 75)) { UNTIL = Math.min(UNTIL, b); return true; } if (START1) { if (b < UNTIL - 0.1 && (secAt(b) - secAt(BASE) < 15 || waited() < 3500)) return false; UNTIL = b; return true; } if (EXACT) { if (b < UNTIL - 0.1) return false; UNTIL = b; return true; } if (secAt(b) - secAt(BASE) < 38) return false; const own = BEHIND ? 0 : (performance.now() - built) / 1000 * 0.7;      // (own: what this one still has to do before it can begin. The one in the middle takes over from one that is playing by then)
   if (own + secAt(b) - secAt(BASE) < behindSecs * 1.35 + 10) return false; UNTIL = b; return true;
 }
 let built = 0, swept = 0; const sweep = () => { const n = performance.now(); if (n - swept > 6000) { if (swept) tidy(); swept = n; } };
@@ -360,21 +375,26 @@ async function load() {
   at('pack'); if (!Q.has('tiles')) await walk(joinWoods(scene, world.root)); progress.at('pack', 0.25); { const T = new Twins(world.root, START1 ? 6e4 : undefined); await walk(pack(world.root, (was, is) => T.of(was, is))); progress.at('pack', 0.5); await T.end(walk); } forget(); if (BEHIND) tidy(); progress.at('pack', 0.75);
   world.update(OPEN, 0, { x: 0, y: 0, z: 0 }); twoFaces(renderer, (f) => scene.traverse(f)); rewind = new Rewind([world], [renderer, scene, lineGroup, guide.g, post]); culler = new Culler(scene, world.root, world.sun); renderer.setOpaqueSort(culler.order); await walk(rewind.take()); culler.mark();
   stream = new Stream(renderer, culler, OPEN, END, ROOM); newRun(origin()); if (R.cp.b > START) world.skipTo(R.cp.b); scene.updateMatrixWorld();
-  at('programs'); if (BEHIND) { stream.gentle = true; gated(async () => { if (alone) return breather(); await caughtUp(renderer.getContext()); if (played) await calm(); }); }      // (another part is being played: the card is given little at a time)
-  await compileAll(renderer, scene, cam, culler, step('programs'), BEHIND ? { few: 10, rest } : null); strip(renderer, (f) => culler.shapes(f)); if ((LOOKCFG.phone || low()) && !Q.has('whole')) smaller(renderer, scene); stream.learn();
-  at('send'); if (stream.whole) await stream.prime(R.cp.b, step('send')); else stream.hollow(scene, R.cp.b);
-  const T = REHEARSE ? new Rehearsal(renderer, post) : null; at('warm'); await warmUp(renderer, scene, culler, BEHIND ? 8 : 260, step('warm'), T);
-  at('rehearse'); if (T) { stream.tall = innerHeight > innerWidth; const told = await rehearse(T, step('rehearse')); T.end(); window.__review.rehearsal = T.took; if (!stream.whole) stream.only(T.used, T.worn, told); reset(origin()); resize(); } else if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); }
-  at('fill'); if (!stream.whole || stream.every) await stream.prime(R.cp.b, (k) => progress.at('fill', k * 0.7)); if (REHEARSE) { suit(); draw(R.cp.b, 0); if (BEHIND) await rest(); post.keep(); post.show(post.kept, 0.5); post.drop(); draw(R.cp.b, 0); await caughtUp(renderer.getContext()); } stream.release(); if (BEHIND) { await rest(); tidy(); }
-  if (far && UNTIL < END && !BEHIND) await steady(); mark('song'); await tune; await reel.ready; if (ahead) ahead.end(); progress.end(REHEARSE); { const shut = ui.closed(); if (far && !BEHIND) { await rest(); if (!START1) tidy(true); await rest(); } await shut; }      // (beside the page there is time for it while the page puts its loading screen away)
+  at('programs'); if (BEHIND) { stream.gentle = true; gated(async () => { if (alone || hurried) return breather(); await caughtUp(renderer.getContext()); if (played) await calm(); }); }      // (another part is being played: the card is given little at a time)
+  { const from = () => hurried ? hurryAt : R.cp.b; await compileAll(renderer, scene, cam, culler, step('programs'), BEHIND ? { few: 10, rest } : null, () => { if (ahead) ahead.order(needed(from())); }, () => { const near = !ahead || nearly(from() + 8); return BEHIND && tapped === null && !PICTURE ? hurried > 0 && (near || performance.now() - hurried > 4000) : ahead ? near || waited() > STANDS - 1500 : waited() > 5000; }, unripe);
+    unready.on = !!ahead; for (const c of scene.children) if (c !== world.root) c.traverse(o => { for (const m of [].concat(o.material || [])) unready.need(m); }); } strip(renderer, (f) => culler.shapes(f), null, unripe); if ((LOOKCFG.phone || low()) && !Q.has('whole')) smaller(renderer, scene); stream.learn();
+  // the first picture: what is seen in it goes over first, and it stays on the screen while the rest is done
+  const gl = renderer.getContext(); if (PICTURE) { at('send'); await stream.prime(R.cp.b, null, () => true); world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); draw(R.cp.b, 0); await caughtUp(gl, () => waited() > STANDS); post.away = true; mark('picture');
+    const t = setInterval(() => { if (waited() > STANDS || state !== 'load') { clearInterval(t); far.say('stands'); } }, 50); }
+  // (what was left out of it for want of its program: once more when they are there, or when it is to be shown)
+  { const again = () => { if (!unready.left || !PICTURE) return; unready.left = 0; post.away = false; draw(R.cp.b, 0); post.away = true; }; let told = false; while (missing() && !cut()) { await new Promise(r => setTimeout(r, 20)); if (!told && waited() > STANDS - 60) { told = true; again(); } } if (!gone) again(); }
+  if (!missing()) { if (unready.on) strip(renderer, (f) => culler.shapes(f), onCard, unripe); unready.on = false; if (ahead) ahead.settle(); } else if (ahead) { ahead.pace(coarse ? 2 : 4); ahead.calm = () => state === 'play' ? R.beat + 14 : 1e9; }
+  at('send'); if (stream.whole) await (PICTURE ? stream.flush(step('send'), cut) : stream.prime(R.cp.b, step('send'), cut)); else { if (PICTURE) stream.back(R.cp.b); stream.hollow(scene, R.cp.b); }
+  const T = REHEARSE ? new Rehearsal(renderer, post) : null; at('warm'); await warmUp(renderer, scene, culler, BEHIND ? 8 : 60, step('warm'), T, cut);
+  at('rehearse'); if (T) { stream.tall = innerHeight > innerWidth; const told = await rehearse(T, step('rehearse')); T.end(); window.__review.rehearsal = T.took; if (!stream.whole && !T.cut) stream.only(T.used, T.worn, told); reset(origin()); resize(); } else if (R.cp.b > START) reset(R.cp); else { world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); }
+  at('fill'); if (!stream.whole || stream.every) await stream.prime(R.cp.b, (k) => progress.at('fill', k * 0.7), cut); post.away = false; if (REHEARSE) { suit(); draw(R.cp.b, 0); if (BEHIND) await rest(); if (!cut()) { post.keep(); post.show(post.kept, 0.5); post.drop(); draw(R.cp.b, 0); await caughtUp(gl, cut); } } stream.release(); if (BEHIND) { await rest(); tidy(); }
+  mark('song'); await tune; await reel.ready; if (ahead) ahead.end(); progress.end(REHEARSE && !cut()); if (!gone) { const shut = ui.closed(); if (far && !BEHIND) { await rest(); if (!START1) tidy(true); await rest(); } await shut; }      // (beside the page there is time for it while the page puts its loading screen away)
   document.documentElement.classList.remove('loading');
   mark('ready'); { const B = window.__bring; if (B) { B.end(); if (Q.has('times') || Q.has('debug')) B.show(); } } set('title'); canvas.classList.add('on'); const on = film('ready', play, !!SET.auto, () => state === 'play' ? (secAt(END) - secAt(R.beat)) / music.rate : Infinity), goes = on === 'go' && await music.can(); if (on) document.body.classList.add('film'); const place = soon !== null ? { pct: soon } : on && film('place'); if (SINCE !== null) R.last = R.cp; else if (place && place.pct > 0) { if (WATCH) reset({ b: beatOf(place.pct), crowns: 0, gems: 0, jump: true }); else jump(place.pct); } if (on === 'go' && !goes) film('title');
   if (BEHIND) { gated(null); return; } requestAnimationFrame(turning); if (Q.has('check') || on === 'check') inspect(); else if (goes || WATCH && on && on !== 'rest' || SET.auto && (AT !== null || Q.has('go'))) play();      // (in the film one part goes on into the next by itself: the door opens on a line that already runs)
 }
 
 // ---------------------------------------------------------------- from one to the other (two/shell.js)
-// steady: the first stretch is there, but the card may still be busy with the programs of the whole: nobody is to begin before eight pictures in a row come in time
-async function steady() { let good = 0, last = 0, over = false; far.on('all fed', () => { over = true; }); while (good < 8 && !over) { const t = await new Promise(requestAnimationFrame); draw(R.cp.b, 0); good = last && t - last < 40 ? good + 1 : 0; last = t; } }
 // carry: how the run stands, as plain numbers. adopt: the whole level is put where the first stretch is now, the last beats before it played once more
 // unseen, so that what answered a tap or was set going there is on its way here too. take: only the run itself, a moment before the page shows this one instead
 let asleep = BEHIND, drawn = 0, saidAt = 0;
@@ -400,7 +420,7 @@ if (far) {
   far.on('wake', () => { if (!asleep) return; asleep = false; seen = performance.now(); turnedAt = 0; requestAnimationFrame(turning); }); if (FIRST) addEventListener('resize', () => { if (asleep && R && state !== 'load') requestAnimationFrame(() => draw(R.beat, 0)); });
   // (t: when the finger came down, by the page's clock. What was tapped while this one was being put in its place is done at its own beat)
   far.on('tap', ({ t, key }) => { t -= music.D; if (state !== 'play' || SET.auto || WATCH || R.beat < START) return press({ timeStamp: t }, key); const b = music.beatAt(t) - music.latency / SPB; if (b - R.beat > 0.3) { stepLine(b); if (R.alive) collect(b); } when(t); });
-  far.on('key', ({ code, body, ...e }) => { document.activeElement = body ? document.body : null; typing({ ...e, code, timeStamp: performance.now(), preventDefault() {} }); }); far.on('go', play);
+  far.on('key', ({ code, body, ...e }) => { document.activeElement = body ? document.body : null; typing({ ...e, code, timeStamp: performance.now(), preventDefault() {} }); }); far.on('go', () => { if (state === 'load') gone = true; else if (state === 'title') play(); });
 }
 
 window.__review = {
@@ -409,4 +429,5 @@ window.__review = {
   hold: (b) => { holdAt = b; }, gems: () => ({ got: R.gems, total: (CHART.gems || []).length }), crowns: () => R.crowns, fails: () => fails, fps: () => fps, ready: () => state === 'title', camOverride: (v) => { C.over = v; },
   run: () => R, guide: () => guide, reset: (b) => { reset({ b, crowns: 0, gems: 0 }); }, points: () => R.steer.pts, tapAt, rewind: () => rewind, culler: () => culler, stream: () => stream, missed: () => world.missed, rules: { P, LASTC, Steer, hopAt, yAt, distToPath, STRAY },
 };
-load();
+// (a load that broke off would leave the page waiting for ever: two/shell.js, lost)
+load().catch((e) => { if (!far) throw e; console.warn(e); far.say('lost', { why: String(e && e.message || e) }); }); if (far) canvas.addEventListener('webglcontextlost', () => { if (state === 'load') far.say('lost', { why: 'the card' }); });

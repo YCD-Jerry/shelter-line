@@ -148,7 +148,9 @@ export class Post {
     this.ldr = ow > w * 1.02 ? mk(w, h, { type: THREE.UnsignedByteType }) : null;
     this.rts = [...(this.ldr ? [this.ldr] : []), this.scene, ...(ao ? [this.scene.depthTexture, this.ao, this.aot] : []), this.b2, this.b2t, this.b4, this.b8, this.b8t, this.b16, this.b16t];
   }
-  run(p, target) { this.r.setRenderTarget(target); this.r.render(p.s, this.cam); }
+  run(p, target) { this.r.setRenderTarget(target || this.aside()); this.r.render(p.s, this.cam); }
+  // away: what is drawn is not for the screen, on which a picture is to stay (main.js, load)
+  aside() { if (!this.away) { if (this.off) { this.off.dispose(); this.off = null; } return null; } return this.off || (this.off = new THREE.WebGLRenderTarget(this.W, this.H, { depthBuffer: false })); }
   blur(src, tmp, sigma) {
     const u = this.blurP.u; sigma = Math.max(0.6, Math.min(sigma, 5.5));
     if (this.sig !== sigma) {
@@ -182,7 +184,7 @@ export class Post {
     u.px.value.set(1 / this.W, 1 / this.H);
     this.run(this.final, this.ldr); if (this.ldr) this.show(this.ldr);
   }
-  last(target) { if (this.other) { this.other.draw(this.r, target, this.W / this.H); this.r.setRenderTarget(target); } else this.run(this.final, target); }
+  last(target) { if (this.other) { this.other.draw(this.r, target || this.aside(), this.W / this.H); this.r.setRenderTarget(target); } else this.run(this.final, target); }
   show(rt, k = 1) {
     const u = this.up.u, a = (this.out.w / this.out.h) / (rt.width / rt.height); u.fit.value.set(Math.min(1, a), Math.min(1, 1 / a));       // (the phone was turned since: the middle of it)
     u.t.value = rt.texture; u.px.value.set(1 / rt.width, 1 / rt.height); u.sharp.value = Math.min(1, Math.max(0, (this.out.w / rt.width - 1) / 0.35)); u.k.value = k;
