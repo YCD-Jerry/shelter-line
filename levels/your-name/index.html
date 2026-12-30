@@ -135,9 +135,9 @@ function keep() {
   if (kept.size || ONE || checks.length || Q.has('check') || !room()) return; noted(true); build((now + 1) % PARTS.length);
 }
 // While somebody is still choosing, the beginnings of the other songs are built one after the other, each only as far as it takes to start (start): the one that takes longest first. The first song, which
-// most begin with, has the lead: they come after its own beginning stands, and go as soon as something is played
+// most begin with, has the lead: they come after all of it stands, and go as soon as something is chosen. Not on a telephone, for the memory they take: there only the song somebody looks at is built (slide)
 const ORDER = ['ch3', 'ch2', 'ch4', 'ch1'];
-function stock() { if (!menuOn || ONE || Q.has('check') || !spacious() || [...kept.values()].some(k => !k.stands)) return; const p = ORDER.find(p => PARTS.includes(p) && p !== PARTS[now] && !kept.has(PARTS.indexOf(p))); if (p) build(PARTS.indexOf(p), true); }
+function stock() { if (!menuOn || ONE || finger || Q.has('check') || !spacious() || [...kept.values()].some(k => !k.stands)) return; const p = ORDER.find(p => PARTS.includes(p) && p !== PARTS[now] && !kept.has(PARTS.indexOf(p))); if (p) build(PARTS.indexOf(p), true); }
 function build(n, start = false) {
   const f = document.createElement('iframe'), k = { n, f, start, stands: false }; kept.set(n, k);
   f.title = $('chapter').title; f.allow = $('chapter').allow; f.tabIndex = -1; f.style.visibility = 'hidden';
