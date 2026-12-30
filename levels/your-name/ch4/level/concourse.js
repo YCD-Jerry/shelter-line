@@ -36,7 +36,7 @@ const piers = []; for (let u = -46; u <= HALL.END; u += HALL.BAY) piers.push(u);
 // the sun: forty degrees up, before us on the right, so that it comes in by the windows over the gates and meets us
 const RY0 = 46.68 * D, SUN = ((a, h) => ({ x: 30 * sin(a), z: 30 * cos(a), y: 30 * Math.tan(h) }))(RY0 + ASKEW - 50 * D, 40 * D);
 const [N, NF] = light.noon;
-export const MORNING = [{ ...N, con: 1.32, sat: 1.18, exposure: 1.06, bloom: 0.55, sun: { colour: 0xffdfae, k: 4.2, line: 2.0, ...SUN }, sky: 0x8fabee, ground: 0xb9a692, hemi: 0.42, air: 0xdfe7f3, fog: [55, 300], film: { ...N.film, zen: 0x3a80d0, mid: 0x8fc2ea, hor: 0xf2f0ea, lit: 0xfffaf0, sunC: 0xfff0d2, sunE: 0.3, cum: 0.5, high: 0.4, flare: 0 } }, { ...NF, shade: [0.80, 0.90, 1.16], grain: 0.035, cloud: 0, leak: 0, pool: 0.1 }];
+export const MORNING = [{ ...N, con: 1.26, sat: 1.0, exposure: 0.98, bloom: 0.55, sun: { colour: 0xfff0dc, k: 2.6, line: 2.0, ...SUN }, sky: 0x98a6dc, ground: 0x8f909c, hemi: 0.42, air: 0xdfe7f3, fog: [55, 300], film: { ...N.film, zen: 0x3a80d0, mid: 0x8fc2ea, hor: 0xf2f0ea, lit: 0xfffaf0, sunC: 0xfff0d2, sunE: 0.3, cum: 0.5, high: 0.4, flare: 0 } }, { ...NF, shade: [0.80, 0.90, 1.16], grain: 0.035, cloud: 0, leak: 0, pool: 0.1 }];
 // where the way turns off to the stairs we look toward the sun: with all of it on its smooth top the blue line was white there
 export const SUNWARD = [{ ...MORNING[0], sun: { ...MORNING[0].sun, line: 0.8 } }, MORNING[1]];
 
@@ -85,10 +85,10 @@ export function* concourse(W, B0, B1, { seed = 27 } = {}) {
   const lay = (k, m, name, shadow = false) => { const o = new THREE.Mesh(k.geo(0), m); o.name = name; o.castShadow = shadow; o.receiveShadow = true; return o; }, flat = (u0, u1, t0, t1, y, m, name, down = false) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(t1 - t0, u1 - u0).rotateX(down ? PI / 2 : -PI / 2), m); o.name = name; o.receiveShadow = true; return put(o, (u0 + u1) / 2, (t0 + t1) / 2, y); };
   // ---- the floor, and the yellow line one follows over it
   // (in three parts: it ends at the walls, or the lamps would shine in the square outside)
-  const stone = L.lit(polished(groundMat(STONE(RY, p0), { colour: 0x878383, name: 'hall floor', tools: 'vec2 tilt; float dull; ' + FOOT + MIRROR_GLSL, uniforms: MIRROR })), { gloss: 0.35 }); flat(A, Z + 0.5, WING, WALL + THICK, 0, stone, 'the floor'); flat(A, END + 1.2, WALL + THICK - 0.02, BACK + 0.4, 0, stone, 'the floor behind the gates'); flat(END + 1.18, OPEN + 0.4, WALL + THICK - 0.02, DEEP + 0.4, 0, stone, 'the floor by the stairs');
+  const stone = L.lit(polished(groundMat(STONE(RY, p0), { colour: 0x686c74, name: 'hall floor', tools: 'vec2 tilt; float dull; ' + FOOT + MIRROR_GLSL, uniforms: MIRROR })), { gloss: 0.35 }); flat(A, Z + 0.5, WING, WALL + THICK, 0, stone, 'the floor'); flat(A, END + 1.2, WALL + THICK - 0.02, BACK + 0.4, 0, stone, 'the floor behind the gates'); flat(END + 1.18, OPEN + 0.4, WALL + THICK - 0.02, DEEP + 0.4, 0, stone, 'the floor by the stairs');
   for (const o of way(W, B0 - 2.4, B1 + 2.2, { kind: 'city', half: 0.72, y: 0.03 })) o.material = L.lit(twin(o.material), { gloss: 0.3 }); yield;
   // ---- the shell. The right wall is one sheet with holes (boxes set side by side show a hair of light at every joint)
-  const shell = new Kit(61), WHITE = 0xd9d2c7, side = (o) => put(o, 0, 0, 0, 0), seen = [];
+  const shell = new Kit(61), WHITE = 0xbfc0c6, side = (o) => put(o, 0, 0, 0, 0), seen = [];
   { const hole = (a, b, y0, y1) => [[a, y0], [a, y1], [b, y1], [b, y0]], outline = [[A, DOOR], [END + 1.5, DOOR], [END + 1.5, TOP + 1], [OPEN - 1.5, TOP + 1], [OPEN - 1.5, 0], [Z, 0], [Z, CEIL], [A, CEIL]], wall = plate(outline, THICK, bays.map(u => hole(u - HW, u + HW, SILL, TOP)));
     shell.at(0, 0, 0, { ry: -PI / 2 }, () => shell.add(wall, WHITE, FLAT, 0, 0, -0, { v: 0 })); }
   yield; { const o = lay(shell, L.lit(plates()), 'the wall over the gates'); /* x along u after the turn */ put(o, 0, WALL + THICK / 2, 0, 0); }
