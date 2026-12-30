@@ -21,10 +21,11 @@ if (SONGS.length !== PARTS.length) { console.error('one song for every part'); p
 // the files of these songs, each of them once
 const list = JSON.parse(read('files.json')), made = Object.fromEntries(PARTS.filter(p => (list.made || {})[p]).map(p => [p, list.made[p]])), only = (o) => Object.fromEntries(PARTS.map(p => [p, o[p]]));
 const keep = [...new Set([...PARTS.flatMap(p => list.parts[p]), ...Object.values(made).flatMap(m => [m.play, m.shell]).map(f => list.files.indexOf(f))])], own = {}; keep.forEach((k, i) => own[k] = i); keep.forEach(k => copy(list.files[k]));
+const small = {}; for (const k of keep) if ((list.small || {})[k]) { small[own[k]] = list.small[k]; copy(list.files[k].replace('/tex/', '/tex/half/')); }      // (a telephone's pictures)
 // what the page itself brings, and what is asked for only when it is needed (the tune instead of the song, if that cannot be fetched; the room behind the first card, if another song follows)
 for (const f of ['shared/wait/wait.js', 'shared/wait/comet.js', 'shared/fest.js', ...(PARTS.length > 1 ? ['shared/board.js'] : []), ...PARTS.map(p => `${p}/level/music.js`)]) copy(f);
 if (PARTS.length > 1 && PARTS.includes('ch1')) for (const f of ['shared/rest.js', ...fs.readdirSync(path.join(root, 'shared/rest')).filter(f => f.endsWith('.webp')).map(f => 'shared/rest/' + f)]) copy(f);
-write('files.json', JSON.stringify({ secs: only(list.secs), early: only(list.early), ...(Object.keys(made).length ? { made } : {}), parts: Object.fromEntries(PARTS.map(p => [p, list.parts[p].map(k => own[k])])), sizes: keep.map(k => list.sizes[k]), marks: keep.map(k => list.marks[k]), files: keep.map(k => list.files[k]), code: only(list.code) }));
+write('files.json', JSON.stringify({ secs: only(list.secs), early: only(list.early), ...(Object.keys(made).length ? { made } : {}), parts: Object.fromEntries(PARTS.map(p => [p, list.parts[p].map(k => own[k])])), sizes: keep.map(k => list.sizes[k]), marks: keep.map(k => list.marks[k]), small, files: keep.map(k => list.files[k]), code: only(list.code) }));
 
 // the songs, the takes of film, and the notes to ourselves out of the charts
 const films = o.films ? JSON.parse(fs.readFileSync(path.join(o.films, 'films.json'), 'utf8')) : {};
