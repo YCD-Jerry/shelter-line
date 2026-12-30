@@ -4,7 +4,7 @@
 //   yield* hill(W, b0, b1, { time: 'night' | 'day', crest: beat, broad, moon })     crest: the hill goes up ahead of that beat and has its edge there
 //   broad: no round top but a wide down that rolls on to both sides, for a camera that comes in from high above it
 //   turn: other mountains before the camera: the ring of them turned by so much
-//   moon: [x, z]   the way to a low moon: the one light of that night. The ground is dark but for what lies toward it, one side of the way lies in the shade of its grass, and no flowers but those a tap wakes
+//   moon: [x, z]   the way to a low moon: the one light of that night. The ground is dark but for what lies toward it, one side of the way lies in the shade of its grass, and flowers stand close to the lens
 import * as THREE from 'three';
 import { posy, clearing } from 'models/meadow.js';
 import { poseAt, focusAt } from 'engine/camera.js';
@@ -34,7 +34,6 @@ function lens(b0, b1) {
   const before = (S, x, z, r, top) => C.some(c => { const a = x - c.x, b = z - c.z, d = a * c.dx + b * c.dz, s = b * c.dx - a * c.dz; return d > 0.5 && S.some(([X, Z]) => { const A = X - c.x, B = Z - c.z, D = A * c.dx + B * c.dz, q = B * c.dx - A * c.dz; return D > d && D < 34 && Math.abs(q) < D * c.wide && Math.abs(s / d - q / D) < (r + 0.2) / d + 0.8 / D && top > c.y + (0.9 - c.y) * d / D; }); });
   return { C, hides, bars, people, before, near: (x, z) => C.some(c => { const a = x - c.x, b = z - c.z, d = a * c.dx + b * c.dz, s = b * c.dx - a * c.dz; return d > 1.8 && d < Math.max(8, c.foot * 1.3) && Math.abs(s) < d * c.wide * 1.15; }) };
 }
-const BARE = true;      // (the film's two pictures of this hill: dark grass, not a flower on it. Only what a tap wakes is left; the places are still counted out, so that all that comes after stays where it is)
 const drift = (x, z) => wave(x, z, 0.16, 2) + 0.5 * wave(x, z, 0.43, 7);
 // flowers in front of everything: a handful wherever the lens comes close, as high as the line and the way before it let them stand. Gives back where: no grass grows in there
 function* nearest(W, V, H, r, B0) {
@@ -42,7 +41,6 @@ function* nearest(W, V, H, r, B0) {
   const first = V.C.filter(c => c.tall && c.b < B0 + 4.5);      // (an upright picture is narrow: its lower corner on the open side is planted on purpose, the first thing one sees)
   for (const [n, c] of [...V.C.map(c => [5, c]), ...first.map(c => [6, c])]) { for (let i = 0; i < n; i++) { const own = n === 6, d = own ? c.foot * (1.0 + 0.5 * r()) : Math.max(2.3, c.foot * (0.34 + 0.86 * r())), s = (own ? 0.45 + 0.55 * r() : (2 * r() - 1) * 1.05) * c.wide * d, j = r() < 0.62 ? 0 : 1, v = r() < 0.5 ? 0 : 1, a = r() * TAU, x = c.x + c.dx * d - c.dz * s, z = c.z + c.dz * d + c.dx * s, y = H(x, z); if (W.gap(x, z) < 1.7 || at.some(q => Math.hypot(q[0] - x, q[1] - z) < room) || c.b > B0 + 7 && d > 4.5 && drift(x, z) < 0.80) continue;      // (at first a whole corner of them, then in drifts with dark grass between)
       const top = F[j][1] * LIFE, k = [1.2, 1.05, 0.9, 0.75, 0.6, 0.48, 0.38].find(k => (c.y - y - top * k) / d < c.low - 0.02 && !V.hides(x, z, 0.8, y + top * k * 1.15) && !V.bars(x, z, 0.9, y + top * k * 1.1) && W.clear(x, z, { hw: 0.7, H: top * k * 1.1, y })); if (!k || V.before(S0, x, z, 0.8, y + top * k * 1.15)) continue; at.push([x, z]); L[j][v].push([x, y - 0.04, z, a, k]); } yield; }
-  if (BARE) return [];
   L.forEach((q, j) => q.forEach((list, v) => { if (!list.length) return; const [im] = W.many(posy(F[j][0], { seed: 2 + v, light: 1.0 }), list, { shadow: false });
     W.late.push(() => { const none = new THREE.Matrix4().makeScale(0, 0, 0), S = V.people(W); list.forEach(([x, y, z, , k], i) => { if (!V.before(S, x, z, 0.8, y + F[j][1] * LIFE * k * 1.15)) return; im.setMatrixAt(i, none); im.instanceMatrix.needsUpdate = true; }); }); }));
   return at;
@@ -60,7 +58,7 @@ export function* hill(W, B0, B1, { time = 'night', crest = null, seed = 3, broad
   sheet(W, { x0: m0.x - S / 2, z0: m0.z - S / 2, w: S, d: S, step: 2, h: H, tone, mat: swardMat(), name: 'the hill' }); yield;
   const near = V ? yield* nearest(W, V, H, rng(seed * 29), B0) : [], covered = (x, z) => near.some(q => Math.hypot(q[0] - x, q[1] - z) < 0.95);
   way(W, B0 - 3, B1 + 1, { kind: 'earth', ...(moon ? { tint: 0x5c6874, line: 0xb8cce2, glow: 0.07, moon } : night ? { tint: 0x6f7c86, line: 0xc8d8ea, glow: 0.10 } : {}) });
-  grass(W, { x0: m0.x - S / 2, z0: m0.z - S / 2, w: S, d: S, tone, h: H, kinds: ['turf', 'low', 'tall'], season: night && !moon ? 'autumn' : 'summer', ...(moon ? { flowers: {} } : {}), ...(broad ? { reach: 96, flowers: { himejoon: 0.44, nadeshiko: 0.24, clover: 0.22 } } : (P || !night) && { reach: 80 }), keep: (x, z) => { const q = L.loc(x, z), top = P && Math.hypot(x - P.x, z - P.z) < 30 && x - P.x + z - P.z < 7; if (W.gap(x, z) < 1.1 || !top && (q.d > (broad ? 36 : night ? 25 : 34) || q.b < B0 - (broad ? 6 : 3) || q.b > B1 + 4) || covered(x, z)) return 0;
+  grass(W, { x0: m0.x - S / 2, z0: m0.z - S / 2, w: S, d: S, tone, h: H, kinds: ['turf', 'low', 'tall'], season: night ? 'autumn' : 'summer', ...(moon ? { flowers: { cosmos: 0.20, nokongiku: 0.24, kikyo: 0.05 } } : {}), ...(broad ? { reach: 96, flowers: { himejoon: 0.44, nadeshiko: 0.24, clover: 0.22 } } : (P || !night) && { reach: 80 }), keep: (x, z) => { const q = L.loc(x, z), top = P && Math.hypot(x - P.x, z - P.z) < 30 && x - P.x + z - P.z < 7; if (W.gap(x, z) < 1.1 || !top && (q.d > (broad ? 36 : night ? 25 : 34) || q.b < B0 - (broad ? 6 : 3) || q.b > B1 + 4) || covered(x, z)) return 0;
     // (over the edge of the hill it goes on, thirty metres each way, silver along the sky; only where one looks along at the two who stand there it is short: who.small)
     if (top) { const a = (x - P.x + z - P.z) * Math.SQRT1_2, c = (z - P.z - x + P.x) * Math.SQRT1_2 - 0.45 * a, e = Math.min(Math.abs(c + 2.6), Math.abs(c - 4.2)) - 0.5 * wave(x, z, 0.8, 4); if (a > -15 && a < 1.5 && e < 1.9) return e < 0.8 ? 1.5 : 2.5; if (Math.abs(c - 0.8) < 24 && wave(x, z, 0.24, 6) > 0.30) return a > 1.5 ? 3.5 : 3; }
     if (V && V.bars(x, z, 0.9, H(x, z) + 0.9)) return 1.5; if (V && q.b > 20 && q.d > 3 && drift(x, z) > 0.86 && V.near(x, z)) return 3; const n = q.d < 3.4 + 2.4 * wave(x, z, 0.5, 3) ? 1 : 2 + (wave(x, z, 0.2, 9) > 0.55 ? 1 : 0); return broad && q.d < 8 && !W.clear(x, z, { hw: 2.1, H: 2, y: H(x, z) }) ? n + 0.5 : n; } }); yield;        // (a half: grass, but no flowers)
