@@ -1,4 +1,4 @@
-// The long way up to the town hall: flagstones between two rows of wine-dark trees, nobody there, every house below it dark; at the
+// The long way up to the town hall: flagstones between two rows of dark trees, nobody there, every house below it dark; at the
 // end of it the one building that still has light. From the first beat one sees where she is going. At `open` its doors part.
 import { THREE, country, beside, hard, STONE, once, mesh, glow, smooth, clamp, lerp, wave, rng, PI } from './vista.js';
 import { corners, midline, grass } from 'places/land.js';
@@ -13,6 +13,10 @@ import { tarmac, inFront, thicket } from './vista.js';
 import { dryWall } from 'places/drystone.js';
 import { homestead } from 'places/homes.js';
 
+// The leaves of that night: hardly a colour left in them, green and all but black (over the finish the maples have anyway)
+const nightly = (o) => { o.traverse(m => { const a = m.isMesh && m.material; if (!a?.onBeforeCompile || !a.customProgramCacheKey || !/crown/.test(m.name) || a.userData.nightly) return; a.userData.nightly = true; const was = a.onBeforeCompile, key = a.customProgramCacheKey();
+  a.onBeforeCompile = function (s, r) { was.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(vec3(0.56, 1.10, 0.98) * dot(outgoingLight, vec3(0.45, 0.45, 0.10)), outgoingLight, 0.10) * 0.62;\n#include <opaque_fragment>'); }; a.customProgramCacheKey = () => key + ' nightly'; }); return o; };
+
 export function* square(W, b0, b1, { seed = 11, open = 1e9, stop = b1, at = null } = {}) {
   // (to the right the town lies open, down to where the piece will fall: no wood stands before that)
   const E = [midline(b0, b1, { w: 5 }).mid(b0 - 4), midline(b0, b1, { w: 5 }).mid(b1 + 4)], rightOf = (x, z) => (z - E[0].z) * (E[1].x - E[0].x) - (x - E[0].x) * (E[1].z - E[0].z);
@@ -22,7 +26,7 @@ export function* square(W, b0, b1, { seed = 11, open = 1e9, stop = b1, at = null
   C.seen.push(...thicket(W, H, [1140, 1226, 1246, 1306], 6, 8, (x, z) => H(x, z) > 2.5 && L.off(x, z) > 40));      // (the slope over the lower town, bare since the woods leave the view of the hall open)
   C.seen.push(...thicket(W, H, [1372, 1446, 1360, 1500], 5.6, 8, (x, z) => H(x, z) > 0.2 && L.off(x, z) > 17 && (x > 1378 || z > 1408) && L.off(x, z) > 20), ...thicket(W, H, [1318, 1374, 1420, 1486], 6.2, 6, (x, z) => H(x, z) > -14));      // (and the hill behind the hall: one sees it bare when the lens climbs over the roof)
   yield* tarmac(W, b0 - 3, b1 + 5, { out: 4.2, colour: 0x646872, paint: PAVING, name: 'the square' }); way(W, b0 - 2.5, b1 + 3, { kind: 'stone', glow: 0.18, tint: 0x6c6764 }); yield;
-  // The nearer the end, the closer it gets: old stone walls on both sides, from bar to bar higher and nearer to the way, and the dark red
+  // The nearer the end, the closer it gets: old stone walls on both sides, from bar to bar higher and nearer to the way, and the dark
   // trees behind them lean over it. Only before the door is there room again. (No tree stands before the one lit house)
   { const door = L.mid(stop + 11); const D = (b) => lerp(8.4, 3.9, smooth((b - b0 - 4) / (open - b0 - 10))), T = [[], []], WALLS = [1.3, 2.3, 3.4].map(() => []), st = 0.25;
     for (const s of [-1, 1]) { const A = []; for (let b = b0 - 3; b < open - 0.5; b += st) A.push(beside(W, L, b, s, 2.5, D(b), 20)?.r ?? 20);
@@ -31,9 +35,9 @@ export function* square(W, b0, b1, { seed = 11, open = 1e9, stop = b1, at = null
       for (let i = 1; i < P.length; i++) { const q = P[i], d = Math.hypot(q.x - last.x, q.z - last.z); if (d < 4.5) continue; const b = b0 - 3 + i * st, n = Math.min(2, Math.floor(3 * clamp((b - b0 - 5) / (open - b0 - 8)))), ry = Math.atan2(-(q.z - last.z), q.x - last.x), x = (q.x + last.x) / 2, z = (q.z + last.z) / 2; last = q; if (d > 9) continue;
         if (W.gap(x, z) > 2.7) for (let j = n; j >= 0; j--) if (W.clear(x, z, { hw: 2.4, H: [1.4, 2.4, 3.5][j] })) { WALLS[j].push([x, -0.15, z, s > 0 ? ry + PI : ry, 1]); break; }
         tree += d; if (tree < 12.5) continue; const e = L.bank(b, s * (R[i] + 3.3)), k = 1.05 + 0.3 * r(); if (W.gap(e.x, e.z) < 4 || !W.clear(e.x, e.z, { hw: 2.4 * k, H: 10 * k }) || inFront(e.x, e.z, 7, door, 426, 456)) continue; tree = 0; T[T[0].length > T[1].length ? 1 : 0].push([e.x, 0, e.z, r() * 6, k]); } }
-    // (maples, wine-dark, all but black as the film's nights have them. What has fallen lies along the walls and out over the stones)
-    { const by = new Map(); T.flat().forEach(([x, y, z, t, k], i) => { const key = i % 4; by.has(key) || by.set(key, []); by.get(key).push([x, y, z, t, k * 1.42]); }); for (const [i, l] of by) { maples(W, maple({ seed: [3, 14, 5, 12][i], height: 6.6, stems: 2 + i % 2, bole: 0.30, wide: 3.9, rich: 0.8, hue: [0.97, 0.92, 1.0, 0.88][i], leaf: { light: 0.12 } }), l, { shadow: true }); yield; }
-      const Y = (x, z) => H(x, z) + 0.035, F = under(T.flat().map(([x, , z, , k]) => [x, z, 4.6 * k]), { seed: 4, thick: 0.34, size: 1.5, keep: (x, z) => { const g = W.gap(x, z), q = L.loc(x, z); return Math.abs(q.r) > 12.6 ? 0 : 0.10 + 0.75 * smooth((g - 1.6) / 4) * (0.35 + 0.65 * smooth((wave(x, z, 0.31, 6) - 0.4) * 5)); } }); fallen(W, { ...F, y: Y, hue: 0.8, seed: 7 }); yield; for (let b = b0 + 2; b < open; b += 7) { const q = L.mid(b); falling(W, q.x, q.z, { wide: 26, high: 9, n: 8, hue: 0.8, size: 1.5, seed: b }); } }
+    // (maples, green and all but black, as the film's nights have the trees. What has fallen lies along the walls and out over the stones)
+    { const by = new Map(); T.flat().forEach(([x, y, z, t, k], i) => { const key = i % 4; by.has(key) || by.set(key, []); by.get(key).push([x, y, z, t, k * 1.42]); }); for (const [i, l] of by) { maples(W, nightly(maple({ seed: [3, 14, 5, 12][i], height: 6.6, stems: 2 + i % 2, bole: 0.30, wide: 3.9, rich: 0.8, hue: [-0.36, -0.42, -0.30, -0.45][i], leaf: { light: 0.12 } })), l, { shadow: true }); yield; }
+      const Y = (x, z) => H(x, z) + 0.035, F = under(T.flat().map(([x, , z, , k]) => [x, z, 4.6 * k]), { seed: 4, thick: 0.34, size: 1.5, keep: (x, z) => { const g = W.gap(x, z), q = L.loc(x, z); return Math.abs(q.r) > 12.6 ? 0 : 0.10 + 0.75 * smooth((g - 1.6) / 4) * (0.35 + 0.65 * smooth((wave(x, z, 0.31, 6) - 0.4) * 5)); } }); fallen(W, { ...F, y: Y, hue: 0.05, seed: 7 }); yield; for (let b = b0 + 2; b < open; b += 7) { const q = L.mid(b); falling(W, q.x, q.z, { wide: 26, high: 9, n: 8, hue: 0.05, size: 1.5, seed: b }); } }
     // (their shadow is thrown by a plain block inside the stones: it looks the same and costs next to nothing)
     WALLS.forEach((l, i) => { const h = [1.3, 2.3, 3.4][i]; if (!l.length) return; const w = W.many(dryWall({ L: 5.3, h, t: 0.8, size: 0.72, round: 0.4, moss: 0.55, grass: 0.6, colour: 0x8e8b84, seed: 5 + i, back: false, plain: true }), l, { shadow: false }); hard(W, w); W.many(mesh(new THREE.BoxGeometry(5.14, h - 0.10, 0.5), new THREE.MeshStandardMaterial({ color: 0x2a2723, roughness: 1 }), 0, h / 2 - 0.06, 0), l); });
     // the flagstones lie in grass: turf up to the walls, and beyond the one on the hill's side it grows knee-high toward the wood
