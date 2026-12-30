@@ -149,7 +149,7 @@ function drop(n) { if (!kept.size) return; for (const [i, k] of [...kept]) if (n
 // it is its turn: the frames change places, and the old one is taken down once the new one is on the screen
 function turnTo(k, to) {
   const was = $('chapter'), f = k.f; kept.delete(k.n); drop(); was.film = DEAF; was.id = ''; f.id = 'chapter'; f.removeAttribute('tabindex'); f.film = null; f.style.visibility = ''; const come = f.contentWindow.__come; if (come) { place = null; come(to); }
-  setTimeout(() => { was.remove(); try { f.contentWindow.focus(); } catch { /* it will come */ } }, 400);
+  setTimeout(() => { was.remove(); if (menuOn) return; try { f.contentWindow.focus(); } catch { /* it will come */ } }, 400);
 }
 addEventListener('pagehide', () => { if (kept.size) noted(false); });
 
@@ -211,7 +211,8 @@ const getWord = () => { const g = $('mGet'); g.hidden = HOMED || !!gets && !(get
 if (MENU && !HOMED) fetch('get/get.json', { cache: 'no-cache', priority: 'low' }).then(r => r.ok ? r.json() : null).then(v => { gets = v; if (menuOn) getWord(); }).catch(() => {});
 // the row: `mid` is the song in the middle (between two of them while it is drawn along)
 let mid = 0; const END = PARTS.length - 1, cards = () => [...$('mSongs').children], lay = (p) => { mid = p; cards().forEach((c, i) => { const d = i - p, a = Math.abs(d), near = Math.min(1, a); c.style.transform = `translateX(calc(var(--s) * ${(Math.sign(d) * (near + Math.max(0, a - 1) * 0.86)).toFixed(4)})) scale(${(1 - near * 0.26).toFixed(4)})`; c.style.opacity = 1 - near * 0.42; c.style.zIndex = 9 - Math.round(a); c.tabIndex = a < 0.5 ? 0 : -1; }); };
-const slide = (i, look = true) => { const n = Math.max(0, Math.min(END, i)); lay(n); if (look) cards()[n].focus({ focusVisible: false, preventScroll: true }); };
+// (the song somebody looks at for a moment is the one that is built meanwhile)
+let rests = 0; const slide = (i, look = true) => { const n = Math.max(0, Math.min(END, i)); lay(n); clearTimeout(rests); rests = setTimeout(() => { if (menuOn && n !== now && Math.round(mid) === n && !Q.has('check')) go(n); }, 1200); if (look) cards()[n].focus({ focusVisible: false, preventScroll: true }); };
 { const row = $('mSongs'); let from = null, moved = false, turned = 0, wheel = 0; const along = (e) => /rotate/.test(document.body.style.transform) ? e.clientY : e.clientX;      // (a telephone held upright shows the picture on its side: stage)
   row.addEventListener('pointerdown', (e) => { if (e.button) return; moved = false; from = { id: e.pointerId, x: along(e), mid, last: along(e), t: e.timeStamp, v: 0 }; });
   addEventListener('pointermove', (e) => { if (!from || e.pointerId !== from.id) return; const x = along(e), dt = e.timeStamp - from.t; if (!moved && Math.abs(x - from.x) < 8) return; if (!moved) { moved = true; row.classList.add('drag'); try { row.setPointerCapture(from.id); } catch { /* it is up already */ } } if (dt > 0) { from.v = from.v * 0.4 + (x - from.last) / dt * 0.6; from.last = x; from.t = e.timeStamp; } const p = from.mid - (x - from.x) / row.firstChild.offsetWidth; lay(p < 0 ? p * 0.3 : p > END ? END + (p - END) * 0.3 : p); });
@@ -229,7 +230,8 @@ function menu(n) {
 const soonest = () => W && seen ? Promise.race([W.meet(), nap(150)]) : Promise.resolve();
 function shut() { if (!menuOn) return; menuOn = false; window.tapped = performance.timeOrigin + performance.now(); document.body.classList.remove('menu'); if (W) W.words({}); }
 function pick(n, mode, run = false) {
-  if (!menuOn) return; sound().resume().catch(() => {}); MODE = mode; const go1 = standing; shut(); standing = null; S.mode = mode; S.at = song(n); if (mode === 'all') { S.on = song(n); if (run) S.got = {}; } store.set(S); RUN = run ? { n: 0 } : null; if (run) records().then(b => b.start()).catch(() => {});
+  if (!menuOn) return; for (const i of [...kept.keys()]) if (i !== n) drop(i);      // (what was built for the others would only take the card from the one that was chosen)
+  sound().resume().catch(() => {}); MODE = mode; const go1 = standing; shut(); standing = null; S.mode = mode; S.at = song(n); if (mode === 'all') { S.on = song(n); if (run) S.got = {}; } store.set(S); RUN = run ? { n: 0 } : null; if (run) records().then(b => b.start()).catch(() => {});
   if (n !== now) { go(n); wants = true; return; } wants = !go1; wait(true); if (go1) soonest().then(() => { $('chapter').contentWindow.focus(); go1(); });
 }
 $('mAll').onclick = () => pick(0, 'all', true); $('mOn').onclick = () => pick(S.on - 1, 'all'); $('mBoard').onclick = () => { records().then(b => showBoard(b, () => $('mBoard').focus())); };
@@ -257,7 +259,7 @@ window.film = {
   ready(play, auto, secs) { if (leaving) return 'rest'; if (menuOn) setTimeout(stock, 0); const on = goOn; left = secs || null; ahead(); bring(); clearInterval(tick); if (W) W.at(1); const meet = (f) => soonest().then(() => { $('chapter').contentWindow.focus(); f(); }); if (checks.length) { unveil(); return 'check'; } if (menuOn) { standing = play; return 'rest'; }
     if (wants || on && !shown) { meet(play); return 'rest'; } if (shown) { act = () => { $('chapter').contentWindow.focus(); play(); }; early(); return 'rest'; } meet(unveil); return true; },
   sheet(on) { document.body.classList.toggle('sheet', on); if (on) return; speak(); if (seen || shown || $('end').classList.contains('on')) focus(); },
-  whole() { keep(); }, title() { if (!menuOn) unveil(); }, paused() {}, home() { RUN = null; if (!MENU) { unveil(); return; } menu(null); standing = once; }, fest(k) { cheer(k, $('chapter').contentDocument.getElementById('card')); }, playing() { for (const k of [...kept.values()]) if (k.start) drop(k.n); unveil(); },
+  whole() {}, title() { if (!menuOn) unveil(); }, paused() {}, home() { RUN = null; if (!MENU) { unveil(); return; } menu(null); standing = once; }, fest(k) { cheer(k, $('chapter').contentDocument.getElementById('card')); }, playing() { for (const k of [...kept.values()]) if (k.start) drop(k.n); unveil(); },
   // which way the picture lies: asked, or chosen (engine/ui.js). alone: the paused picture, and nothing on it
   view(v) { if (v) { view = v; try { localStorage.setItem(VIEW, JSON.stringify(v)); } catch { /* not kept */ } stage(); lock(); } return view; }, alone(on) { document.body.classList.toggle('alone', on); },
   // for the jump in the settings: the chapters' names and which one this is; where a part that was jumped to begins

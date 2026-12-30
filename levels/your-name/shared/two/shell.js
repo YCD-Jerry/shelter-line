@@ -62,7 +62,7 @@ class Runner {
       case 'next': if (mine) { d.got.word = ui.verdict(d.got); film('next', { toBlob: (f) => f(d.b) }, d.got); } break;
       case 'until': d.b = Math.min(d.b, END + 20); this.o.until = d.b; if (mine) { given.until = d.b; if (this.o.short && plan.length && d.b < given.start - 1) plan.unshift(given.start); } if (next && next.o.until && next.o.until < now.o.until + 12) skip(); break;      // (the second would reach hardly further than the first does)
       case 'fed': this.fed = true; turns(); break;
-      case 'ready': this.ready = this.fed = true; turns(); if (mine) begin(); else { second = true; more(); hand(); } break;
+      case 'ready': this.ready = this.fed = true; turns(); if (mine) begin(); else { if (!this.o.until) all = true; more(); hand(); } break;
       case 'wait': if (mine) wait(); break;
       // (what was asked for lies before the stretch that this one has: the whole does it)
       case 'back': if (mine) { goal = { f: d.f, a: d.a }; if (stands() === 'play') now.say('do', { f: 'pause', a: [false] }); if (!next) behind(); wait(); } break;
@@ -108,14 +108,15 @@ let first = 0; function come(to) {
 function kind(d, was) { const on = d.state === 'play'; const rest = after ? [next, after] : [next]; if (on !== (was.state === 'play')) for (const r of rest) r.say('played', { v: on }); const t = performance.now(); if (!on || d.late <= was.late || t < until + hush) return;
   if ((secAt(given.until) - secAt(d.b)) / music.rate < next.guess * 1.25 + 4) return; hush = t - until < 3000 ? Math.min(600, hush * 2) : 100; until = t + hush; for (const r of rest) r.say('quiet', { ms: hush }); }
 // the first one stands: as main.js does it at the end of its load()
-// (Jerry, 12-30, after playing on his phone: rather a longer wait than a beginning that stutters. So the song does not begin as soon as its beginning stands, but when the next piece stands too, or HOLD ms after the
-// tap; and all its files are to be there, the song itself as well, for which a slow net gets until FILES ms. Meanwhile the bar goes on: half for what is done, half for the time)
-const HOLD = 11000, FILES = 20000; let second = false, since = 0, filed = false, bar1 = 0, tells = 0; const holds = () => tells !== 0, waitedFor = () => { let t; try { t = parent === window ? undefined : parent.tapped; } catch { /* in a page of another address */ } return t === 0 ? 0 : performance.now() - Math.max(since, t ? t - performance.timeOrigin : 0); };      // (parent.tapped: when a song was chosen on the menu; 0: it is still open)
-function tell() { if (over || held) return; const e = Math.min(1, waitedFor() / HOLD), part = since ? 0 : 0.45; bar1 = Math.max(bar1, Math.min(0.99, second && filed ? 0.99 : part * (now.ready ? 1 : now.k) + (1 - part) * e)); ui.loading(bar1, Math.max(0.5, (HOLD - waitedFor()) / 1000), Math.max(0.5, (HOLD - waitedFor()) / 1000)); }
+// (Jerry, 12-30, after playing on his phone: rather a longer wait than a song that stutters, but no more than twelve seconds from the tap. So the song does not begin as soon as its beginning stands, but when
+// the whole stands, or HOLD ms after the tap: whatever is built before that is not built beside the play. And all its files are to be there, the song itself as well, for which a slow net gets until FILES ms.
+// While the menu is open there is all the time in the world. Meanwhile the bar goes on: half for what is done, half for the time)
+const HOLD = 11500, FILES = 20000; let all = false, since = 0, filed = false, bar1 = 0, tells = 0; const holds = () => tells !== 0, waitedFor = () => { let t; try { t = parent === window ? undefined : parent.tapped; } catch { /* in a page of another address */ } return t === 0 ? 0 : performance.now() - Math.max(since, t ? t - performance.timeOrigin : 0); };      // (parent.tapped: when a song was chosen on the menu; 0: it is still open)
+function tell() { if (over || held) return; const e = Math.min(1, waitedFor() / HOLD), part = since ? 0 : 0.45; bar1 = Math.max(bar1, Math.min(0.99, all && filed ? 0.99 : part * (now.ready ? 1 : now.k) + (1 - part) * e)); ui.loading(bar1, Math.max(0.5, (HOLD - waitedFor()) / 1000), Math.max(0.5, (HOLD - waitedFor()) / 1000)); }
 function hold() { if (tells) return; const B = window.__bring; Promise.all([tune, B && B.all].map(p => Promise.resolve(p).catch(() => {}))).then(() => { filed = true; }); tells = setInterval(tell, 100); }
-const enough = async () => { while (!over && !((second || waitedFor() > HOLD) && (filed || waitedFor() > FILES))) await nap(50); clearInterval(tells); tells = 0; };
+const enough = async () => { while (!over && !((all || waitedFor() > HOLD) && (filed || waitedFor() > FILES))) await nap(50); clearInterval(tells); tells = 0; };
 async function begin() {
-  if (held) { stood = true; film('ready'); return; } if (tells) await enough(); if (over) return; if (now.o.behind) now.say('wake');
+  if (held) { stood = true; film('ready'); return; } if (tells) await enough(); else if (!pair) await Promise.race([Promise.all([tune, window.__bring && window.__bring.all]).catch(() => {}), nap(FILES)]); if (over) return; if (now.o.behind) now.say('wake');
   const B = window.__bring; if (!pair) setTimeout(safe, 5000); if (B) { B.end(); if (Q.has('times')) B.show(); }
   open(); if (first) { const p = first; first = 0; leap(p, null); }
 }
