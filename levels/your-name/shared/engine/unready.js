@@ -12,7 +12,8 @@ export class Unready {
     const late = (m) => { const P = of.get(m).programs, A = ahead(); if (P) for (const q of P.values()) if (A ? A.late(q) : !q.isReady()) return true; if (P) me.fine.add(m); return false; };
     renderer.renderBufferDirect = function (cam, s, g, m, o, group) {
       if (!me.on || s && s !== scene || me.musts.has(m)) return direct.call(this, cam, s, g, m, o, group);
-      if (!me.fine.has(m) && late(m)) { me.left++; return; }
+      // (a shadow, s = null: not without the thing that throws it)
+      if (!me.fine.has(m) && late(m) || !s && [].concat(o.material).some(q => q && !me.fine.has(q) && late(q))) { me.left++; return; }
       // (nobody has asked for its program yet, a shadow's for instance, or it needs another one than it had: it is asked for now, and used when it is there)
       const A = ahead(); if (!A) return direct.call(this, cam, s, g, m, o, group); A.soft = true; try { direct.call(this, cam, s, g, m, o, group); } catch (e) { if (e !== SOON) throw e; me.fine.delete(m); me.left++; } finally { A.soft = false; }
     };

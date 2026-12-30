@@ -179,7 +179,9 @@ function auto() {
   if (SET.auto && R && R.alive && R.steer.free && (state === 'play' || state === 'pause')) { const { last, crowns, gems, revived, jump } = R, h = holdB; hold(); reset({ b: R.beat, crowns, gems, first: !revived, jump }); R.last = last; holdB = h; release(); }
   music.setRate(SET.auto || 1);
 }
-async function play() { film('playing'); set('starting'); holdB = null; acts.back(R.cp.b); ui.show('play'); await music.start(R.cp.b); set('play'); }
+async function play() { film('playing'); set('starting'); holdB = null; acts.back(R.cp.b); ui.show('play'); if (far) await shown(); await music.start(R.cp.b); set('play'); }
+// Sound, line and picture begin together: a slow card that still has work before it gets through that first, or the first beats would be heard over a picture that stands still. (ten seconds at the most; a quick one has nothing to wait for)
+async function shown() { const t = performance.now(); await caughtUp(renderer.getContext(), () => performance.now() - t > 10000); }
 function pause(card = true) { if (state !== 'play') return; ui.stopped(Math.round(pctAt(R.beat))); film('paused'); holdB = R.beat; music.stop(0.12); set('pause'); if (!card) return; ui.pauseAt(Math.round(pctAt(R.beat))); ui.show('pause'); }
 async function resume() { if (state !== 'pause') return; if (R.moved) { R.moved = false; freshRun(); return play(); } const b = holdB; set('starting'); ui.show('play'); acts.back(b); await music.start(b - 2); holdB = b; set('play'); }     // (the music comes in two beats early, the line waits for its place)
 function fall() {

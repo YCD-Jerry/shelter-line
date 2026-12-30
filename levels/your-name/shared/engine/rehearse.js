@@ -45,5 +45,5 @@ export class Rehearsal {
 // until the card has done all it was asked to, without holding up the page (stop(): or until it is time to go on all the same)
 export async function caughtUp(gl, stop = null) {
   const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (!s) return;
-  for (let i = 0; i < 1500 && !(stop && stop()); i++) { await (i < 4 ? breath() : new Promise(r => setTimeout(r, 4))); if (gl.isContextLost() || gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED) break; } gl.deleteSync(s);
+  for (let i = 0; i < (stop ? 4000 : 1500) && !(stop && stop()); i++) { await (i < 4 ? breath() : new Promise(r => setTimeout(r, 4))); if (gl.isContextLost() || gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED) break; } gl.deleteSync(s);
 }
