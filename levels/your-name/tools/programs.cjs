@@ -24,7 +24,9 @@ const o = flags(process.argv.slice(2), { ch: '1,2,3,4', url: 'http://localhost:8
     // (from the moment the scene stands nothing need be painted: it is the texts we want. Before that the page paints a little to find out what the card can do: look.js)
     await page.waitForFunction(() => performance.getEntriesByName('load pack').length, null, { timeout: 900000, polling: 100 }); await page.evaluate(() => { const P = WebGL2RenderingContext.prototype; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) P[k] = () => {}; });
     await page.waitForFunction(() => window.__review && ['title', 'play'].includes(window.__review.state()), null, { timeout: 900000, polling: 200 }); await page.waitForTimeout(1500);
-    [texts[c + k + first], news[c + k + first], spare[c + k + first]] = await page.evaluate(() => [window.__early.texts, window.__early.news, [...window.__spare || []]]); if (first === '2' && alike(c)) texts[c + k + '1'] = texts[c + k + '2']; await ctx.close(); if (Object.keys(KINDS).every(k => texts[c + k] && (texts[c + k + '1'] && texts[c + k + '2'] || !FIRST['ch' + c]))) write(c);
+    // (in the order they are needed: those of the shadows, which the first picture has already, then beat by beat: main.js, needed)
+    await page.evaluate(() => { const first = (t) => /DEPTH_PACKING/.test(t[1]) ? -1e3 : t.rank ?? 1e9; window.sorted = () => window.__early.texts.map(t => [first(t), t]).sort((a, b) => a[0] - b[0]).map(e => e[1]); });
+    [texts[c + k + first], news[c + k + first], spare[c + k + first]] = await page.evaluate(() => [sorted(), window.__early.news, [...window.__spare || []]]); if (first === '2' && alike(c)) texts[c + k + '1'] = texts[c + k + '2']; await ctx.close(); if (Object.keys(KINDS).every(k => texts[c + k] && (texts[c + k + '1'] && texts[c + k + '2'] || !FIRST['ch' + c]))) write(c);
   };
   const write = (c) => {
     const lines = [], where = new Map(), T = new Map(), runs = [], programs = new Map(), sets = {}, file = path.join(__dirname, '..', 'ch' + c, 'programs.json');

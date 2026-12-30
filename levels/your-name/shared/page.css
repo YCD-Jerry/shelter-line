@@ -59,6 +59,8 @@ h1 { text-shadow: 0 0 3px rgba(var(--night),.55), 0 1px 22px rgba(var(--night),.
 .sign { position: fixed; top: calc(var(--st) + 10px); right: calc(var(--sr) + 10px); width: 48px; height: 48px; display: none; place-items: center; opacity: .86; filter: drop-shadow(0 0 1.5px rgba(var(--night),.9)) drop-shadow(0 0 7px rgba(var(--night),.7)); z-index: 7; } .sign:hover { opacity: 1; } .sign svg { width: 24px; fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 [data-ui=play] #gear, [data-ui=card] #gear, [data-ui=pause] #look { display: grid; } [data-ui=play] #gear { right: calc(var(--sr) + 58px); }
 .look #look { display: none; } .look #unlook { display: grid; opacity: 0; pointer-events: none; transition: opacity .25s; } .look.near #unlook { opacity: .86; pointer-events: auto; } .look #pause, .look #bar, .look #say, .look #skipBtn { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; } .look:not(.near) { cursor: none; }
+/* a song out of the four: the opening picture, its name and the tap, nothing else (auto play is in the settings) */
+.four #menu :is(.demo, #bestRow, #lastly) { display: none; }
 /* while the level is being built, played as one film: the film's own wait is seen through this page, and only the settings lie over it */
 .loading.film, .loading.film body { background: none; } .loading.film #title { display: none; } .loading #measure { display: none; }
 /* whose it is, in the two lower corners of every screen but the running song (Jerry, 12-26). The bar at the lower edge lifts them */

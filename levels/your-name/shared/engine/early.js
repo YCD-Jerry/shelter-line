@@ -24,7 +24,7 @@ export function early(gl, url, kind, how = {}) {
   wrap('shaderSource', (s, t) => { s.text = t; }); wrap('compileShader', () => {});
   wrap('attachShader', (p, s) => { p[s.type === gl.VERTEX_SHADER ? 'v' : 'f'] = s.text; s.text = null; });
   wrap('bindAttribLocation', (p, i, n) => { p.b = (p.b ? p.b + ';' : '') + i + ' ' + n; });
-  wrap('linkProgram', (p) => { const v = p.v, f = p.f, b = p.b || '', k = key(v, f, b), r = ready.get(k); p.v = p.f = null; if (COUNT.texts) COUNT.texts.push([v, f, b]);
+  wrap('linkProgram', (p) => { const v = p.v, f = p.f, b = p.b || '', k = key(v, f, b), r = ready.get(k); p.v = p.f = null; if (COUNT.texts) COUNT.texts.push(Object.assign([v, f, b], { p }));
     if (r) { ready.delete(k); p.early = r; COUNT.given++; if (!ripe(r)) waits.add(p); } else { wanted.add(k); COUNT.made++; if (lazy && !over) { p.todo = [v, f, b]; p.rank = me.soft ? -1e5 : undefined; asked.push(p); sorted = false; waits.add(p); if (wake) wake(); } else make(v, f, b, p); } });
   // (there and then: the card is asked for it now, in front of all others. soft: whoever asks can do without it for now, unready.js: it is not waited for, and comes next in line)
   const real = (p) => { if (me.soft && p && waits.has(p) && (p.todo || !ripe(p.early || p))) throw SOON; if (p && p.todo) { const [v, f, b] = p.todo; p.todo = null; COUNT.forced++; make(v, f, b, p); } return p && p.early || p; };
@@ -57,7 +57,7 @@ export function early(gl, url, kind, how = {}) {
   // sure: nothing at all has been changed since (files.json says what the part is made of now), so the list is complete
   let code = null; me = { soft: false, calm: null, news: null, heard(L) { if (!url) COUNT.news = L; }, sure: () => !!code && !!window.__bring && window.__bring.code === code,
     // which of them is needed first: rank(program), the smallest first (main.js: the beat)
-    order(rank) { for (const p of asked) p.rank = Math.min(p.rank ?? 1e9, rank(p)); sorted = false; },
+    order(rank) { if (COUNT.texts) for (const t of COUNT.texts) t.rank = rank(t.p); for (const p of asked) p.rank = Math.min(p.rank ?? 1e9, rank(p)); sorted = false; },
     pending() { for (const p of waits) if (!p.todo && ripe(p.early || p)) waits.delete(p); return waits; },
     // is this one (three.js's) asked for and not ready?
     late: (q) => waits.has(q.program) && (!!q.program.todo || !ripe(q.program.early || q.program)),

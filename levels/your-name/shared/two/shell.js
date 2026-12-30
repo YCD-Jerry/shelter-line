@@ -82,7 +82,7 @@ export async function run(o) {
   // (what a button asks goes to the one that is shown)
   const to = (f) => (...a) => { flush(); now.say('do', { f, a }); };
   ui.init({ sides: false, skip: to('skip'), pause: to('pause'), resume: to('resume'), again: to('again'), home: to('home'), next: to('next'), auto: () => { music.setRate(ui.SET.auto || 1); to('auto')(); }, quality: to('quality'), leap, where: () => Math.round(pctAt(beat())), film: () => { const f = film('chapters'); return f && f.names ? f : null; }, starting: () => ['starting', 'dead'].includes(stands()), sheet }, music);
-  document.documentElement.classList.add('loading'); if (film('chapters')) document.documentElement.classList.add('film'); window.__settings = ui.settings; window.__again = to('again'); ui.show('title');
+  document.documentElement.classList.add('loading'); { const c = film('chapters'); if (c) document.documentElement.classList.add('film', ...c.names ? ['four'] : []); } window.__settings = ui.settings; window.__again = to('again'); ui.show('title');
   tune = music.prepare((v) => { heard = v; for (const r of [now, next, after]) if (r) r.say('heard', { v }); });
   bar = ui.bar(OPEN, END, secAt, (b, done) => { flush(); if (!next || done && here(b)) now.say('scrub', { b, done }); else if (done) leap(pctAt(b), null); }, (on) => film(on ? 'title' : stands() === 'play' ? 'playing' : 'paused'));
   const start = held && !!outside().start, whole = !o.until && !o.start, chain = CHAIN && !!o.start && !pct && (!held || start); if (chain) { plan = o.plan.slice(1); given.until = o.start; } now = new Runner({ w: o.first, canvas: $('cv'), until: chain ? o.start : whole ? 0 : far ? END + 20 : o.until, since: far, short: chain, behind: held, place: at || null }); if (far) given.until = END + 20; pair = !whole; if (held) { now.turn = true; now.say('feed'); watch(); } setInterval(guard, 200); hands(); requestAnimationFrame(turn);
@@ -118,7 +118,8 @@ let since = 0; const waitedFor = () => { let t; try { t = parent === window ? un
 // And a clock of the page's own, that goes on whatever becomes of a helper: one that has fallen silent, or is not done after half a minute, is sent away, and another begins (anew)
 // (the bar: how much is done, or how much of the time is over, whichever is more)
 const WAIT = 9500; let tries = 0, lifted = false, lifting = false, going = false; function guard() {
-  if (over || held || now.ready) return; const w = waitedFor(), t = performance.now(), e = Math.min(1, now.waits() / WAIT); if (!lifted) ui.loading(Math.min(0.99, Math.max(now.k, e)), Math.max(0.3, Math.min(now.secs > 0 ? now.secs : 99, w ? (WAIT - now.waits()) / 1000 : 99)));
+  if (over || held) return; for (const r of [next, after]) if (r && !r.ready) { if (document.hidden) r.last = performance.now(); else if (performance.now() - r.last > 15000) lost(r, 'silent'); }      // (the ones that go on building: each says once a second that it is alive)
+  if (now.ready) return; const w = waitedFor(), t = performance.now(), e = Math.min(1, now.waits() / WAIT); if (!lifted) ui.loading(Math.min(0.99, Math.max(now.k, e)), Math.max(0.3, Math.min(now.secs > 0 ? now.secs : 99, w ? (WAIT - now.waits()) / 1000 : 99)));
   if (!w) return; if (!now.knows) { now.knows = true; now.say('tapped', { ms: now.waits() }); }
   if (document.hidden) { now.last = t; return; } if (w > 8000 && t - now.last > 8000) lost(now, 'silent'); else if (now.waits() > 30000) lost(now, 'too long');
 }
