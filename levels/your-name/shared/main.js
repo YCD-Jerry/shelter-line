@@ -181,7 +181,14 @@ function auto() {
 }
 async function play() { film('playing'); set('starting'); holdB = null; acts.back(R.cp.b); ui.show('play'); if (far) await shown(); await music.start(R.cp.b); set('play'); }
 // Sound, line and picture begin together: a slow card that still has work before it gets through that first, or the first beats would be heard over a picture that stands still. (ten seconds at the most; a quick one has nothing to wait for)
-async function shown() { const t = performance.now(); await caughtUp(renderer.getContext(), () => performance.now() - t > 10000); }
+// (tapped before the heavy pictures could be weighed: then this one is, so that a slow card begins with as many dots as it can manage)
+async function shown() {
+  const t = performance.now(), over = () => performance.now() - t > 10000; await caughtUp(renderer.getContext(), over);
+  if (GOV.on && SET.quality === 'auto' && !gauge.ms && !over()) {      // (two pictures are enough here: the player waits)
+    const gl = renderer.getContext(), n = performance.now(); draw(R.cp.b, 0); const js = performance.now() - n; await caughtUp(gl, over); let ms = performance.now() - n;
+    if (ms < 250 && !over()) { const m = performance.now(); draw(R.cp.b, 0); await caughtUp(gl, over); ms = Math.min(ms, performance.now() - m); } gauge.ms = ms; gauge.js = Math.min(js, ms); suit();
+  }
+}
 function pause(card = true) { if (state !== 'play') return; ui.stopped(Math.round(pctAt(R.beat))); film('paused'); holdB = R.beat; music.stop(0.12); set('pause'); if (!card) return; ui.pauseAt(Math.round(pctAt(R.beat))); ui.show('pause'); }
 async function resume() { if (state !== 'pause') return; if (R.moved) { R.moved = false; freshRun(); return play(); } const b = holdB; set('starting'); ui.show('play'); acts.back(b); await music.start(b - 2); holdB = b; set('play'); }     // (the music comes in two beats early, the line waits for its place)
 function fall() {
@@ -412,7 +419,8 @@ function take(S) {
 }
 function adopt(S) {
   const b = S.R.beat, going = S.state === 'play' || S.state === 'pause', at = Math.max(OPEN, b - 8), m = S.gauge; asleep = true;
-  if (GOV.on && m.load > 0) { gauge.ms = m.js + (m.ms - m.js) * Math.max(1, (gauge.most || 0) / m.load); gauge.js = m.js; suit(); if (GOV.i < S.gov.i) dots(S.gov.i); GOV.cap = Math.max(GOV.cap, S.gov.cap); GOV.top = Math.max(GOV.top, S.gov.top); }
+  if (GOV.on && m.load > 0) { gauge.ms = m.js + (m.ms - m.js) * Math.max(1, (gauge.most || 0) / m.load); gauge.js = m.js; suit(); }
+  if (GOV.on) { if (GOV.i < S.gov.i) dots(S.gov.i); GOV.cap = Math.max(GOV.cap, S.gov.cap); GOV.top = Math.max(GOV.top, S.gov.top); }
   if (SINCE !== null) { set('title'); C.f = null; asleep = false; drawn = 0; seen = performance.now(); requestAnimationFrame(turning); return; }      // (a later stretch: the run that went on elsewhere is not carried here, the leap that asked for it follows)
   if (!going || b < START) reset({ ...S.R.cp, b }); else { reset({ b: at, crowns: 0, gems: 0 }); CURTAIN.down = true; for (let q = R.beat + STRIDE; q < b; q += STRIDE) { stepLine(q); collect(q); world.update(q, secAt(q) - secAt(q - STRIDE), R.head); tick(secAt(q) - secAt(q - STRIDE)); } CURTAIN.down = false; }
   take(S); world.update(R.beat, 0, R.head); C.f = null; asleep = false; drawn = 0; hidden = S.state === 'play' ? 1 : 0; seen = performance.now(); requestAnimationFrame(turning);
