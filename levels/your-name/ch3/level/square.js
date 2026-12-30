@@ -13,9 +13,9 @@ import { tarmac, inFront, thicket } from './vista.js';
 import { dryWall } from 'places/drystone.js';
 import { homestead } from 'places/homes.js';
 
-// The leaves of that night: hardly a colour left in them, green and all but black (over the finish the maples have anyway)
+// The leaves of that night: dark green, light where the comet falls on them and deep in their shade (over the finish the maples have anyway)
 const nightly = (o) => { o.traverse(m => { const a = m.isMesh && m.material; if (!a?.onBeforeCompile || !a.customProgramCacheKey || !/crown/.test(m.name) || a.userData.nightly) return; a.userData.nightly = true; const was = a.onBeforeCompile, key = a.customProgramCacheKey();
-  a.onBeforeCompile = function (s, r) { was.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(vec3(0.56, 1.10, 0.98) * dot(outgoingLight, vec3(0.45, 0.45, 0.10)), outgoingLight, 0.10) * 0.62;\n#include <opaque_fragment>'); }; a.customProgramCacheKey = () => key + ' nightly'; }); return o; };
+  a.onBeforeCompile = function (s, r) { was.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '{ float l = dot(outgoingLight, vec3(0.45, 0.45, 0.10)); outgoingLight = mix(vec3(0.44, 1.08, 0.84) * l, outgoingLight, 0.12) * mix(0.75, 2.2, smoothstep(0.012, 0.09, l)); }\n#include <opaque_fragment>'); }; a.customProgramCacheKey = () => key + ' nightly'; }); return o; };
 
 export function* square(W, b0, b1, { seed = 11, open = 1e9, stop = b1, at = null } = {}) {
   // (to the right the town lies open, down to where the piece will fall: no wood stands before that)
