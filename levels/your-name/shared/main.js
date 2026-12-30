@@ -59,8 +59,8 @@ const WINDOW = LATE / SPB, GRACE = 0.035 / SPB, TWICE = 0.05;      // beats earl
 // itself: only a line that has clearly left, with nothing there to stop it, is out at STRAY; up to BACK the right tap puts it on the way again
 const STRAY = 5, BACK = 2.4;      // metres
 // Perfect (Jerry, 12-26): the whole song in one go, every crown and gem taken, the line never more than ROAD metres off the way
-// (that is where the road ends: engine/road.js HALF), and at most SLIPS taps more or fewer than the song has corners
-const ROAD = 2, SLIPS = 10;
+// (a little inside the edge of the road: engine/road.js HALF), and at most SLIPS taps more or fewer than the song has corners
+const ROAD = 1.7, SLIPS = 6;
 
 // ---------------------------------------------------------------- the picture
 const SET = ui.SET; if (Q.has('auto') || AT !== null) SET.auto = +Q.get('auto') || SET.auto || 1;      // (SET.auto: 0, or the speed at which the level plays itself)
