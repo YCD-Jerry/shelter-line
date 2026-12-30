@@ -8,7 +8,7 @@
 // Where no helper is allowed, or none answers, the page does it all itself: nobody notices but the clock.
 // window.__besideOff = true before the page's scripts: without helpers, for comparing.
 const COUNT = { done: 0, here: 0 }, free = [], line = [], out = new Map(); let all = [], no = 0, bell = () => {};
-if (typeof window !== 'undefined' && typeof Worker !== 'undefined' && !window.__besideOff) for (let i = Math.min(3, (navigator.hardwareConcurrency || 2) - 1); i > 0; i--) try {
+if (typeof window !== 'undefined' && typeof Worker !== 'undefined' && !window.__besideOff) for (let i = window.__far && window.__far.given.gentle ? 1 : Math.min(3, (navigator.hardwareConcurrency || 2) - 1); i > 0; i--) try {
   const w = new Worker(new URL('./besidework.js', import.meta.url), { type: 'module' }); all.push(w); w.onerror = (e) => { e.preventDefault(); lost(w); };
   w.onmessage = ({ data: d }) => { if (!d.ready) { const j = out.get(d.k); out.delete(d.k); COUNT.done++; if (j) d.failed ? again(j) : j.ok(d.r); bell(); } free.push(w); next(); };
 } catch { break; }

@@ -9,7 +9,7 @@ const COUNT = window.__early = { listed: 0, given: 0, made: 0, left: 0, ready: 0
 const hash = (t) => { let a = 2166136261, b = 5381; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b, 33) + c | 0; } return `${t.length}.${a}.${b}`; }, key = (v, f, b) => `${hash(v)}|${hash(f)}|${b}`;
 
 // url: the file (none: nothing is handed over, and every text three.js asks for is written down in __early.texts); kind(): which of its lists this device draws with; how.first: only the first stretch is built; how.start: only its very beginning; how.none: a later stretch, of which nobody has written down what it needs: nothing is made ahead
-// how.turn(), how.kind(): another part is being built, or played, by the same card (two/shell.js): when it is this one's turn, and whether it must go gently, one program at a time; how.done(): all are made
+// how.turn(), how.kind(): another part is being built, or played, by the same card (two/shell.js): when it is this one's turn, and whether it must go gently, one program at a time; how.done(): all are made; how.many: so many are on their way at once
 export function early(gl, url, kind, how = {}) {
   const P = Object.getPrototypeOf(gl), KHR = gl.getExtension('KHR_parallel_shader_compile'), ready = new Map(), wanted = new Set(); let queue = [], over = false;
   // three.js holds a program and its two texts before anybody knows which text it will be: only when it asks for the two to be linked is
@@ -31,7 +31,7 @@ export function early(gl, url, kind, how = {}) {
   // (few at a time: the card also draws the waiting screen)
   const feed = async (D) => {
     const { lines } = D, texts = new Array(D.texts.length), text = (i) => { if (texts[i]) return texts[i]; const L = [], R = D.texts[i]; let at = 0; for (let k = 0; k < R.length; k += 2) { at += R[k]; for (let j = 0; j < R[k + 1]; j++) L.push(lines[at++]); } return texts[i] = L.join('\n'); };
-    const flight = new Set(), many = KHR ? 6 : 2, size = (i) => D.texts[D.programs[i][1]].reduce((a, n, k) => k % 2 ? a + n : a, 0); queue = how.none ? [] : (how.start && (D.start || {})[kind()] || how.first && (D.first || {})[kind()] || D.sets[kind()] || []).slice().sort((a, b) => size(b) - size(a)); COUNT.listed = queue.length;      // (the longest first: they take most)
+    const flight = new Set(), many = KHR ? how.many || 6 : 2, size = (i) => D.texts[D.programs[i][1]].reduce((a, n, k) => k % 2 ? a + n : a, 0); queue = how.none ? [] : (how.start && (D.start || {})[kind()] || how.first && (D.first || {})[kind()] || D.sets[kind()] || []).slice().sort((a, b) => size(b) - size(a)); COUNT.listed = queue.length;      // (the longest first: they take most)
     if (how.turn) await how.turn();
     while ((queue.length || flight.size) && !over && !gl.isContextLost()) {
       const most = how.kind ? await how.kind(many) : many;

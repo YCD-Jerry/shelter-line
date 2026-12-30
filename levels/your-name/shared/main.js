@@ -70,7 +70,8 @@ const post = new Post(renderer), scene = new THREE.Scene(), cam = new THREE.Pers
 // sharpness, in dots for each unit of the page: 2 on a computer, 2.5 on a phone, less on very big windows; the keeper (govern)
 // may take some of it away. What is on a phone's screen is always as fine as the screen itself: post.js enlarges and sharpens
 const STEPS = [1, 0.85, 0.72, 0.6, 0.5], E60 = 1000 / 60, E30 = 1000 / 30, phone = coarse && Math.min(innerWidth, innerHeight) < 500, most = (n) => Math.sqrt(n / Math.max(1, innerWidth * innerHeight));
-const GOV = { on: !Q.has('fixed') && AT === null, i: 0, cap: 0, ts: [], good: 0, skip: 40, trial: null, shut: false, top: 0 }, turned = { gaps: [], T: E60, last: 0 };
+// (an even 60 from the first picture on, on faster screens too: at 90 or 120 a second some pictures come in time and some do not, and just that is felt as a stutter. Jerry, 12-30)
+const GOV = { on: !Q.has('fixed') && AT === null, i: 0, cap: !Q.has('fixed') && AT === null && SET.quality === 'auto' ? E60 : 0, ts: [], good: 0, skip: 40, trial: null, shut: false, top: 0 }, turned = { gaps: [], T: E60, last: 0 };
 function resize() {
   const w = innerWidth, h = innerHeight, q = SET.quality, want = q === 'low' || low() ? (phone ? 1.25 : 1) : q === 'high' ? (phone ? 3.5 : 2) : Math.min(phone ? 2.5 : 2, most(phone ? 2.4e6 : 5e6));
   const pr = Math.min(devicePixelRatio, want) * STEPS[GOV.i], out = phone ? Math.max(pr, Math.min(devicePixelRatio, most(4.8e6))) : pr;
@@ -90,11 +91,11 @@ function due(now) {
 }
 function dots(i) { GOV.i = i; GOV.skip = 24; GOV.ts.length = 0; resize(); }
 function govern(ms) {
-  if (!GOV.on || SET.quality !== 'auto' || state !== 'play' || UNTIL < END) {      // (UNTIL: the card has two to serve; that is no reason to draw less sharply)
+  if (!GOV.on || SET.quality !== 'auto' || state !== 'play') {
     GOV.ts.length = 0; GOV.skip = 40; return; } if (GOV.skip > 0) { GOV.skip--; return; }
   if (ms < 250) GOV.ts.push(ms); if (GOV.ts.length < (ms > 24 ? 45 : 80)) return;
   const want = clamp(turned.T * turns(), 8, GOV.cap === E30 ? 36 : 18), late = GOV.ts.filter(x => x > want * 1.3).length / GOV.ts.length, T = GOV.trial; GOV.ts.length = 0; GOV.trial = null;
-  if (late < 0.04) GOV.good++; else if (late > 0.12) GOV.good = 0; if (late <= 0.12) return;
+  if (late < 0.04) GOV.good++; else if (late > 0.12) GOV.good = 0; if (late <= (UNTIL < END ? 0.3 : 0.12)) return;      // (UNTIL: the card has two to serve for a while; the odd late picture is no reason to draw less sharply then)
   if (want < 13) { GOV.cap = E60; GOV.skip = 12; return; }
   if (T && T.up) GOV.top = GOV.i + 1;                                                       // (the step up was too much: not again)
   if (T && T.down && late > T.late * 0.7) { if (GOV.i < STEPS.length - 1) { dots(STEPS.length - 1); GOV.trial = T; } else { GOV.shut = true; dots(T.from); } return; }
@@ -102,14 +103,15 @@ function govern(ms) {
 }
 // Before the start: what the heaviest pictures of the part take on this card (rehearse below), so that the sharpness is right
 // from the first beat on and need not be changed in the middle of the song, which is felt
+// (a quarter of the time is left over: a card that is not driven that hard runs slower, and for a while there is another part to be built beside the play)
 const gauge = { load: 0, ms: 0, js: 0 };
 async function weigh(b) {
   const gl = renderer.getContext(); let best = 1e9, js = 0; for (let n = 0; n < 2; n++) { draw(b, 0); await caughtUp(gl); const t = performance.now(); for (let i = 0; i < 4; i++) draw(b, 0); const j = (performance.now() - t) / 4; await caughtUp(gl); const ms = (performance.now() - t) / 4; if (ms < best) { best = ms; js = j; } if (best < 12) break; }
   if (best > gauge.ms) { gauge.ms = best; gauge.js = js; }
 }
 function suit() {
-  if (!GOV.on || SET.quality !== 'auto' || gauge.ms < 19) return; const at = (i) => gauge.js + (gauge.ms - gauge.js) * (0.35 + 0.65 * STEPS[i] ** 2);      // (about a third of the card's work does not depend on the dots)
-  let i = STEPS.findIndex((_, i) => at(i) < 15.5); if (i < 0 && at(STEPS.length - 1) > 20) { GOV.cap = E30; i = STEPS.findIndex((_, i) => at(i) < 28); } dots(i < 0 ? STEPS.length - 1 : i);
+  if (!GOV.on || SET.quality !== 'auto' || gauge.ms < 12) return; const at = (i) => gauge.js + (gauge.ms - gauge.js) * (0.35 + 0.65 * STEPS[i] ** 2);      // (about a third of the card's work does not depend on the dots)
+  let i = STEPS.findIndex((_, i) => at(i) < 12); if (i < 0 && at(STEPS.length - 1) > 17) { GOV.cap = E30; i = STEPS.findIndex((_, i) => at(i) < 28); } dots(i < 0 ? STEPS.length - 1 : i);
 }
 function freshRun() { GOV.shut = false; if (GOV.on && GOV.good >= 5 && GOV.i > GOV.top) { dots(GOV.i - 1); GOV.trial = { up: true }; } GOV.good = 0; GOV.ts.length = 0; GOV.skip = 40; }
 
@@ -144,7 +146,7 @@ const guide = new Guide(scene, P, yAt, LINE_W), CLEAN = 0.06 / SPB;      // the 
 // ---------------------------------------------------------------- the run
 const music = new Music({ mute: MUTE }), judge = new Judge(WINDOW, SPB), world = new World(scene, PLACES, { low: low() }); if (!low()) sunShadow(renderer, world.sun); kinds(renderer); if (!Q.has('dots')) cutByCard(renderer); let state = 'load', since = 0, rewind, culler, stream, R, holdAt = AT, fails = 0, busy = null, holdB = null;
 // (the card's programs, translated while the level is built: engine/early.js)
-const ahead = Q.has('late') || Q.has('debug') || low() ? null : early(renderer.getContext(), Q.has('record') ? null : new URL('programs.json', document.baseURI), () => LOOKCFG.phone ? cutting() ? 'cut' : 'dots' : 'pc', { first: UNTIL < END, start: START1, none: SINCE !== null, ...far && { done: () => far.say('fed'), ...BEHIND && { turn: () => new Promise(r => far.on('feed', r)), kind: async (many) => { if (!played) return many; await calm(); return 1; } } } });
+const ahead = Q.has('late') || Q.has('debug') || low() ? null : early(renderer.getContext(), Q.has('record') ? null : new URL('programs.json', document.baseURI), () => LOOKCFG.phone ? cutting() ? 'cut' : 'dots' : 'pc', { first: UNTIL < END, start: START1, none: SINCE !== null, many: coarse ? 6 : clamp((navigator.hardwareConcurrency || 8) - 4, 6, 12), ...far && { done: () => far.say('fed'), ...BEHIND && { turn: () => new Promise(r => far.on('feed', r)), kind: async (many) => { if (!played) return many; await calm(); return 1; } } } });
 const SAVES = [...(CHART.saves || CHART.checkpoints || []).map(s => ({ ...s })), ...(CHART.crowns || []).map(c => ({ ...c, crown: true }))].sort((a, b) => a.beat - b.beat);
 // cp: where to start from: { b, own, crowns, gems } (own: from this beat on the player plays): what had been taken by then stays taken
 let opened = false;      // (what comes before the song is seen once: after a fall one starts at the song)
@@ -289,7 +291,8 @@ function frame(now, blind = false) {
   guide.look(renderer, post, cam, now, R.head); stream.tick(b); govern(gap);
 }
 
-const turning = (now) => { if (checking || asleep) return; requestAnimationFrame(turning); if (far && turnedAt && now - turnedAt > turned.T * 1.6 + 1) late++; turnedAt = now; frame(now); if (far) told(true); else if (R) reel(R.beat, state, music.rate); };
+let hidden = 0;      // (goes along unseen, two/shell.js: every third picture is enough then, or the one that is seen comes late)
+const turning = (now) => { if (checking || asleep) return; requestAnimationFrame(turning); if (hidden && hidden++ % 3) return; if (far && turnedAt && now - turnedAt > turned.T * 1.6 + 1) late++; turnedAt = now; frame(now); if (far) told(true); else if (R) reel(R.beat, state, music.rate); };
 let turnedAt = 0, late = 0;      // (how many turns of the screen were missed: too many, and what is built beside this one must wait, two/shell.js)
 // the check takes the clock over and never makes a sound; in the film the next chapter goes on with it
 let checking = false;
@@ -342,17 +345,17 @@ async function rehearse(T, onStep) {
 }
 // FIRST: how much of the song is there to be before it begins. All that was planned (tools/first.cjs), or, on a quick device, less: as soon as what stands plays longer
 // than the one after it still needs by the look of it, and a good deal over, for a guess may be wrong and a stop in the middle of the song is the last thing anybody wants
-// The very beginning (START1): one place at the least, and more, up to the beat that was planned, while it is early enough for the player to be in the song some seven seconds after the tap. (Jerry, 12-30: a balance, no fixed number; to run smoothly with the sound comes first)
+// The very beginning (START1): one place at the least, and more, up to the beat that was planned, while it is early enough for the player to be in the song some twelve seconds after the tap. (Jerry, 12-30: a balance, no fixed number; to run smoothly with the sound comes first)
 const waited = () => far.given.n + performance.now() - born, born = performance.now();
 let behindSecs = Infinity; if (FIRST) far.on('behind', ({ secs }) => { behindSecs = secs; });
 function enough(from) {
-  const b = from - 4.01; if (b > UNTIL || SINCE !== null && secAt(b) - secAt(BASE) > 75) { UNTIL = Math.min(UNTIL, b); return true; } if (START1) { if (b < UNTIL - 0.1 && (secAt(b) - secAt(BASE) < 7 || waited() < 3500)) return false; UNTIL = b; return true; } if (EXACT) { if (b < UNTIL - 0.1) return false; UNTIL = b; return true; } if (secAt(b) - secAt(BASE) < 38) return false; const own = BEHIND ? 0 : (performance.now() - built) / 1000 * 0.7;      // (own: what this one still has to do before it can begin. The one in the middle takes over from one that is playing by then)
+  const b = from - 4.01; if (b > UNTIL || SINCE !== null && secAt(b) - secAt(BASE) > 75) { UNTIL = Math.min(UNTIL, b); return true; } if (START1) { if (b < UNTIL - 0.1 && (secAt(b) - secAt(BASE) < 7 || waited() < 6000)) return false; UNTIL = b; return true; } if (EXACT) { if (b < UNTIL - 0.1) return false; UNTIL = b; return true; } if (secAt(b) - secAt(BASE) < 38) return false; const own = BEHIND ? 0 : (performance.now() - built) / 1000 * 0.7;      // (own: what this one still has to do before it can begin. The one in the middle takes over from one that is playing by then)
   if (own + secAt(b) - secAt(BASE) < behindSecs * 1.35 + 10) return false; UNTIL = b; return true;
 }
 let built = 0, swept = 0; const sweep = () => { const n = performance.now(); if (n - swept > 6000) { if (swept) tidy(); swept = n; } };
 async function load() {
   const at = (name) => { mark(name); progress.at(name); }, step = (name) => (k) => progress.at(name, k);
-  built = performance.now(); at('build'); document.body.classList.toggle('watch', WATCH); ui.init({ sides: !!LEVEL.hers, skip, pause, resume, again, home, next, auto, where: () => R ? Math.round(pctAt(R.beat)) : 0, leap, film: () => { const f = film('chapters'); return f && f.names ? f : null; }, quality: () => { if (state === 'load') return; GOV.i = GOV.cap = 0; resize(); }, starting: () => state === 'starting' || state === 'dead', sheet: (v) => film('sheet', v) }, music); document.documentElement.classList.add('loading'); if (film('chapters')) document.documentElement.classList.add('film'); window.__settings = ui.settings; resize(); ui.show('title'); auto(); const tune = music.prepare((k) => progress.song(k));
+  built = performance.now(); at('build'); document.body.classList.toggle('watch', WATCH); ui.init({ sides: !!LEVEL.hers, skip, pause, resume, again, home, next, auto, where: () => R ? Math.round(pctAt(R.beat)) : 0, leap, film: () => { const f = film('chapters'); return f && f.names ? f : null; }, quality: () => { if (state === 'load') return; GOV.i = 0; GOV.cap = GOV.on && SET.quality === 'auto' ? E60 : 0; resize(); }, starting: () => state === 'starting' || state === 'dead', sheet: (v) => film('sheet', v) }, music); document.documentElement.classList.add('loading'); if (film('chapters')) document.documentElement.classList.add('film'); window.__settings = ui.settings; resize(); ui.show('title'); auto(); const tune = music.prepare((k) => progress.song(k));
   await walk(world.build(FIRST ? enough : UNTIL, BEHIND ? sweep : null, SINCE ?? -Infinity), step('build')); if (FIRST) far.say('until', { b: UNTIL }); if (BEHIND) tidy();
   at('pack'); if (!Q.has('tiles')) await walk(joinWoods(scene, world.root)); progress.at('pack', 0.25); { const T = new Twins(world.root, START1 ? 6e4 : undefined); await walk(pack(world.root, (was, is) => T.of(was, is))); progress.at('pack', 0.5); await T.end(walk); } forget(); if (BEHIND) tidy(); progress.at('pack', 0.75);
   world.update(OPEN, 0, { x: 0, y: 0, z: 0 }); twoFaces(renderer, (f) => scene.traverse(f)); rewind = new Rewind([world], [renderer, scene, lineGroup, guide.g, post]); culler = new Culler(scene, world.root, world.sun); renderer.setOpaqueSort(culler.order); await walk(rewind.take()); culler.mark();
@@ -388,11 +391,11 @@ function adopt(S) {
   if (GOV.on && m.load > 0) { gauge.ms = m.js + (m.ms - m.js) * Math.max(1, (gauge.most || 0) / m.load); gauge.js = m.js; suit(); if (GOV.i < S.gov.i) dots(S.gov.i); GOV.cap = Math.max(GOV.cap, S.gov.cap); GOV.top = Math.max(GOV.top, S.gov.top); }
   if (SINCE !== null) { set('title'); C.f = null; asleep = false; drawn = 0; seen = performance.now(); requestAnimationFrame(turning); return; }      // (a later stretch: the run that went on elsewhere is not carried here, the leap that asked for it follows)
   if (!going || b < START) reset({ ...S.R.cp, b }); else { reset({ b: at, crowns: 0, gems: 0 }); CURTAIN.down = true; for (let q = R.beat + STRIDE; q < b; q += STRIDE) { stepLine(q); collect(q); world.update(q, secAt(q) - secAt(q - STRIDE), R.head); tick(secAt(q) - secAt(q - STRIDE)); } CURTAIN.down = false; }
-  take(S); world.update(R.beat, 0, R.head); C.f = null; asleep = false; drawn = 0; seen = performance.now(); requestAnimationFrame(turning);
+  take(S); world.update(R.beat, 0, R.head); C.f = null; asleep = false; drawn = 0; hidden = S.state === 'play' ? 1 : 0; seen = performance.now(); requestAnimationFrame(turning);
 }
 if (far) {
   const answer = (k, f) => far.on(k, (d) => far.say('answer', { id: d.id, v: f(d) }));
-  answer('carry', carry); answer('adopt', (d) => { adopt(d.S); }); answer('take', (d) => { take(d.S); }); far.on('sleep', () => { asleep = true; });
+  answer('carry', carry); answer('adopt', (d) => { adopt(d.S); }); answer('take', (d) => { hidden = 0; take(d.S); }); far.on('sleep', () => { asleep = true; hidden = 0; });
   // (the first stretch is over and the whole not there yet: its last picture stays, and is drawn no more. Drawn on, it took a weak card from the one that is waited for. wake: somebody went back to where it can be played)
   far.on('wake', () => { if (!asleep) return; asleep = false; seen = performance.now(); turnedAt = 0; requestAnimationFrame(turning); }); if (FIRST) addEventListener('resize', () => { if (asleep && R && state !== 'load') requestAnimationFrame(() => draw(R.beat, 0)); });
   // (t: when the finger came down, by the page's clock. What was tapped while this one was being put in its place is done at its own beat)

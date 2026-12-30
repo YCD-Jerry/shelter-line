@@ -1,5 +1,7 @@
 // Up to which beat the first stretch of a chapter reaches: that much is built before the start, the whole while it is played (shared/two/shell.js; made.cjs, programs.cjs).
 // A chapter that is not named here is built whole before the start. It must be long enough for the whole to be built meanwhile, and end where no place is about to change: four beats before the next one begins.
-// start: the stretches before that one, each built by a helper of its own that takes over from the one before (shell.js, plan). The first of them is what the player waits for: two or three places, some six
-// seconds after the tap; a slow device stops at an earlier change of place (main.js, enough), and the next one then goes as far as this one should have; it must last until the next is built, and has its own list of programs (programs.cjs). Measure with a phone's settings before changing a number here
-module.exports = { ch1: 70.5, ch2: 108, ch3: 146.9, ch4: 67.9, start: { ch1: [70.5], ch2: [28], ch3: [75.9], ch4: [-5.1] } };
+// start: the stretches before that one, each built by a helper of its own that takes over from the one before (shell.js, plan). The first of them is what the player waits for, at most twelve seconds after the tap
+// (Jerry, 12-30), and nothing shall be felt of the change to the next one: so there is one change in a song and not two, and the beginning is long enough for the whole to be built gently beside it (a phone's settings
+// here: the beginnings stand after 5, 11, 8 and 7 s, the wholes after 18, 53, 37 and 35). A slow device stops at an earlier change of place (main.js, enough), and the next one then goes as far as this one should have.
+// The beginning has its own list of programs (programs.cjs). Measure with a phone's settings before changing a number here
+module.exports = { ch1: 70.5, ch2: 83, ch3: 114, ch4: 24, start: { ch1: [70.5], ch2: [83], ch3: [114], ch4: [24] } };
