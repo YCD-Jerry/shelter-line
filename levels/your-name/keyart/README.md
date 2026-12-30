@@ -1,6 +1,6 @@
 # 《你的名字》主海报（2026-12-30）
 
-- `your-name_wide.jpg`：横版 3840×2160，带字；`your-name_wide_clean.jpg`：没有字。
+- `your-name_wide_ja.jpg`：横版 3840×2160，日文标题「君の名は。」在上，YOUR NAME 在下（Jerry 2026-12-30）；`your-name_wide_clean.jpg`：没有字。
 - 只有“一个拼起来的世界、线从中间穿过”这个构思来自 Shelter 的宣传图；颜色、光、天空和画法照电影的气氛（Jerry 2026-12-30）。用游戏自己的模型画的，不是截图，没有电影画面，没有人物。
 - **天空最多两段（Jerry）：** 左边黄昏，右边夜晚，两边是同一片云。
 - **彗星照电影静帧：** 小而硬的亮头，尾巴像扇子一样张开（白、青、紫），旁边有短划和一块掉下来的红色碎片，云从前面过。写在 `skypic.js` 的 `COMET`，位置在 `hours.js`。
@@ -15,8 +15,10 @@
 python3 -m http.server 8765
 node levels/your-name/keyart/render.cjs 1600 900 2 /tmp/a.png            # 看构图，1 分钟
 node levels/your-name/keyart/render.cjs 3840 2160 24 /tmp/wide.png 4096  # 成品，没有显卡约 7 分钟
-node levels/your-name/keyart/title.cjs /tmp/wide.png levels/your-name/keyart/your-name_wide.jpg
+node levels/your-name/keyart/title.cjs /tmp/wide.png levels/your-name/keyart/your-name_wide_ja.jpg
 node levels/your-name/keyart/title.cjs /tmp/wide.png levels/your-name/keyart/your-name_wide_clean.jpg clean
 ```
 
 `hours.js` 是黄昏和夜晚的颜色，`skypic.js` 把游戏的天空画成两张长图，`view.js` 是镜头、两条线的走法和光，`places.js` 是每个小世界里的东西，`scene.js` 是水、调色和画法。
+
+标题字是 Zen Old Mincho（`title-ja.woff2`），小字是 Noto Sans JP（`credits-ja.woff2`），都是 SIL OFL 开源字体，只留了用到的字；不是电影的标志字。加新字要从原字体重新裁。
