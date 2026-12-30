@@ -184,9 +184,9 @@ async function play() { film('playing'); set('starting'); holdB = null; acts.bac
 // (tapped before the heavy pictures could be weighed: then this one is, so that a slow card begins with as many dots as it can manage)
 async function shown() {
   const t = performance.now(), over = () => performance.now() - t > 10000; await caughtUp(renderer.getContext(), over);
-  if (GOV.on && SET.quality === 'auto' && !gauge.ms && !over()) {      // (two pictures are enough here: the player waits)
-    const gl = renderer.getContext(), n = performance.now(); draw(R.cp.b, 0); const js = performance.now() - n; await caughtUp(gl, over); let ms = performance.now() - n;
-    if (ms < 250 && !over()) { const m = performance.now(); draw(R.cp.b, 0); await caughtUp(gl, over); ms = Math.min(ms, performance.now() - m); } gauge.ms = ms; gauge.js = Math.min(js, ms); suit();
+  if (GOV.on && SET.quality === 'auto' && !gauge.ms && !over()) {      // (the quickest of up to four: a single hitch must not leave a good card with few dots; no more than two where each takes long, the player waits)
+    const gl = renderer.getContext(), from = performance.now(); let ms = 1e9, js = 0; for (let k = 0; k < 4 && ms > 12 && !over() && (k < 2 || performance.now() - from < 600); k++) { const n = performance.now(); draw(R.cp.b, 0); const j = performance.now() - n; await caughtUp(gl, over); const m = performance.now() - n; if (m < ms) { ms = m; js = j; } }
+    gauge.ms = ms; gauge.js = js; suit();
   }
 }
 function pause(card = true) { if (state !== 'play') return; ui.stopped(Math.round(pctAt(R.beat))); film('paused'); holdB = R.beat; music.stop(0.12); set('pause'); if (!card) return; ui.pauseAt(Math.round(pctAt(R.beat))); ui.show('pause'); }
