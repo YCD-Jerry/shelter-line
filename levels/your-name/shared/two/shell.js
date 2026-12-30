@@ -5,7 +5,7 @@
 // The next chapter is built ahead, up to the end of its first stretch, in a page of its own under the one that is played (../../index.html, keep). There this script is `held`:
 // one helper alone, in small steps while somebody plays, and nothing is drawn or heard. come() makes an ordinary chapter of it.
 // The page keeps what only a page can do: the screens, the sound, the hand, the net, and what is remembered between visits.
-// It goes by a relay (CHAIN; plan, tools/first.cjs): the first builds only the very beginning, one or two places, so that the song begins within five seconds of the tap (Jerry, 12-30: finished scenes from the
+// It goes by a relay (CHAIN; plan, tools/first.cjs): the first builds only the very beginning, one or two places, so that the song begins soon after the tap (Jerry, 12-30: finished scenes from the
 // first picture on, nothing plain that fills up later); the next builds a longer stretch, the last the whole. As soon as the scenes of one stand the next is begun, three at a time at most. Whoever is ready takes over; one that is overtaken goes.
 // If the player gets to the end of a stretch before the next one stands, the song waits there.
 //   run({ play, until, page, code })     play: the address of the game as one file; until: 0, if nothing may begin before all is there
@@ -60,7 +60,7 @@ class Runner {
       case 'film': if (mine) film(d.f, d.v); break;
       case 'canvas': if (mine) this.canvas.classList.add(d.n); break;
       case 'next': if (mine) { d.got.word = ui.verdict(d.got); film('next', { toBlob: (f) => f(d.b) }, d.got); } break;
-      case 'until': d.b = Math.min(d.b, END + 20); this.o.until = d.b; if (mine) given.until = d.b; if (next && next.o.until && next.o.until < now.o.until + 12) skip(); break;      // (the second would reach hardly further than the first does)
+      case 'until': d.b = Math.min(d.b, END + 20); this.o.until = d.b; if (mine) { given.until = d.b; if (this.o.short && plan.length && d.b < given.start - 1) plan.unshift(given.start); } if (next && next.o.until && next.o.until < now.o.until + 12) skip(); break;      // (the second would reach hardly further than the first does)
       case 'fed': this.fed = true; turns(); break;
       case 'ready': this.ready = this.fed = true; turns(); if (mine) begin(); else hand(); break;
       case 'wait': if (mine) wait(); break;
@@ -104,7 +104,7 @@ let first = 0; function come(to) {
   if (!held || over) return; held = false; clearInterval(looks); note(!document.hidden); ui.reread(); music.reread(); now.say('kept', { all: kept() }); now.say('played', { v: false }); now.say('alone', { v: true }); first = to && to.pct > 0 ? to.pct : 0; if (pair) { if (now.o.short) more(); else behind(0); } if (stood) begin();
 }
 function kind(d, was) { const on = d.state === 'play'; const rest = after ? [next, after] : [next]; if (on !== (was.state === 'play')) for (const r of rest) r.say('played', { v: on }); const t = performance.now(); if (!on || d.late <= was.late || t < until + hush) return;
-  if ((secAt(given.until) - secAt(d.b)) / music.rate < next.guess * 1.4 + 8) return; hush = t - until < 3000 ? Math.min(600, hush * 2) : 100; until = t + hush; for (const r of rest) r.say('quiet', { ms: hush }); }
+  if ((secAt(given.until) - secAt(d.b)) / music.rate < next.guess * 1.25 + 4) return; hush = t - until < 3000 ? Math.min(600, hush * 2) : 100; until = t + hush; for (const r of rest) r.say('quiet', { ms: hush }); }
 // the first one stands: as main.js does it at the end of its load()
 function begin() {
   if (held) { stood = true; film('ready'); return; } if (now.o.behind) now.say('wake');
