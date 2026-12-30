@@ -94,7 +94,7 @@ function dots(i) { GOV.i = i; GOV.skip = 24; GOV.ts.length = 0; resize(); }
 function govern(ms) {
   if (!GOV.on || SET.quality !== 'auto' || state !== 'play') {
     GOV.ts.length = 0; GOV.skip = 40; return; } if (GOV.skip > 0) { GOV.skip--; return; }
-  if (ms < 250) GOV.ts.push(ms); if (GOV.ts.length < (ms > 24 ? 45 : 80)) return;
+  if (ms < 1000) GOV.ts.push(ms); if (GOV.ts.length < (ms > 100 ? 12 : ms > 24 ? 45 : 80)) return;
   const want = clamp(turned.T * turns(), 8, GOV.cap === E30 ? 36 : 18), late = GOV.ts.filter(x => x > want * 1.3).length / GOV.ts.length, T = GOV.trial; GOV.ts.length = 0; GOV.trial = null;
   if (late < 0.04) GOV.good++; else if (late > 0.12) GOV.good = 0; if (late <= (UNTIL < END ? 0.3 : 0.12)) return;      // (UNTIL: the card has two to serve for a while; the odd late picture is no reason to draw less sharply then)
   if (want < 13) { GOV.cap = E60; GOV.skip = 12; return; }
@@ -106,8 +106,9 @@ function govern(ms) {
 // from the first beat on and need not be changed in the middle of the song, which is felt
 // (a quarter of the time is left over: a card that is not driven that hard runs slower, and for a while there is another part to be built beside the play)
 const gauge = { load: 0, ms: 0, js: 0 };
+// (tapped, or time to begin: nothing more is given to the card, and a weighing that was broken off says nothing)
 async function weigh(b) {
-  const gl = renderer.getContext(); let best = 1e9, js = 0; for (let n = 0; n < 2; n++) { draw(b, 0); await caughtUp(gl, cut); const t = performance.now(); for (let i = 0; i < 4; i++) draw(b, 0); const j = (performance.now() - t) / 4; await caughtUp(gl, cut); const ms = (performance.now() - t) / 4; if (ms < best) { best = ms; js = j; } if (best < 12) break; }
+  const gl = renderer.getContext(); let best = 1e9, js = 0; for (let n = 0; n < 2; n++) { draw(b, 0); await caughtUp(gl, cut); if (cut()) return; const t = performance.now(); for (let i = 0; i < 4; i++) draw(b, 0); const j = (performance.now() - t) / 4; await caughtUp(gl, cut); if (cut()) return; const ms = (performance.now() - t) / 4; if (ms < best) { best = ms; js = j; } if (best < 12) break; }
   if (best > gauge.ms) { gauge.ms = best; gauge.js = js; }
 }
 function suit() {
@@ -181,13 +182,14 @@ function auto() {
 }
 async function play() { film('playing'); set('starting'); holdB = null; acts.back(R.cp.b); ui.show('play'); if (far) await shown(); await music.start(R.cp.b); set('play'); }
 // Sound, line and picture begin together: a slow card that still has work before it gets through that first, or the first beats would be heard over a picture that stands still. (ten seconds at the most; a quick one has nothing to wait for)
-// (tapped before the heavy pictures could be weighed: then this one is, so that a slow card begins with as many dots as it can manage)
+// (tapped before the heavy pictures could be weighed: then what the opening picture took says how many dots a slow card can manage. It is weighed while it stands there, before the tap (load); if there was
+// no time for that either, now, for a second at the most; and if that is not enough, govern finds out in play)
+async function glance(stop) {
+  const gl = renderer.getContext(); for (let k = 0; k < 3 && !stop(); k++) { const n = performance.now(); draw(R.cp.b, 0); const js = performance.now() - n; await caughtUp(gl, stop); if (stop()) return; const ms = performance.now() - n; if (!gauge.first || ms < gauge.first.ms) gauge.first = { ms, js }; if (ms < 12 || k && ms > 200) return; }
+}
 async function shown() {
-  const t = performance.now(), over = () => performance.now() - t > 10000; await caughtUp(renderer.getContext(), over);
-  if (GOV.on && SET.quality === 'auto' && !gauge.ms && !over()) {      // (the quickest of up to four: a single hitch must not leave a good card with few dots; no more than two where each takes long, the player waits)
-    const gl = renderer.getContext(), from = performance.now(); let ms = 1e9, js = 0; for (let k = 0; k < 4 && ms > 12 && !over() && (k < 2 || performance.now() - from < 600); k++) { const n = performance.now(); draw(R.cp.b, 0); const j = performance.now() - n; await caughtUp(gl, over); const m = performance.now() - n; if (m < ms) { ms = m; js = j; } }
-    gauge.ms = ms; gauge.js = js; suit();
-  }
+  let t = performance.now(); await caughtUp(renderer.getContext(), () => performance.now() - t > 10000); if (!GOV.on || SET.quality !== 'auto' || gauge.ms) return;
+  t = performance.now(); if (!gauge.first) await glance(() => performance.now() - t > 1000); if (gauge.first) { gauge.ms = gauge.first.ms; gauge.js = gauge.first.js; suit(); }
 }
 function pause(card = true) { if (state !== 'play') return; ui.stopped(Math.round(pctAt(R.beat))); film('paused'); holdB = R.beat; music.stop(0.12); set('pause'); if (!card) return; ui.pauseAt(Math.round(pctAt(R.beat))); ui.show('pause'); }
 async function resume() { if (state !== 'pause') return; if (R.moved) { R.moved = false; freshRun(); return play(); } const b = holdB; set('starting'); ui.show('play'); acts.back(b); await music.start(b - 2); holdB = b; set('play'); }     // (the music comes in two beats early, the line waits for its place)
@@ -391,7 +393,8 @@ async function load() {
     unready.on = !!ahead; for (const c of scene.children) if (c !== world.root) c.traverse(o => { for (const m of [].concat(o.material || [])) unready.need(m); }); } strip(renderer, (f) => culler.shapes(f), null, unripe); if ((LOOKCFG.phone || low()) && !Q.has('whole')) smaller(renderer, scene); stream.learn();
   // the first picture: what is seen in it goes over first, and it stays on the screen while the rest is done
   const gl = renderer.getContext(); if (PICTURE) { at('send'); await stream.prime(R.cp.b, null, () => true); world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); draw(R.cp.b, 0); await caughtUp(gl, () => waited() > STANDS); post.away = true; mark('picture');
-    const t = setInterval(() => { if (waited() > STANDS || state !== 'load') { clearInterval(t); far.say('stands'); } }, 50); }
+    const t = setInterval(() => { if (waited() > STANDS || state !== 'load') { clearInterval(t); far.say('stands'); } }, 50);
+    if (GOV.on && SET.quality === 'auto') { const n = performance.now(), stop = () => gone || performance.now() - n > 4000; await caughtUp(gl, stop); await glance(stop); } }
   // (what was left out of it for want of its program: once more when they are there, or when it is to be shown)
   { const again = () => { if (!unready.left || !PICTURE) return; unready.left = 0; post.away = false; draw(R.cp.b, 0); post.away = true; }; let told = false; while (missing() && !cut()) { await new Promise(r => setTimeout(r, 20)); if (!told && waited() > STANDS - 60) { told = true; again(); } } if (!gone) again(); }
   if (!missing()) { if (unready.on) strip(renderer, (f) => culler.shapes(f), onCard, unripe); unready.on = false; if (ahead) ahead.settle(); } else if (ahead) { ahead.pace(coarse ? 2 : 4); ahead.calm = () => state === 'play' ? R.beat + 14 : 1e9; }
