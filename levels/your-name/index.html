@@ -217,11 +217,11 @@ function offer() {
   $('mSongs').replaceChildren(...PARTS.map((q, i) => { const b = document.createElement('button'), h = document.createElement('i'), t = document.createElement('b'); b.className = 'album'; b.innerHTML = COVERS[song(i) - 1]; t.textContent = name(i); b.append(t, h); let best = {}, full = false; try { best = JSON.parse(localStorage.getItem(`your-name-${song(i)}.best`)) || {}; full = localStorage.getItem(`your-name-${song(i)}.perfect`) === 'true'; } catch { /* none */ } if (full) h.innerHTML = CROWN; else if (best.pct > 0) h.textContent = Math.round(best.pct) + '%'; b.onclick = () => { if (Math.round(mid) === i) pick(i, 'one'); else slide(i); }; return b; })); lay(Math.round(mid));
 }
 function menu(n) {
-  menuOn = true; RUN = null; act = null; shown = 0; wants = false; cheer(0); mid = n ?? now; offer(); document.body.classList.add('menu'); document.body.classList.remove('pale'); if (W) W.words({}); wait(true); for (const e of ['sum', 'end', 'act']) $(e).classList.remove('on', 'go', 'grand'); if (rest) rest.hide(); blow(false, 0.6); if (n !== null) go(n); setTimeout(() => { if (menuOn && !document.body.classList.contains('sheet')) { focus(); slide(Math.round(mid)); } }, 60);
+  menuOn = true; window.tapped = 0; RUN = null; act = null; shown = 0; wants = false; cheer(0); mid = n ?? now; offer(); document.body.classList.add('menu'); document.body.classList.remove('pale'); if (W) W.words({}); wait(true); for (const e of ['sum', 'end', 'act']) $(e).classList.remove('on', 'go', 'grand'); if (rest) rest.hide(); blow(false, 0.6); if (n !== null) go(n); setTimeout(() => { if (menuOn && !document.body.classList.contains('sheet')) { focus(); slide(Math.round(mid)); } }, 60);
 }
 // (the comet of the wait flies on to its end only as long as nobody waits for it)
 const soonest = () => W && seen ? Promise.race([W.meet(), nap(150)]) : Promise.resolve();
-function shut() { if (!menuOn) return; menuOn = false; document.body.classList.remove('menu'); if (W) W.words({}); }
+function shut() { if (!menuOn) return; menuOn = false; window.tapped = performance.timeOrigin + performance.now(); document.body.classList.remove('menu'); if (W) W.words({}); }
 function pick(n, mode, run = false) {
   if (!menuOn) return; sound().resume().catch(() => {}); MODE = mode; const go1 = standing; shut(); standing = null; S.mode = mode; S.at = song(n); if (mode === 'all') { S.on = song(n); if (run) S.got = {}; } store.set(S); RUN = run ? { n: 0 } : null; if (run) records().then(b => b.start()).catch(() => {});
   if (n !== now) { go(n); wants = true; return; } wants = !go1; wait(true); if (go1) soonest().then(() => { $('chapter').contentWindow.focus(); go1(); });
