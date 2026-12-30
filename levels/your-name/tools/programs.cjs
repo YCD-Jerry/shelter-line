@@ -12,7 +12,11 @@
 const fs = require('fs'), path = require('path'), { launch, flags } = require('../../../skills/dancing-line-fan-level/scripts/common.cjs');
 const o = flags(process.argv.slice(2), { ch: '1,2,3,4', url: 'http://localhost:8765/levels/your-name/' }), KINDS = { cut: [true, '&rehearse'], dots: [true, '&dots'], pc: [false, '&rehearse'] }, { code } = require('./files.cjs'), FIRST = require('./first.cjs');
 (async () => {
-  const b = await launch(), texts = {}, news = {}, spare = {}, jobs = []; for (const c of String(o.ch).split(',')) for (const k in KINDS) { jobs.push([c, k, '']); if (FIRST['ch' + c]) jobs.push([c, k, '1'], [c, k, '2']); } let bad = 0;
+  const b = await launch(), texts = {}, news = {}, spare = {}, jobs = [];
+  // --start: only the very beginning is recorded, after another number in first.cjs; the rest is taken from the file as it is (so only where no scene has changed)
+  function kept(c, k) { const D = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'ch' + c, 'programs.json'), 'utf8')), X = D.texts.map(R => { const L = []; let at = 0; for (let i = 0; i < R.length; i += 2) { at += R[i]; for (let j = 0; j < R[i + 1]; j++) L.push(D.lines[at++]); } return L.join('\n'); }), say = (S) => S.map(i => { const [v, f, a] = D.programs[i]; return [X[v], X[f], ...a ? [a] : []]; });
+    texts[c + k] = say(D.sets[k]); texts[c + k + '1'] = say(D.first[k]); news[c + k] = k === 'pc' ? D.news.pc : D.news.phone; }
+  for (const c of String(o.ch).split(',')) for (const k in KINDS) { if (o.start) { kept(c, k); jobs.push([c, k, '2']); continue; } jobs.push([c, k, '']); if (FIRST['ch' + c]) jobs.push([c, k, '1'], [c, k, '2']); } let bad = 0;
   const one = async ([c, k, first]) => {
     const [phone, more] = KINDS[k], ctx = await b.newContext(phone ? { viewport: { width: 412, height: 732 }, hasTouch: true, isMobile: true } : { viewport: { width: 960, height: 540 } }), page = await ctx.newPage(); await page.goto(`${o.url}ch${c}/?mute&fixed&record${more}${first && `&until=${first === '1' ? FIRST['ch' + c] : FIRST.start['ch' + c][0]}`}`);
     // (from the moment the scene stands nothing need be painted: it is the texts we want. Before that the page paints a little to find out what the card can do: look.js)

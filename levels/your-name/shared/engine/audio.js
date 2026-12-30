@@ -18,12 +18,13 @@ let OUTER = null, AHEAD = 0; try { if (parent !== window && parent.film && paren
 const SOME = 6e5, join = (L, n) => { const out = new Uint8Array(n); n = 0; for (const p of L) { out.set(p, n); n += p.length; } return out.buffer; };
 async function bytes(url, heard, part) {
   if (window.__bring && !window.__bring.light) await window.__bring.early;
-  const r = await fetch(url), all = +r.headers.get('content-length') || 5e6; if (!r.body || !r.body.getReader) return r.arrayBuffer(); const from = r.body.getReader(), L = []; let n = 0, next = SOME;
-  for (;;) { const { done, value } = await from.read(); if (done) break; L.push(value); n += value.length; heard(Math.min(0.9, 0.9 * n / all)); if (n >= next && n < all * 0.8) { next = n * 2; part(join(L, n)); } } const out = join(L, n); heard(0.9); if (next === SOME && n > 2 * SOME) await part(out.slice(0, SOME)); return out;
+  const r = await fetch(url), all = +r.headers.get('content-length') || 5e6; if (!r.body || !r.body.getReader) return r.arrayBuffer(); const from = r.body.getReader(), L = []; let n = 0, next = SOME, last = performance.now();
+  for (;;) { const { done, value } = await from.read(); if (done) break; L.push(value); n += value.length; heard(Math.min(0.9, 0.9 * n / all)); if (n >= next && n < all * 0.8 && (next === SOME || performance.now() - last > 8000)) { next = n * 2; last = performance.now(); part(join(L, n)); } }      // (the first, and more only on a slow net: every piece is read as sound anew)
+  const out = join(L, n); heard(0.9); if (next === SOME && n > 2 * SOME) await part(out.slice(0, SOME)); return out;
 }
 export class Music {
   constructor({ mute = false } = {}) {
-    this.mute = mute; this.ctx = null; this.buffer = null; this.got = 0; this.src = null; this.gain = null; this.off = null; this.synced = null;
+    this.mute = mute; this.ctx = null; this.buffer = null; this.got = 0; this.src = null; this.gain = null; this.off = null; this.synced = null; this.err = 0; this.slipped = false;
     this.clock = { mode: 'perf', t0: 0, p0: 0, beat: 0 }; this.shift = 0; this.own = false; this.latency = load('lat', 0) / 1000; this.vol = load('vol', 0.9); this.rate = 1; this.soon = new Promise(r => { this.some = r; });      // (soon: so much of the song is there that it can begin; what comes later is joined on, more(). rate: how fast the song and its clock run; only when the level plays itself, see setRate)
   }
   // chart.json audio.file: a song of yours beside index.html (keep it out of a public repository unless it is yours to
@@ -38,12 +39,17 @@ export class Music {
   }
   // More of the song is there than was. Is it being played, the longer piece takes over at the very same place, a moment from now, with no gap: both are the same sounds
   // (n: out of how many bytes it was read. Its length in seconds says nothing: a browser may take that from the head of the file, and what is not there yet is silence)
-  more(buf, n) {
-    if (n <= this.got) return; this.got = n; this.buffer = buf; if (!this.src || this.clock.mode !== 'ctx') return;
-    const c = this.ctx, k = this.clock, { src, gain } = this, T = c.currentTime + 0.12, file = secAt(k.beat) + this.shift + (T - k.t0) * this.rate, s = c.createBufferSource(), g = c.createGain();
-    s.buffer = buf; s.playbackRate.value = this.rate; s.connect(g).connect(c.destination); this.src = s; this.gain = g;
-    if (file < 0.02) { src.stop(); g.gain.value = this.vol; s.start(k.t0 - (secAt(k.beat) + this.shift) / this.rate, 0); return; }
-    const J = 0.012; gain.gain.cancelScheduledValues(T); gain.gain.setValueAtTime(this.vol, T); gain.gain.linearRampToValueAtTime(0, T + J); g.gain.setValueAtTime(0, 0); g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(this.vol, T + J); s.start(T, file); src.stop(T + J + 0.01);
+  // Is the page kept busy just then, the new piece may be started after its time: it would begin at the place it was given all the same, and the song lag behind the picture from there on. So it is looked at,
+  // and done once more; only when the new one is known to be in time does the old one go
+  more(buf, n) { if (n <= this.got) return; this.got = n; this.buffer = buf; this.joined(0.12); }
+  joined(ahead) {
+    const buf = this.buffer; if (!this.src || this.src.buffer === buf || this.clock.mode !== 'ctx') return;
+    const c = this.ctx, k = this.clock, { src, gain } = this, p = performance.now(), T = c.currentTime + ahead, file = secAt(k.beat) + this.shift + (T - k.t0) * this.rate, s = c.createBufferSource(), g = c.createGain();
+    s.buffer = buf; s.playbackRate.value = this.rate; s.connect(g).connect(c.destination); g.gain.value = 0;
+    const J = 0.012, before = file < 0.02, at = before ? k.t0 - (secAt(k.beat) + this.shift) / this.rate : T; s.start(at, before ? 0 : file);
+    if (c.currentTime > at - 0.02 || performance.now() - p > (at - T + ahead - 0.02) * 1000) { s.stop(); s.disconnect(); setTimeout(() => this.joined(Math.min(1, ahead * 2)), 200); return; } this.src = s; this.gain = g;
+    if (before) { src.stop(); g.gain.value = this.vol; return; }
+    gain.gain.cancelScheduledValues(T); gain.gain.setValueAtTime(this.vol, T); gain.gain.linearRampToValueAtTime(0, T + J); g.gain.setValueAtTime(0, 0); g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(this.vol, T + J); src.stop(T + J + 0.01);
   }
   // the player's own file, as bytes. Answers false if it is no music this browser can read, or by its length another recording
   async use(bytes) {
@@ -66,13 +72,14 @@ export class Music {
   }
   // The sound card reports its time in steps, a few milliseconds early or late; followed as it is, the line trembles. So
   // the page's own even clock runs the beat and is drawn toward the card's, changing the speed by 1 % at the most (3 % in
-  // the first second and a half): a phone reports in coarse steps, and a line that follows them is seen to stutter. Once a frame
+  // the first second and a half): a phone reports in coarse steps, and a line that follows them is seen to stutter. Once a frame.
+  // But when the sound has really slipped (a busy device drops a bit of it), and is found more than 30 ms away for a third of a second (err), the picture goes after it at 8 %: within a second they are together again
   sync(now) {
     if (!this.ctx || this.clock.mode !== 'ctx' || this.ctx.state !== 'running') return;
     const raw = this.heard(now) - now / 1000, dt = Math.min(0.1, Math.max(0, (now - (this.synced ?? now)) / 1000)); this.synced = now;
-    if (this.off === null || Math.abs(raw - this.off) > 0.1) { this.off = raw; return; }           // (a real break in the sound: go to it at once)
-    const e = raw - this.off, since = (now - this.clock.p0) / 1000, most = (since < 1.5 ? 0.03 : 0.01) * dt;
-    this.off += since < 0 ? e * (1 - Math.exp(-dt * 20)) : Math.max(-most, Math.min(most, e * (1 - Math.exp(-dt * 0.8))));
+    if (this.off === null || Math.abs(raw - this.off) > 0.1) { this.off = raw; this.err = 0; return; }           // (a real break in the sound: go to it at once)
+    const e = raw - this.off, since = (now - this.clock.p0) / 1000; this.err += (e - this.err) * (1 - Math.exp(-dt * 5)); if (Math.abs(this.err) > 0.03) this.slipped = true; else if (Math.abs(this.err) < 0.008) this.slipped = false;
+    const most = (this.slipped ? 0.08 : since < 1.5 ? 0.03 : 0.01) * dt; this.off += since < 0 ? e * (1 - Math.exp(-dt * 20)) : Math.max(-most, Math.min(most, this.slipped ? this.err : e * (1 - Math.exp(-dt * 0.8))));
   }
   beatAt(now) {
     const k = this.clock, h = k.mode === 'ctx' ? (this.off === null ? this.heard(now) : now / 1000 + this.off) - k.t0 : (now - k.p0) / 1000, w = k.was;
@@ -94,13 +101,13 @@ export class Music {
     const k = this.clock, lead = 0.15; this.stop(0);
     if (this.open()) await Promise.race([this.ctx.resume().catch(() => {}), new Promise(r => setTimeout(r, 250))]);
     if (OUTER && this.ctx && this.ctx.state !== 'running') { OUTER = null; AHEAD = 0; this.ctx = null; await Promise.race([this.open().resume().catch(() => {}), new Promise(r => setTimeout(r, 250))]); }      // (a browser that takes a tap in here for no tap out there)
-    k.beat = beat; k.p0 = performance.now() + lead * 1000; k.mode = 'perf'; k.was = null; this.off = this.synced = null;
+    k.beat = beat; k.p0 = performance.now() + lead * 1000; k.mode = 'perf'; k.was = null; this.off = this.synced = null; this.err = 0; this.slipped = false;
     if (!this.ctx || !this.buffer || this.ctx.state !== 'running') return;
     k.mode = 'ctx'; k.t0 = this.ctx.currentTime + lead + (this.ctx.outputLatency || this.ctx.baseLatency || 0);
     const src = this.ctx.createBufferSource(), g = this.ctx.createGain(); src.buffer = this.buffer; src.connect(g).connect(this.ctx.destination);
     const file = secAt(beat) + this.shift, when = k.t0 + Math.max(0, -file) / this.rate, at = Math.max(this.ctx.currentTime, when), mid = file > 0.5;
     g.gain.setValueAtTime(mid ? 0 : this.vol, at); if (mid) g.gain.linearRampToValueAtTime(this.vol, at + 0.45);      // (coming in part way through, it fades up)
-    src.playbackRate.value = this.rate; src.start(at, Math.max(0, file) + (at - when) * this.rate); this.src = src; this.gain = g;
+    src.playbackRate.value = this.rate; src.start(at, Math.max(0, file) + (at - when) * this.rate); this.src = src; this.gain = g; { const late = this.ctx.currentTime - at; if (late > 0) k.t0 += late; }      // (started after its time, the page was busy: so much later the song is)
   }
   // tape: it slows down as it fades, like a tape running out (a fall)
   stop(fade = 0.02, tape = false) {

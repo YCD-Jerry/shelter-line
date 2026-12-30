@@ -346,11 +346,11 @@ async function rehearse(T, onStep) {
 }
 // FIRST: how much of the song is there to be before it begins. All that was planned (tools/first.cjs), or, on a quick device, less: as soon as what stands plays longer
 // than the one after it still needs by the look of it, and a good deal over, for a guess may be wrong and a stop in the middle of the song is the last thing anybody wants
-// The very beginning (START1): one place at the least, and more, up to the beat that was planned, while it is early enough for the player to be in the song five seconds after the tap (Jerry, 12-30)
+// The very beginning (START1): one place at the least, and more, up to the beat that was planned, while it is early enough for the player to be in the song some seven seconds after the tap. (Jerry, 12-30: a balance, no fixed number; to run smoothly with the sound comes first)
 const waited = () => far.given.n + performance.now() - born, born = performance.now();
 let behindSecs = Infinity; if (FIRST) far.on('behind', ({ secs }) => { behindSecs = secs; });
 function enough(from) {
-  const b = from - 4.01; if (b > UNTIL || SINCE !== null && secAt(b) - secAt(BASE) > 75) { UNTIL = Math.min(UNTIL, b); return true; } if (START1) { if (b < UNTIL - 0.1 && (secAt(b) - secAt(BASE) < 7 || waited() < 2300)) return false; UNTIL = b; return true; } if (EXACT) { if (b < UNTIL - 0.1) return false; UNTIL = b; return true; } if (secAt(b) - secAt(BASE) < 38) return false; const own = BEHIND ? 0 : (performance.now() - built) / 1000 * 0.7;      // (own: what this one still has to do before it can begin. The one in the middle takes over from one that is playing by then)
+  const b = from - 4.01; if (b > UNTIL || SINCE !== null && secAt(b) - secAt(BASE) > 75) { UNTIL = Math.min(UNTIL, b); return true; } if (START1) { if (b < UNTIL - 0.1 && (secAt(b) - secAt(BASE) < 7 || waited() < 3500)) return false; UNTIL = b; return true; } if (EXACT) { if (b < UNTIL - 0.1) return false; UNTIL = b; return true; } if (secAt(b) - secAt(BASE) < 38) return false; const own = BEHIND ? 0 : (performance.now() - built) / 1000 * 0.7;      // (own: what this one still has to do before it can begin. The one in the middle takes over from one that is playing by then)
   if (own + secAt(b) - secAt(BASE) < behindSecs * 1.35 + 10) return false; UNTIL = b; return true;
 }
 let built = 0, swept = 0; const sweep = () => { const n = performance.now(); if (n - swept > 6000) { if (swept) tidy(); swept = n; } };
