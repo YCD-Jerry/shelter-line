@@ -112,7 +112,7 @@ let shut = []; export const closed = () => now === 'settings' ? new Promise(r =>
 let nearOff = 0; const B = document.body.classList, near = (v, ms = 0) => { clearTimeout(nearOff); B.toggle('near', v); if (ms) nearOff = setTimeout(near, ms, false); };
 export function look(v) { if (v === B.contains('look') || v && now !== 'pause') return false; B.toggle('look', v); { const F = round(); if (F) F.alone(v); } near(v, 900); return true; }
 addEventListener('pointermove', (e) => { if (B.contains('look') && e.pointerType === 'mouse') { if (e.clientX > innerWidth - 150 && e.clientY < 150) near(true); else if (B.contains('near')) near(true, 300); } }); addEventListener('pointerdown', (e) => { if (B.contains('look') && e.pointerType !== 'mouse') near(true, 4000); });
-// r: main.js tally. At the end of the song it says perfect, or what kept it from being perfect
+// r: main.js tally. At the end of the song it says perfect, or only that it is through
 export const verdict = (r) => r.end ? t(r.why, r) : '';
 export function card(r) {
   $('num').textContent = r.pct + '%'; run($('cRun'), r.pct, r.crowns, true); $('cWord').textContent = verdict(r);

@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { tick, tween, stopTweens, clamp, lerp, forget } from 'models/core.js';
 import { Acts } from './engine/acts.js';
 import { SIDE, met } from './engine/side.js';
-import { secAt, P, MPB, TAPS, START, END, SPB, BPM, BAR, LINE_W, LASTC, HOPS, BENDS, posAt, yAt, hopAt, distToPath, pctAt, lineAt, TAIL, OPEN, WATCH } from './engine/path.js';
+import { secAt, P, MPB, TAPS, START, END, SPB, BPM, BAR, LINE_W, LASTC, HOPS, posAt, yAt, hopAt, distToPath, pctAt, lineAt, TAIL, OPEN, WATCH } from './engine/path.js';
 import { CHART } from './engine/chart.js';
 import { Steer, Judge, flip } from './engine/steer.js';
 import { Skins } from './engine/skins.js';
@@ -56,11 +56,8 @@ const GUIDE = Q.has('guide');
 const MUTE = Q.has('mute') || Q.has('check'), AT = num('at'), FROM = Q.has('from') ? Math.max(START, (num('from') - 1) * BAR - 4) : OPEN;
 const WINDOW = LATE / SPB, GRACE = 0.035 / SPB, TWICE = 0.05;      // beats early or late; how long a tap may still arrive; two taps closer than this (s) are one finger bouncing
 // What ends a run is what is seen: the line touches something that is drawn (solids.js). Being off the way is no fall by
-// itself: only a line that has clearly left, with nothing there to stop it, is out at STRAY; up to BACK the right tap puts it on the way again
-const STRAY = 5, BACK = 2.4;      // metres
-// Perfect (Jerry, 12-26): the whole song in one go, every crown and gem taken, the line never more than ROAD metres off the way
-// (a little inside the edge of the road: engine/road.js HALF), and at most SLIPS taps more or fewer than the song has corners
-const ROAD = 1.7, SLIPS = 6;
+// itself: with nothing there to stop it, a line further off the way than STRAY breaks there and then (Jerry, 12-30); up to BACK the right tap puts it on the way again
+const STRAY = 2.5, BACK = 2.4;      // metres
 
 // ---------------------------------------------------------------- the picture
 const SET = ui.SET; if (Q.has('auto') || AT !== null) SET.auto = +Q.get('auto') || SET.auto || 1;      // (SET.auto: 0, or the speed at which the level plays itself)
@@ -186,11 +183,10 @@ function fall() {
   if (!R.alive) return; R.alive = false; fails++; music.stop(0.6, true); burst(R.head); set('dead'); const pct = Math.floor(pctAt(R.beat)), run = R; ui.stopped(pct);
   busy = new Promise(done => setTimeout(() => { if (R !== run) return done(); result(pct, false); setTimeout(() => { if (R === run && state === 'card') { hold(); reset(run.last || fresh()); } done(); }, 350); }, 700));
 }
-// how it went; why: what the card says at the end of the song. How far off and how many taps is read from the line as it was drawn
+// how it went; why: what the card says at the end of the song. Perfect: in one go from the beginning, with every gem and crown
 const tally = (pct, end) => {
-  const all = (CHART.gems || []).length, L = R.steer.pts, off = +Math.max(...L.map(p => distToPath(p.x, p.z))).toFixed(1), slips = Math.abs(L.length - 1 - BENDS.length - LASTC);
-  const why = R.auto ? 'demoDone' : R.jump || R.gems < all ? 'done' : R.revived ? 'nearly' : off > ROAD ? 'strayed' : slips > SLIPS ? 'slips' : 'perfect';
-  return { pct, end, crowns: R.crowns, gems: R.gems, allGems: all, why, perfect: end && why === 'perfect', off, slips, ROAD, SLIPS, revive: !!(R.last && !end), auto: R.auto, jump: R.jump };
+  const all = (CHART.gems || []).length, why = R.auto ? 'demoDone' : R.jump || R.revived || R.gems < all ? 'done' : 'perfect';
+  return { pct, end, crowns: R.crowns, gems: R.gems, allGems: all, why, perfect: end && why === 'perfect', revive: !!(R.last && !end), auto: R.auto, jump: R.jump };
 };
 function result(pct, end) { const r = tally(pct, end); set('card'); R.next = end ? fresh() : R.last || fresh(); ui.card(r); if (r.perfect) film('fest', +LEVEL.id.slice(-1) || 1); if (end) ui.stopped(0); }
 async function begin(cp) { if (state === 'starting') return; if (far && cp.b < BASE - 0.01 && SINCE !== null) { back('again'); return; } if (busy) { const w = busy; busy = null; set('starting'); await w; } if (R.cp !== cp || R.beat !== cp.b || !R.alive) { hold(); reset(cp); } release(); freshRun(); play(); }
@@ -243,8 +239,8 @@ function stepLine(b) {
   const self = SET.auto || WATCH || CURTAIN.down; if (SET.auto) R.auto = true; if (self || b < R.own + 1) while (S.next <= LASTC && P[S.next].beat <= b && (self || P[S.next].beat < R.own - 1e-3)) turn(P[S.next].beat);      // (after a revive the run-up plays itself)
   if (!self && !S.free && S.next <= LASTC && judge.over(b, P[S.next].beat, GRACE)) S.leave(P[S.next].beat, false);
   S.head(b, R.head); R.beat = b; const h = R.head; if (self || b > END) return;
-  const c = S.pts.at(-1), round = c.b > b0 && c.b < b;      // (since the last picture it may have come round a corner)
-  if ((S.free && distToPath(h.x, h.z, b - 8, b + 8) > STRAY) || (!hopAt(b) && (round ? world.hits(x0, z0, c.x, c.z, b) || world.hits(c.x, c.z, h.x, h.z, b) : world.hits(x0, z0, h.x, h.z, b)))) fall();
+  const c = S.pts.at(-1), round = c.b > b0 && c.b < b, at = S.free ? h : c;      // (since the last picture it may have come round a corner. at: on its way a line is as far off as its last corner was; a tap may still come)
+  if (distToPath(at.x, at.z) > STRAY || (!hopAt(b) && (round ? world.hits(x0, z0, c.x, c.z, b) || world.hits(c.x, c.z, h.x, h.z, b) : world.hits(x0, z0, h.x, h.z, b)))) fall();
 }
 // what a revive starts with: what was taken before the beat it goes back to; the rest stands there again
 const taken = (list, had, to) => had + (list || []).filter(q => q.beat > R.cp.b && q.beat <= to).length;

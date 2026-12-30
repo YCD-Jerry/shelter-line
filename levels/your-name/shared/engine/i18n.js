@@ -15,8 +15,6 @@ const W = {
   leap:    ['跳到 {p}%', 'Go to {p}%'], leapIn: ['跳到《{n}》的 {p}%', 'Go to {p}% of “{n}”'], leapAll: ['跳到整部的 {p}%', 'Go to {p}% of the whole'], all: ['整部', 'Whole'], leapGo: ['从这里开始', 'Start here'], lastly: ['接着上次，{p}%', 'Where you stopped, {p}%'],
   revive:  ['从这里继续', 'Go on from here'], retry: ['再来一次', 'Try again'],
   done:    ['走完了', 'You made it'], perfect: ['完美', 'Perfect'],
-  nearly:  ['走完了，中途复活过，不算完美', 'You made it. Coming back on the way keeps it from being perfect'],
-  strayed: ['离路线最远 {off} 米，{ROAD} 米以内才算完美', 'Up to {off} m off the way. Perfect stays within {ROAD} m'], slips: ['点的次数差了 {slips} 下，{SLIPS} 下以内才算完美', '{slips} taps too many or too few. Perfect allows {SLIPS}'],
   settings: ['设置', 'Settings'], back: ['返回', 'Back'], lang: ['语言', 'Language'],
   volume:  ['音量', 'Volume'], delay: ['声音延迟', 'Sound delay'],
   delayNote: ['用蓝牙耳机，或者总觉得点了却算晚，就往右调。', 'With wireless headphones, or if your taps keep counting as late, move it right.'],
