@@ -26,8 +26,9 @@ export async function dots(n) { const u = new URL(`./tex/${n}.webp`, import.meta
 // Those are then a plain grey dot, and nobody looks at them. An answer to `then` is no use of it: a promise asks for that
 const GREY = { width: 1, height: 1, data: new Uint8ClampedArray([128, 128, 128, 255]) }, spare = typeof window !== 'undefined' && window.__far && window.__far.given.spare, unused = typeof window !== 'undefined' && new URLSearchParams(location.search).has('record') ? window.__spare = new Set() : null;
 const none = (n) => new Proxy({}, { get: (_, k) => { if (k in GREY) console.warn('the beginning does use', n); return GREY[k]; } }), SEEN = new Set(), seen = (n, o) => { if (!unused) return o; if (!SEEN.has(n)) unused.add(n); return new Proxy(o, { get: (o, k) => { if (k !== 'then') { SEEN.add(n); unused.delete(n); } return o[k]; } }); };
-// several at once; a plain grey dot instead of what does not come
-export const pictures = (names) => typeof window === 'undefined' ? names.map(() => null) : Promise.all(names.map(n => spare && spare.includes(n) ? none(n) : dots(n).then(o => seen(n, o)).catch(e => { console.warn('no picture', n, e); return { width: 1, height: 1, data: new Uint8ClampedArray([128, 128, 128, 255]) }; })));
+// several at once (one after the other in what is built while a song is played: two/shell.js, gentle); a plain grey dot instead of what does not come
+const GENTLE = typeof window !== 'undefined' && window.__far && window.__far.given.gentle; let last = Promise.resolve(); const turn = (f) => { if (!GENTLE) return f(); const p = last.then(f); last = p.catch(() => {}); return p; };
+export const pictures = (names) => typeof window === 'undefined' ? names.map(() => null) : Promise.all(names.map(n => spare && spare.includes(n) ? none(n) : turn(() => dots(n)).then(o => seen(n, o)).catch(e => { console.warn('no picture', n, e); return { width: 1, height: 1, data: new Uint8ClampedArray([128, 128, 128, 255]) }; })));
 
 // (the page goes on at once: somebody beside it makes the copies meanwhile, and they are laid in when they are there, long before the first picture is drawn)
 const fileOf = (im) => { if (!im.blob || typeof OffscreenCanvas === 'undefined') throw new Error('not here'); return im.blob; };
