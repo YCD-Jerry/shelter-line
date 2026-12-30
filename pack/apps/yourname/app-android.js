@@ -5,7 +5,7 @@
 //  - Leaving the app (__appLeave): the song, which runs in a frame, pauses.
 // The camera cut-out needs nothing: the WebView fills the screen, so the page's own env(safe-area-inset-*) know it.
 (() => {
-  try { Object.defineProperty(Document.prototype, 'fullscreenEnabled', { get: () => false, configurable: true }); } catch { /* keep the switch */ }
+  try { for (const n of ['fullscreenEnabled', 'webkitFullscreenEnabled']) Object.defineProperty(Document.prototype, n, { get: () => false, configurable: true }); } catch { /* keep the switch */ }
   const inner = () => { try { return document.getElementById('chapter').contentWindow; } catch { return null; } };
   const escape = (w, at) => at.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
   window.__appBack = () => {
