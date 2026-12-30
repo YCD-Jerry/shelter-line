@@ -56,7 +56,7 @@ export function* cords(W, b0, b1) {
   C.forEach((q) => { const p = of(q.x, q.z), h = ring(W, q.x, q.z, { R: 5, colour: 0xffd9a0, power: 0.45 }), a = q.ahead(2.4); W.onTap(q.beat, () => { h.go(); air.burst(a.x, 0.6, a.z, 7); const v = hits[st.n++ % 4]; v.set(p.u, p.s, 0, 0); tween(1.1, (t) => { v.z = t; }); if (st.n % 2) stand.userData.react(); }); });
 }
 
-export const SUMMIT = light.noon, BOWL = [{ ...G0, sat: 1.06, exposure: 1.12, film: { ...G0.film, zen: 0x2a5080, mid: 0xc4b0c8, hor: 0xffdca2, cum: 0.5, squeeze: 2.6 } }, GF];      // (noon between two golden places: three alike would be one)
+export const SUMMIT = light.noon, BOWL = [{ ...G0, sat: 0.98, exposure: 1.12, film: { ...G0.film, zen: 0x2a5080, mid: 0xc4b0c8, hor: 0xffdca2, cum: 0, deck: 0, high: 0.06, fleece: 0.34, fleeceTo: 0.785, fleeceAt: [0, 0.4], fleeceC: 0xe6dcf0, squeeze: 2.6 } }, GF];      // (noon between two golden places: three alike would be one)
 // (the same path as in song 3, by the light of noon: places/crest.js. A cairn, a rock that the frost has split, and over the far edge the clouds come in.
 // The flags are laid 24 metres further than the line runs here: from beat 224 on one sees that far, and a path does not stop on a hilltop)
 export function* summit(W, b0, b1) {
