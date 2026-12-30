@@ -15,7 +15,6 @@ import { mesh, Kit, craft, box, once, METAL, PAINT as FLAT, tube, ball, glowTex,
 import * as M from 'models/plants.js';
 import { broad, farBroad, heap, potted } from 'models/broad.js';
 import { cherry } from 'models/cherry.js';
-import { climber } from './hedge.js';
 import { fern } from 'models/undergrowth.js';
 import { plantOut } from 'models/leaves.js';
 import { crown } from 'models/crown.js';
@@ -35,23 +34,11 @@ const G = 84, RED = 0xb4605e, IRON = 0x8a9096, clamp = (v, a = 0, b = 1) => Math
 const slab = (pts, x0, x1) => { const s = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(-z, y))), g = new THREE.ExtrudeGeometry(s, { depth: x1 - x0, bevelEnabled: false }); g.rotateY(PI / 2).translate(x0, 0, 0); g.deleteAttribute('uv'); return g; };
 const old = (k, amount = 1) => { const o = new THREE.Mesh(k, aged(amount)); o.castShadow = o.receiveShadow = true; return o; };
 
-// the stairs as fifty years have left them: the middle of every step trodden pale, dirt and moss in the corner under the next one and toward the walls,
-// stains run down the fronts, and in April the fallen petals, swept by the wind into just those corners
-const trodden = () => once('steps trodden', () => { const m = aged(0.9), was = m.onBeforeCompile, c = m.clone(); c.customProgramCacheKey = () => 'craft trodden'; c.onBeforeCompile = function (s, r) { was.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('void main() {', `
-  vec4 petal(vec2 p, float many) { vec2 g = p / 0.105, i = floor(g), f = fract(g) - 0.5; float a = cN(i * 7.31 + 3.0), b = cN(i.yx * 5.17 + 11.0), t = a * 19.0; f -= 0.5 * (vec2(b, cN(i * 3.7 + 29.0)) - 0.5); f = mat2(cos(t), -sin(t), sin(t), cos(t)) * f; float d = length(f * vec2(1.0, 1.55)) + 0.05 * f.x, w = fwidth(g.x) + fwidth(g.y); return vec4(mix(vec3(0.95, 0.72, 0.78), vec3(1.0, 0.90, 0.92), b), step(1.0 - many, cN(i * 11.7 + 0.5)) * smoothstep(0.34 + 0.25 * w, 0.27 - 0.25 * w, d) * smoothstep(1.6, 0.5, w)); }
-  void main() {`)
-  .replace('#include <roughnessmap_fragment>', `if (cK < 0.5 && abs(vOld.x) < ${(HW + 0.008).toFixed(3)} && vOld.z > -0.3 && vOld.z < ${(LEN + 0.6).toFixed(2)}) { float up = normalize(vOldN).y, t = fract(vOld.z / ${TREAD.toFixed(2)}), hi = fract(vOld.y / ${RISE.toFixed(2)} + 0.001), wall = smoothstep(${(HW - 1.5).toFixed(2)}, ${HW.toFixed(2)}, abs(vOld.x) + 0.9 * (cN(vOld.xz * 1.7) - 0.5)), n1 = cN(vOld.xz * 2.3), n2 = cN(vOld.xz * vec2(9.0, 11.0)), close = 1.0 - smoothstep(0.02, 0.09, fwidth(vOld.x));
-      if (up > 0.5) { float way = exp(-pow((abs(vOld.x) - 2.0) / 1.25, 2.0)), dirt = smoothstep(0.62, 1.0, t + 0.22 * (n1 - 0.5)) * (0.55 + 0.6 * n2) + 0.6 * wall * n1; diffuseColor.rgb *= 1.0 + 0.12 * way * (1.0 - t); diffuseColor.rgb *= 0.90 + 0.20 * cN(vOld.xz * vec2(1.3, 6.0)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.50, 0.49, 0.44), clamp(dirt, 0.0, 1.0) * 0.75);
-        float moss = smoothstep(0.55, 0.85, wall * 0.7 + 0.45 * smoothstep(0.7, 1.0, t) + 0.5 * (n1 - 0.5) + 0.25 * (n2 - 0.5)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.27, 0.09) * (0.7 + 0.7 * n2), moss * 0.8); diffuseColor.rgb *= 1.0 + 0.16 * close * (cN(vOld.xz * 46.0) - 0.5);
-        vec4 pe = petal(vOld.xz, 0.10 + 0.34 * smoothstep(0.35, 0.95, t) * smoothstep(0.35, 0.7, n1) + 0.34 * wall * smoothstep(0.4, 0.8, n1)); diffuseColor.rgb = mix(diffuseColor.rgb, pe.rgb, pe.a * 0.95); }
-      else if (up > -0.5) { float run = cN(vec2(vOld.x * 5.0, vOld.y * 0.6)), low = smoothstep(0.45, 0.0, hi + 0.35 * (cN(vec2(vOld.x * 2.2, floor(vOld.z / ${TREAD.toFixed(2)}) * 3.1)) - 0.5)); diffuseColor.rgb *= 1.0 - 0.34 * smoothstep(0.42, 0.85, run) - 0.22 * low; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.27, 0.12), 0.65 * smoothstep(0.62, 0.95, low * 0.8 + wall * 0.6 + 0.3 * (run - 0.5))); diffuseColor.rgb *= 1.0 + 0.12 * close * (cN(vOld.xy * vec2(34.0, 40.0)) - 0.5); } }
-      #include <roughnessmap_fragment>`); }; return c; });
-
 // ---------------------------------------------------------------- the stairs themselves
 const PARA = 13.4;      // (how far into the hill the parapet runs; from there on a wall of blocks)
 function flight() {
-  const k = new Kit(9), r = rng(5), T = new THREE.Color(0xdcd4c4), C = new THREE.Color();
-  for (let i = 0; i < N; i++) { const y = (i + 1) * RISE, z = i * TREAD, w = 0.92 + 0.12 * r(); k.add(thin(HW * 2, RISE + 0.1, 0.3), C.set(0xa89e8e).multiplyScalar(0.94 + 0.1 * r()).getHex(), FLAT, 0, y - RISE / 2 - 0.05, z + 0.17); k.add(box(HW * 2, 0.09, TREAD + 0.12, 0.02), C.copy(T).multiplyScalar(w).getHex(), FLAT, 0, y - 0.045, z + TREAD / 2 - 0.02, { v: 0.05 }); k.add(thin(HW * 2, 0.05, 0.09), 0xf8e8cc, FLAT, 0, y - 0.012, z + 0.02);
+  const k = new Kit(9), r = rng(5), T = new THREE.Color(0xe6d6b8), C = new THREE.Color();
+  for (let i = 0; i < N; i++) { const y = (i + 1) * RISE, z = i * TREAD, w = 0.92 + 0.12 * r(); k.add(thin(HW * 2, RISE + 0.1, 0.3), C.set(0xb2a48a).multiplyScalar(0.94 + 0.1 * r()).getHex(), FLAT, 0, y - RISE / 2 - 0.05, z + 0.17); k.add(box(HW * 2, 0.09, TREAD + 0.12, 0.02), C.copy(T).multiplyScalar(w).getHex(), FLAT, 0, y - 0.045, z + TREAD / 2 - 0.02, { v: 0.05 }); k.add(thin(HW * 2, 0.05, 0.09), 0xf8e8cc, FLAT, 0, y - 0.012, z + 0.02);
     for (let x = -HW + 0.5 + r() * 1.2; x < HW - 0.3; x += 1.25 + r() * 0.35) k.add(thin(0.035, RISE - 0.09, 0.03), 0x8c7c6c, FLAT, x, y - RISE / 2 - 0.06, z + 0.01); }      // (the joints between the blocks they are laid of)
   // what is under them
   k.add(slab([[0.3, -0.4], [LEN, HT - 0.5], [LEN + 14, HT - 0.5], [LEN + 14, -0.4]], -HW, HW), 0x8d8078, FLAT); k.add(box(HW * 2 + 1.2, 0.3, 15, 0.03), 0xd2c4a6, FLAT, 0, HT - 0.15, LEN + 7.5);
@@ -60,7 +47,7 @@ function flight() {
   for (let i = 0, n = 5; i < n; i++) { const L = LEN + 2.5 - BOLD, a = BOLD + i * L / n, b = BOLD + (i + 1) * L / n - 0.05, up = 1.75 + (i ? 0.25 * (i % 2) : -0.35); k.add(slab([[a, on(a) - 0.8], [a, on(a) + up], [b, on(b) + up], [b, on(b) - 0.8]], HW, HW + 0.9), 0x8b7c68, FLAT, 0, 0, 0, { v: 0.12 }); }
   // the parapet on the right: high, dark with age, in pieces that step up, a coping on each
   for (let i = 0; i < 3; i++) { const a = i * PARA / 3 - (i ? 0 : 0.7), b = (i + 1) * PARA / 3 - 0.04, up = 2.2 + 0.3 * (i % 2), y0 = on(a) + up, y1 = on(b) + up; k.add(slab([[a, -0.2], [a, y0], [b, y1], [b, -0.2]], -HW - 0.75, -HW - 0.02), 0x81766a, FLAT, 0, 0, 0, { v: 0.12 }); k.add(slab([[a - 0.06, y0], [a - 0.06, y0 + 0.16], [b, y1 + 0.16], [b, y1]], -HW - 0.85, -HW + 0.06), 0xaea08c, FLAT); k.add(slab([[a + 0.02, -0.2], [a + 0.02, y0 - 0.12], [b + 0.04, y1 - 0.12], [b + 0.04, -0.2]], -HW - 1.35, -HW - 0.70), 0x857a6c, FLAT, 0, 0, 0, { v: 0.10 }); }      // (and what lies between it and the plastered house: filled in, a hand below the coping)
-  const o = old(k.geo(0, 1), 0.9); o.material = trodden(); o.name = 'stairs'; o.userData.joins = true; return o;
+  const o = old(k.geo(0, 1), 0.9); o.name = 'stairs'; o.userData.joins = true; return o;
 }
 // three rails: posts, a hand rail that turns down at both ends, two thinner bars below it; broken once, as they are
 function rails(plain = false) {      // (plain: as the wet street shows them)
@@ -125,13 +112,13 @@ function walls() {
 }
 // the garden gate of the plastered house: a post of crumbling plaster, a wall with a cap of tiles, a small roof over the door; a round lamp
 function gate() {
-  const k = new Kit(24), x = -HW - 2.0, z = -2.9, CAP = 0x75808a; k.add(box(1.25, 4.0, 1.1, 0.06), 0xdccfb0, FLAT, x, 2.0, z); k.add(box(1.5, 0.22, 1.35, 0.04), 0xcfc3a4, FLAT, x, 4.05, z); k.add(box(1.4, 0.5, 1.25, 0.05), 0x9a8f7c, FLAT, x, 0.25, z);
+  const k = new Kit(24), x = -HW - 2.0, z = -2.9, CAP = 0x75808a; k.add(box(1.25, 4.0, 1.1, 0.06), 0xe9d6a4, FLAT, x, 2.0, z); k.add(box(1.5, 0.22, 1.35, 0.04), 0xcfc3a4, FLAT, x, 4.05, z); k.add(box(1.4, 0.5, 1.25, 0.05), 0x9a8f7c, FLAT, x, 0.25, z);
   // where the plaster has come off, in flakes with torn edges, the wall under it shows
   const flake = (n, w, h) => once(`steps flake${n}`, () => { const r = rng(n * 13 + 1), P = Array.from({ length: 13 }, (_, i) => { const a = i / 13 * TAU, q = 0.62 + 0.38 * r(); return new THREE.Vector2(Math.cos(a) * w * q, Math.sin(a) * h * q); }), g = new THREE.ExtrudeGeometry(new THREE.Shape(P), { depth: 0.02, bevelEnabled: false }); g.deleteAttribute('uv'); return g; });
   [[-0.34, 0.95, 0.24, 0.46], [0.36, 2.75, 0.20, 0.52], [0.10, 0.62, 0.34, 0.20]].forEach(([a, b, w, h], i) => { for (const e of [0, 1]) k.add(flake(i, w * (e ? 0.84 : 1), h * (e ? 0.84 : 1)), e ? 0xc4b28a : 0xdac999, FLAT, x + a, b, z - 0.565 - e * 0.012); k.add(flake(i + 4, w, h), 0xcbb98f, FLAT, x - 0.64, b + 0.4, z + a * 0.8, { ry: PI / 2 }); });
   const roof = (x0, x1, y, w, th) => { const L = x1 - x0, m = (x0 + x1) / 2; for (const s of [-1, 1]) { k.add(box(L, th, w, 0.02), CAP, FLAT, m, y - w * 0.18, z + s * w * 0.42, { rx: s * 0.46 }); for (let i = 0; i * 0.42 < L; i++) k.add(thin(0.13, 0.07, w), 0x8a959e, FLAT, x0 + 0.1 + i * 0.42, y - w * 0.18 + th * 0.7, z + s * w * 0.42, { rx: s * 0.46 }); } k.add(box(L + 0.12, 0.2, 0.26, 0.05), 0x5f6a74, FLAT, m, y + 0.08, z); };
   k.add(box(4.2, 2.1, 0.4, 0.02), 0xe4dcc8, FLAT, x - 6.9, 1.05, z); roof(x - 9.1, x - 4.75, 2.42, 0.5, 0.08); for (const q of [-4.5, -1.5]) k.add(box(0.26, 3.1, 0.26, 0.03), 0x7a5a42, FLAT, x + q, 1.55, z); k.add(box(3.6, 0.24, 0.3, 0.03), 0x7a5a42, FLAT, x - 3.0, 2.95, z); roof(x - 5.1, x - 0.85, 3.72, 1.15, 0.12); k.add(box(2.7, 2.8, 0.1, 0.02), 0x8d6d50, FLAT, x - 3.0, 1.4, z + 0.05); for (let i = 0; i < 8; i++) k.add(thin(0.04, 2.8, 0.05), 0x5f4634, FLAT, x - 4.2 + i * 0.345, 1.4, z - 0.02);
-  k.add(tube([[x - 0.95, 0, z - 0.8], [x - 0.95, 1.7, z - 0.8]], 0.05, 4, 6), 0x6a6f72, METAL); k.add(ball(14), 0xf6efdc, FLAT, x - 0.95, 1.95, z - 0.8, { s: 0.30 }); k.add(new THREE.CylinderGeometry(0.16, 0.12, 0.12, 10), 0x6a6f72, METAL, x - 0.95, 1.68, z - 0.8);
+  k.add(tube([[x + 1.15, 0, z - 1.0], [x + 1.15, 1.7, z - 1.0]], 0.05, 4, 6), 0x6a6f72, METAL); k.add(ball(14), 0xf6efdc, FLAT, x + 1.15, 1.95, z - 1.0, { s: 0.30 }); k.add(new THREE.CylinderGeometry(0.16, 0.12, 0.12, 10), 0x6a6f72, METAL, x + 1.15, 1.68, z - 1.0);
   // at the foot of the wall a bed with a rim of stone
   k.add(box(4.3, 0.40, 0.24, 0.05), 0xa39a8a, FLAT, x - 6.9, 0.20, z - 1.34); for (const q of [-9.0, -4.86]) k.add(box(0.24, 0.40, 1.2, 0.05), 0xa39a8a, FLAT, x + q, 0.20, z - 0.76); k.add(thin(4.1, 0.05, 1.1), 0x4c3b2c, FLAT, x - 6.9, 0.32, z - 0.76);
   const o = old(k.geo(0.15, 1), 1); o.name = 'garden gate'; return o;
@@ -219,10 +206,6 @@ export function* steps(W, { x: X, z: Z, ry = PI / 4, roofs = 18, lots = [], flat
   plant(broad({ kind: 'oak', seed: 2, hue: 0.17 }), [[HW + 4.6, HT + 1, 21.5, 3, 0.80], [-HW - 3.6, HT + 2.6, 22.4, 4, 0.84]], { wet: false, apart: true }); yield;
   plant(broad({ kind: 'oak', seed: 8, hue: 0.15 }), [[9.6, on(12) + 4.4, 13.4, 5, 0.60], [27, 5.2, 5, 0.6, 0.80], [-14.6, 10.6, 17.4, 1.7, 0.75], [-9.8, HT + 2.2, 20.6, 0.5, 0.78]], { wet: false, light: true }); yield;
   plant(farBroad('oak', undefined, { hue: 0.17 }), [[-34, 10.6, 17.6, 2, 0.86], [6.6, HT, 38, 3, 0.95], [-28, HT, 24, 4, 0.95], [-39.6, 0, 3, 3, 0.95]], { wet: false, shadow: false }); plant(farBroad('keyaki', undefined, { hue: 0.33 }), [[-7.6, HT, 44, 0, 0.80], [-19, HT, 24, 1, 0.66], [23, HT, 24, 1, 0.72], [-44, HT, 25, 0, 0.80]], { wet: false, shadow: false });
-  // a cherry in full flower leans over the parapet where the plastered house ends, a second one stands across from it, higher up: what lies on the steps comes from them
-  plant(cherry({ seed: 3, height: 8.6, hue: 0.07, wide: 8.4 }), [[-HW - 2.5, on(14.4) + 2.5, 14.9, 2.2, 1.0]], { wet: false, shadow: false }); plant(cherry({ seed: 2, height: 7.5, hue: 0.05 }), [[HW + 3.2, HT + 1, 18.6, 0.6, 1.0]], { wet: false, shadow: false }); yield;
-  // the flank of the plastered house: a creeper that has come over the parapet, the gas pipe with its meter, two vents with the black under them
-  { const c = climber({ w: 10.5, h: 7.4, seed: 6, thick: 34, turn: 0.05, name: 'creeper on the wall' }); put(c, -HW - 1.18, 4.4, 8.6, PI / 2, false); const k = new Kit(35), X = -HW - 1.2, S = 0xcfc8ba; k.add(tube([[X + 0.12, 2.4, 1.0], [X + 0.12, 6.6, 1.0], [X + 0.12, 6.8, 1.2], [X + 0.12, 6.8, 3.3]], 0.05, 20, 7), S, METAL); k.add(box(0.30, 0.62, 0.46, 0.04), 0xd8d4c8, METAL, X + 0.16, 4.2, 0.55); k.add(box(0.05, 0.2, 0.26, 0.01), 0x59636c, METAL, X + 0.33, 4.3, 0.55); for (const [y, z] of [[7.4, 2.2], [7.4, 4.6]]) { k.add(box(0.34, 0.34, 0.40, 0.05), 0xe2ded4, METAL, X + 0.16, y, z); k.add(thin(0.04, 1.7, 0.24), 0xa9a08f, FLAT, X + 0.03, y - 1.0, z); } const o = old(k.geo(0.18, 2), 0.75); o.name = 'pipes on the wall'; put(o, 0, 0, 0, 0, false); } yield;
   // boughs over the plastered house's front that no picture shows: what is seen of them is their shade on the wall
   { const r = rng(83), L = []; for (let i = 0; i < 15; i++) { const f = i / 14; L.push([(f - 0.5) * 6.4 + (r() - 0.5), Math.sin(f * 5.2) * 0.9 + (r() - 0.5) * 1.3, (r() - 0.5) * 0.9, 0.36 + 0.34 * r()]); } const o = mesh(once('steps shade boughs', () => crown(L, { seed: 9, leaf: 0.5, light: W.low }).geo), once('steps unseen', () => { const m = leaves(0.05).clone(); m.colorWrite = m.depthWrite = false; return m; })); o.name = 'leaf shade'; o.receiveShadow = false; put(o, -15.6, 15.0, -6, 0, false); }
   // the light up there, into which the last steps go: behind them, and a breath of it before them

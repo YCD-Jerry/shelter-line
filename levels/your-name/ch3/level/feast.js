@@ -16,7 +16,7 @@ import { posts } from './vista.js';
 import { goods, lanternGeo } from './stalls.js';
 
 // (the warm ones first: they are taken more often)
-const CLOTH = [0xe8c040, 0xc8662a, 0xe2a030, 0x86c060, 0xb85a2a, 0xe04c9c, 0xd89038, 0xa4bcd8, 0xc84a30, 0x9aa848, 0xe8d8a8, 0x4f9a88];
+const CLOTH = [0xe8c040, 0xc8662a, 0xe04c9c, 0x86c060, 0xe2a030, 0xa4bcd8, 0xb85a2a, 0xe04c9c, 0xd89038, 0x9aa848, 0xc84a30, 0x4f9a88];
 const DEEP = 4.9, HIGH = 4.05, LOW = 3.35;                       // a roof: how deep, how high at the way, how high at the back
 const KEEPS = ['talk', 'hands', 'talk', 'folded', 'akimbo', 'talk', 'back'];                       // how those who sell stand behind their counters: they look over it at whoever comes by
 
@@ -62,14 +62,6 @@ export function* feast(W, b0, b1, { cut = 1e9, seed = 7 } = {}) {
     const f = craft(frame.geo(0.2)); f.name = 'stall frames'; W.add(f, o.x, o.z, { solid: true }); f.traverse(q => { q.castShadow = false; }); for (const k of WARES) if (k) { const w = craft(k.geo(0)); w.name = 'wares'; w.userData.hangs = 'on the counters'; W.add(w, o.x, o.z); w.traverse(q => { q.castShadow = false; }); } }
   { const im = new THREE.InstancedMesh(lanternGeo(), shining(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, vertexColors: true }), 2.1, 'feastbulb', '1.0, 0.52, 0.15'), bulbs.length), m = new THREE.Matrix4();
     bulbs.forEach(([x, y, z, k], i) => { im.setMatrixAt(i, m.makeTranslation(x, y, z)); im.setColorAt(i, c.set([0xffe2b8, 0xffd8a0, 0xffecd0][k])); }); im.name = 'festival lanterns'; im.userData.hangs = 'under the roofs'; im.castShadow = false; W.add(im, 0, 0); } yield;
-
-  // ---- behind the rows, over their roofs, before the dark of the wood: cords from pole to pole, large lanterns on them. None hangs before the way or comes near the eye
-  { const EYES = []; for (let b = b0 - 4; b <= b1 + 2; b += 0.5) for (const c of W.eyes(b).c) EYES.push(c.p); const L8 = [], cord = [], poles8 = [], m = new THREE.Matrix4(), dn = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), u = new THREE.Quaternion(), step = 1.5, far = (x, y, z) => EYES.every(e => Math.hypot(e[0] - x, e[1] - y, e[2] - z) > 3.6);
-    for (const s of [-1, 1]) for (let i = 0, was = null; b0 - 2 + i * step < b1 + 1.5; i++) { const b = b0 - 2 + i * step, f = Math.max(...[-1, 0, 1].map(k => front[(s + 1) / 2][clamp(Math.round((b - b0 + 1.5) / st) + k, 0, N)])) + DEEP + 0.45, q = L.bank(b, s * f), Y = 6.6 + 0.35 * ((i * 2 + (s > 0 ? 1 : 0)) % 3), p = { x: q.x, z: q.z, Y }; if (Math.abs(b - (b1 - 1.4)) < 0.7 || !far(p.x, Y, p.z) || !W.clear(p.x, p.z, { hw: 0.12, H: Y })) { was = null; continue; } poles8.push([p.x, p.z, Y]); lamps.push([b, W.lamp(p.x, p.z, { colour: 0xffa04c, reach: 9, k: 0.75, on: true })]);
-      if (was) { const at = (t) => [lerp(was.x, p.x, t), lerp(was.Y, p.Y, t) - 0.95 * 4 * t * (1 - t), lerp(was.z, p.z, t)], P8 = [0.1, 0.3, 0.5, 0.7, 0.9].map(at); if (P8.every(([x, y, z]) => far(x, y, z) && W.clear(x, z, { hw: 0.35, H: y, low: y - 1.1 }))) { L8.push(...P8); for (let k = 0; k < 8; k++) cord.push([at(k / 8), at((k + 1) / 8)]); } } was = p; }
-    if (L8.length) { const im = new THREE.InstancedMesh(lanternGeo(0.36, 0.84), once('feast bulb large', () => shining(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, vertexColors: true }), 2.1, 'feastbulb', '1.0, 0.52, 0.15')), L8.length); L8.forEach(([x, y, z], i) => { im.setMatrixAt(i, m.makeTranslation(x, y - 0.52, z)); im.setColorAt(i, c.set([0xffe2b8, 0xff9a70, 0xffecd0][i % 3])); }); im.name = 'lanterns over the roofs'; im.userData.hangs = 'on cords'; im.castShadow = false; W.add(im, 0, 0);
-      const K8 = new Kit(77); for (const [x, z, y] of poles8) K8.add(new THREE.CylinderGeometry(0.045, 0.075, y + 0.4, 7), 0x8c9a5c, WOOD, x - o.x, (y + 0.4) / 2, z - o.z); for (const [a, e] of cord) { v.set(e[0] - a[0], e[1] - a[1], e[2] - a[2]); const l = v.length(); const g = new THREE.CylinderGeometry(0.018, 0.018, l, 4); g.applyQuaternion(u.setFromUnitVectors(dn, v.normalize())); K8.add(g, 0x1c1a20, PAINT, (a[0] + e[0]) / 2 - o.x, (a[1] + e[1]) / 2, (a[2] + e[2]) / 2 - o.z); }
-      const f = craft(K8.geo(0)); f.name = 'cords and poles'; f.userData.hangs = 'between the poles'; W.add(f, o.x, o.z); f.traverse(q => { q.castShadow = false; }); } } yield;
 
   // ---- a tap: a lantern on its pole by the corner lights up. These burn oil: they do not go out with the rest
   const air = motes(W, { colour: 0xffb46c, seed: 5, size: 0.12, n: 160, drift: [0.2, 0.5, 0.1] });
