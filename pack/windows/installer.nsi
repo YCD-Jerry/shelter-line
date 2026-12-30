@@ -4,25 +4,25 @@
 ; stay when the game is updated or removed.
 ;
 ; Built on Linux by pack/windows/build.sh:
-;   makensis -DSRC=<Shelter app folder> -DOUT=<setup.exe> -DVERSION=1.0.0 -DICON=<shelter.ico> -DSIZE_KB=<n> -DFILES=<files.nsh> installer.nsi
+;   makensis -DSRC=<Shelter app folder> -DOUT=<setup.exe> -DVERSION=1.0.0 -DICON=<shelter.ico> -DSIZE_KB=<n> -DKEY=Shelter -DNAME=Shelter -DFILES=<files.nsh> installer.nsi
 ; files.nsh (written by build.sh) names every file and folder the game puts in its folder: only those are ever removed,
 ; never the folder as a whole (the folder could have been changed with /D=...).
 
+; KEY: folder, exe and registry name (plain letters). NAME: what people read (shortcuts, the list of apps).
 Unicode true
 ManifestDPIAware true
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 SetCompressorDictSize 64
 
-!define NAME "Shelter"
-!define EXE "Shelter.exe"
+!define EXE "${KEY}.exe"
 !define PUBLISHER "ycdjry"
-!define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Shelter"
+!define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${KEY}"
 
 Name "${NAME}"
 OutFile "${OUT}"
-InstallDir "$LOCALAPPDATA\Programs\Shelter"
-BrandingText "Shelter ${VERSION}"
+InstallDir "$LOCALAPPDATA\Programs\${KEY}"
+BrandingText "${NAME} ${VERSION}"
 ShowInstDetails nevershow
 ShowUninstDetails nevershow
 
@@ -46,14 +46,14 @@ ShowUninstDetails nevershow
 !insertmacro MUI_LANGUAGE "TradChinese"
 !insertmacro MUI_LANGUAGE "Japanese"
 
-LangString CloseGame ${LANG_ENGLISH} "Shelter is running. Close it, then press Retry."
-LangString CloseGame ${LANG_SIMPCHINESE} "Shelter 正在运行。请先关掉它，再点“重试”。"
-LangString CloseGame ${LANG_TRADCHINESE} "Shelter 正在執行。請先關掉它，再按「重試」。"
-LangString CloseGame ${LANG_JAPANESE} "Shelter が起動しています。閉じてから「再試行」を押してください。"
+LangString CloseGame ${LANG_ENGLISH} "${NAME} is running. Close it, then press Retry."
+LangString CloseGame ${LANG_SIMPCHINESE} "${NAME} 正在运行。请先关掉它，再点“重试”。"
+LangString CloseGame ${LANG_TRADCHINESE} "${NAME} 正在執行。請先關掉它，再按「重試」。"
+LangString CloseGame ${LANG_JAPANESE} "${NAME} が起動しています。閉じてから「再試行」を押してください。"
 
 VIProductVersion "${VERSION}.0"
-VIAddVersionKey /LANG=${LANG_ENGLISH} "ProductName" "Shelter"
-VIAddVersionKey /LANG=${LANG_ENGLISH} "FileDescription" "Shelter Setup"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "ProductName" "${NAME}"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "FileDescription" "${NAME} Setup"
 VIAddVersionKey /LANG=${LANG_ENGLISH} "CompanyName" "${PUBLISHER}"
 VIAddVersionKey /LANG=${LANG_ENGLISH} "LegalCopyright" "© 2026 ${PUBLISHER}"
 VIAddVersionKey /LANG=${LANG_ENGLISH} "FileVersion" "${VERSION}"
@@ -72,19 +72,19 @@ Function CloseRunningGame
     ${EndIf}
 FunctionEnd
 
-Section "Shelter"
+Section "${NAME}"
   SetShellVarContext current
   Call CloseRunningGame
-  ; an earlier version's files go first (records are elsewhere, in %APPDATA%\Shelter)
+  ; an earlier version's files go first (records are elsewhere, in %APPDATA%\${KEY})
   !insertmacro RemoveGameFiles
   SetOutPath "$INSTDIR"
   File /r "${SRC}\*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
-  CreateShortcut "$SMPROGRAMS\Shelter.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
-  CreateShortcut "$DESKTOP\Shelter.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
+  CreateShortcut "$SMPROGRAMS\${NAME}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
+  CreateShortcut "$DESKTOP\${NAME}.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
 
-  WriteRegStr HKCU "${UNINST_KEY}" "DisplayName" "Shelter"
+  WriteRegStr HKCU "${UNINST_KEY}" "DisplayName" "${NAME}"
   WriteRegStr HKCU "${UNINST_KEY}" "DisplayIcon" "$INSTDIR\${EXE},0"
   WriteRegStr HKCU "${UNINST_KEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNINST_KEY}" "Publisher" "${PUBLISHER}"
@@ -101,8 +101,8 @@ Function un.onInit
 FunctionEnd
 
 Section "Uninstall"
-  Delete "$SMPROGRAMS\Shelter.lnk"
-  Delete "$DESKTOP\Shelter.lnk"
+  Delete "$SMPROGRAMS\${NAME}.lnk"
+  Delete "$DESKTOP\${NAME}.lnk"
   !insertmacro RemoveGameFiles
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"

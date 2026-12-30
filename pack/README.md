@@ -69,3 +69,14 @@ export SHELTER_KS_PASS=钥匙密码
 - 向屏幕要最高的刷新率（`fastScreen`），画面节奏由游戏自己保持均匀。清单里**故意不写自己是游戏**：安卓 15 起，游戏默认只给 60 帧，WebView 里的页面又没办法申请更高。
 
 改游戏不用动这里；改完游戏重新跑一遍 `pack/build.sh` 就是新的下载版。发新版时记得把版本号往上加（安卓靠它判断能不能覆盖安装）。
+
+## 同一个外壳装别的游戏：《你的名字》
+
+`pack/apps/yourname/` 只放和 Shelter 不一样的东西：名字和编号（`app.env`、`app.json`、`res/`）、图标（`make_icon.py`）、安卓返回键（`app-android.js`）。外壳、签名、工具都共用。四首歌在包里，断网能玩。
+
+```bash
+pack/apps/yourname/build.sh 网页包文件夹 1.0.0                                  # 就是传到网站上的那个文件夹
+python3 pack/apps/yourname/site.py 网站根目录 pack/out/YourName-1.0.0-windows-setup.exe pack/out/YourName-1.0.0-android.apk
+```
+
+第二条把安装包放进网站：Cloudflare Pages 单个文件最多 25 MiB，所以切成小块放在 `yourname/get/`，由一个小函数（`functions/yourname/download/`）在下载时拼回一个文件。必须在网站根目录里运行 `npx wrangler pages deploy .`，网页后台拖文件夹不会带上函数。版本号每次往上加。
