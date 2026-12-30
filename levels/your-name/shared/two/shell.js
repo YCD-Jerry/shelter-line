@@ -208,7 +208,7 @@ let bar, was = {}, wore = skin; const watched = ['quality', 'guide', 'calm', 'au
 function flush() { for (const n of watched) if (was[n] !== ui.SET[n]) { was[n] = ui.SET[n]; for (const r of [now, next, after]) if (r) r.say('set', { n, v: was[n] }); } if (wore !== skin) { wore = skin; for (const r of [now, next, after]) if (r) r.say('kept', { all: kept() }); } }
 function turn(t) { if (over) return; requestAnimationFrame(turn); music.sync(t); flush(); soon(); const c = { ...clock(), k: 'clock' }; for (const r of [now, next, after]) if (r && r.st.state !== 'load') r.post(c); bar.at(beat()); reel(beat(), stands(), music.rate); }
 // the end of what stands is near and the next one is not there: it is to come with what is needed first (main.js, hurried)
-function soon() { if (!next || next.ready || next.hurried || !now.o.until || !(waiting || stands() === 'play' && (secAt(given.until) - secAt(beat())) / music.rate < 10)) return; next.hurried = true; next.say('hurry', { b: Math.max(OPEN, given.until - 4) }); }
+function soon() { if (!next || next.ready || next.hurried || !now.o.until || !(waiting || stands() === 'play' && (secAt(given.until) - secAt(beat())) / music.rate < 10)) return; next.hurried = true; next.say('hurry', { b: Math.max(OPEN, given.until - 4), leap: goal !== null }); }
 // (the settings lie over the game: it must know, or a key would go to both)
 function sheet(on) { film('sheet', on); Promise.resolve().then(() => { now.say('at', { at: ui.at() }); }); }
 
