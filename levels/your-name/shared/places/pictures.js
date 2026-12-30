@@ -22,16 +22,22 @@ export async function dots(n) { const u = new URL(`./tex/${n}.webp`, import.meta
   const blob = await fetch(u).then(r => r.ok ? r.blob() : null).catch(() => null), show = (src) => new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = () => no(new Error(n)); i.src = src; });
   if (blob) { const a = URL.createObjectURL(blob); try { return new Dots(await show(a), blob); } catch { /* a page that may not show it so: from its own address */ } finally { URL.revokeObjectURL(a); } } return new Dots(await show(u));
 }
+// Whoever builds only the very beginning of a song (two/shell.js) does not wait for the pictures that beginning has no use for: `spare`, written down by tools/programs.cjs (window.__spare) and good for exactly these scripts.
+// Those are then a plain grey dot, and nobody looks at them. An answer to `then` is no use of it: a promise asks for that
+const GREY = { width: 1, height: 1, data: new Uint8ClampedArray([128, 128, 128, 255]) }, spare = typeof window !== 'undefined' && window.__far && window.__far.given.spare, unused = typeof window !== 'undefined' && new URLSearchParams(location.search).has('record') ? window.__spare = new Set() : null;
+const none = (n) => new Proxy({}, { get: (_, k) => { if (k in GREY) console.warn('the beginning does use', n); return GREY[k]; } }), SEEN = new Set(), seen = (n, o) => { if (!unused) return o; if (!SEEN.has(n)) unused.add(n); return new Proxy(o, { get: (o, k) => { if (k !== 'then') { SEEN.add(n); unused.delete(n); } return o[k]; } }); };
 // several at once; a plain grey dot instead of what does not come
-export const pictures = (names) => typeof window === 'undefined' ? names.map(() => null) : Promise.all(names.map(n => dots(n).catch(e => { console.warn('no picture', n, e); return { width: 1, height: 1, data: new Uint8ClampedArray([128, 128, 128, 255]) }; })));
+export const pictures = (names) => typeof window === 'undefined' ? names.map(() => null) : Promise.all(names.map(n => spare && spare.includes(n) ? none(n) : dots(n).then(o => seen(n, o)).catch(e => { console.warn('no picture', n, e); return { width: 1, height: 1, data: new Uint8ClampedArray([128, 128, 128, 255]) }; })));
 
 // (the page goes on at once: somebody beside it makes the copies meanwhile, and they are laid in when they are there, long before the first picture is drawn)
 const fileOf = (im) => { if (!im.blob || typeof OffscreenCanvas === 'undefined') throw new Error('not here'); return im.blob; };
-export function cutout(im, { xs = [0, im.width], ys = [0, im.height], solid = false, least = 4 } = {}) {
+// own: a sheet with the smaller copies painted by hand (tex/src/mips.py), one under the other, from the second copy (a quarter as wide) on: there leaves stay leaves, however far off
+export function cutout(im, { xs = [0, im.width], ys = [0, im.height], solid = false, least = 4, own = null } = {}) {
   const { width: W, height: H } = im, how = { xs, ys, solid, least }, out = sizes(W, H, how).map(([width, height]) => ({ data: null, width, height }));
   const t = new THREE.DataTexture(null, W, H); if (out.length > 1) t.mipmaps = out; t.generateMipmaps = false; t.magFilter = THREE.LinearFilter; t.minFilter = out.length > 1 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.anisotropy = 4;
-  beside('copies', () => ({ data: { blob: fileOf(im), ...how } }), () => copies(im.data, W, H, how)).then(L => { L.forEach((q, i) => { out[i].data = q.data; }); t.image.data = L[0].data; t.needsUpdate = true; }); return t;
+  beside('copies', () => ({ data: { blob: fileOf(im), ...how } }), () => copies(im.data, W, H, how)).then(L => { L.forEach((q, i) => { out[i].data = q.data; }); if (own) painted(own, out, solid); t.image.data = L[0].data; t.needsUpdate = true; }); return t;
 }
+function painted(own, out, solid) { if (own.width < 8) return; const A = own.data, W = own.width, X0 = solid ? W / 2 : 0; let y0 = 0; for (const q of out) { if (q.width > W / 2 || y0 + q.height > own.height) continue; const { width: w, height: h } = q, D = new Uint8Array(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const s = ((y0 + h - 1 - y) * W + X0 + x) * 4, d = (y * w + x) * 4, a = solid ? 1 : A[s + 3] / 255; for (let k = 0; k < 3; k++) D[d + k] = A[s + k] * a; D[d + 3] = solid ? 255 : A[s + 3]; } q.data = D; y0 += h; } }
 // How much of a cell is filled: filled(im, across, up) looks at the sheet once and gives (x, y, w, h) => [left, right, bottom, top], all in parts of that cell; the cell itself as
 // everywhere in parts of the sheet, from below. A tuft of needles covers a fifth of its cell, and on a phone a dot of a card where nothing is costs nearly as much as one with a
 // needle on it: it is worked out and thrown away. A card cut down to its picture shows the same for half the work.

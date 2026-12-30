@@ -166,7 +166,8 @@ function still(W, { shore, y, at: [x0, z0], before, to, F }) {
 // ---------------------------------------------------------------- the old cedars
 // under the crowns it is still early: cool and green; the low sun stands where the way is going, in thin golden mist, and comes in between the stems in long beams
 const [G0, G1] = GROVE;
-export const CEDARS = [{ ...G0, con: 1.22, exposure: 1.14, sun: { ...G0.sun, colour: 0xffdfa8, k: 6.0 }, bloom: 0.5, film: { ...G0.film, zen: 0x78b0c4, mid: 0xb9d6cc, hor: 0xfff0cc, lit: 0xfffdf4, sh: 0xcfe0d4, sunC: 0xffe2a4, cum: 0.0, high: 0.25, flare: 0.5 } }, { ...G1 }];
+// (as in the film: the depth of the wood is a pale blue-green haze, the great stems stand dark before it, and only their edges have the sun)
+export const CEDARS = [{ ...G0, con: 1.34, exposure: 1.16, sat: 1.10, sun: { ...G0.sun, colour: 0xffe4b4, k: 7.0 }, sky: 0x92c8cc, ground: 0x5a6644, hemi: 0.92, air: 0x86c0b8, fog: [38, 270], bloom: 0.5, film: { ...G0.film, zen: 0x78b0c4, mid: 0xa4d0d0, hor: 0xd8f0ea, lit: 0xf4fdfc, sh: 0xb8dcd8, sunC: 0xffecc8, cum: 0.0, high: 0.25, flare: 0.4 } }, { ...G1, shade: [0.84, 1.0, 1.0], rim: [1, 0.94, 0.80] }];
 
 // Beams of light. list: [x, z, how wide, how high, how strong, how much of that from the beginning on (0..1), the direction of its breadth in degrees], ...; lean: as for shafts().
 // lit(i): that one comes down, bright at first, and some of it stays. (A beam that runs through stems would end at each in a hard line: each one lies as deep in the picture as its foot)
@@ -190,12 +191,16 @@ export function* cedars(W, b0, b1, { seed = 2 } = {}) {
   const eyes = []; for (const tall of [false, true]) { for (let b = c.beat + 3; b < bG; b += 0.5) eyes.push([poseAt(focusAt(b, tall), 0, b, tall).p, G.x, G.z, 9]); for (let b = c.beat - 6; b < c.beat; b += 0.5) eyes.push([poseAt(focusAt(b, tall), 0, b, tall).p, tree.x, tree.z, 5]); }
   const free = (x, z, w) => !w ? hypot(x - tree.x, z - tree.z) > 11 || (x - tree.x) + (z - tree.z) > 2 : eyes.every(([p, X, Z, wide]) => { const dx = X - p[0], dz = Z - p[2], l = hypot(dx, dz), t = ((x - p[0]) * dx + (z - p[2]) * dz) / (l * l), d = abs((x - p[0]) * dz - (z - p[2]) * dx) / l; return t < 0.03 || t > 1.02 || d > wide * t + w + 0.6; });
   const level = (CHART.signs || []).filter(q => q.at > b0 - 2 && q.at < b1 + 2).map(q => { const p = posAt(q.at); return [p.x + S2 * (q.forward - q.right), p.z + S2 * (q.forward + q.right), 2.4]; });
-  const { H, old } = yield* cedaravenue(W, b0, b1, { seed, girth: 0.95, off: 9.4, free, level, beams: 0, stand: [OLDEST, LEFT, RIGHT] });
+  const n0 = W.root.children.length, { H, old } = yield* cedaravenue(W, b0, b1, { seed, girth: 0.95, off: 9.4, free, level, beams: 0, stand: [OLDEST, LEFT, RIGHT] });
+  // (the film's wood: dark brown stems, nearly black in their own shade, over an olive floor. Both were red)
+  const dyed = new Map(), dye = (m, r, g, b) => { let q = dyed.get(m); if (!q) { q = m.clone(); q.name = m.name + ' of the old wood'; q.color.setRGB(m.color.r * r, m.color.g * g, m.color.b * b); q.onBeforeCompile = m.onBeforeCompile; q.customProgramCacheKey = m.customProgramCacheKey; dyed.set(m, q); } return q; }, bark = barkMat('sugi');
+  for (const o of W.root.children.slice(n0)) o.traverse((q) => { if (!q.isMesh || Array.isArray(q.material)) return; if (q.material === bark || /bark/.test(q.material.name)) q.material = dye(q.material, 0.90, 0.84, 0.80); else if (/^floor of the wood/.test(q.name)) { const m = q.material, was = m.onBeforeCompile; q.material = dyed.get(m) || (() => { const n = m.clone(); n.name = 'olive floor'; n.onBeforeCompile = (s, a) => { was.call(n, s, a); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', 'diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.4, 0.5, 0.1)) * vec3(1.62, 1.56, 0.62), 0.62);\n#include <normal_fragment_maps>'); }; n.customProgramCacheKey = () => 'olive wood floor'; dyed.set(m, n); return n; })(); } });
   // (the flagstones the pilgrims laid, sunk in and gone green)
   way(W, b0 - 3, b1 + 11, { kind: 'stone', tint: 0x5e614e, line: 0xf2ead0, glow: 0.10 }); horizon(W, M0.x, M0.z, 6, b0, b1 + 1.5, { haze: 1.2 }); yield;
 
   // ---- the ropes. Whoever goes by below stirs them
   const ring = strawRing({ at: stemAt(old[0], 5.4), y: 5.4, face: [-0.86, -0.51], thick: 0.30, papers: 5, size: 1.05, seed }), rope = strawRope({ a: stemAt(old[1], 9.2), b: stemAt(old[2], 9.2), y: 9.2, sag: 1.9, thick: 0.50, papers: 5, tassels: 4, seed: seed + 1 });
+  for (const g of [ring, rope]) g.traverse((q) => { if (q.name === 'straw rope' && q.isMesh) q.material.color.setRGB(1.05, 1.28, 1.95); });      // (old straw, bleached nearly white)
   W.add(ring); W.add(rope); const gust = (b, at) => Math.exp(-(((b - at) / 0.9) ** 2)); W.each((b, dt, t) => { ring.userData.move(t, 0.6 * gust(b, c.beat + 0.3)); rope.userData.move(t, gust(b, bG + 0.2)); }); yield;
 
   // ---- what answers a tap: one beam after the other comes down through the crowns ahead, first beside the way and round the old tree, at the end all of them about the rope.

@@ -37,6 +37,10 @@ export const GRADE = { shade: new THREE.Color(1, 1, 1), light: new THREE.Color(1
 export const LAMPLIGHT = { on: false, uLkLampT: { value: null }, uLkLampO: { value: new THREE.Vector4(0, 0, 1, 0) } };
 // sun or moon that comes in by windows only (windows.js): the same kind of picture. O: middle and width; G: how much it holds in the place being left, and in the one behind a front (2: only under its roofs, lower than H)
 export const WINLIGHT = { on: false, uLkWinT: { value: null }, uLkWinO: { value: new THREE.Vector3(0, 0, 1) }, uLkWinG: { value: new THREE.Vector2(0, 0) }, uLkWinH: { value: 6.6 } };
+// the light worked out in Blender (light.js): one block of numbers for all places of a chapter. [0]: the place one is in, [1]: the one behind a front. O: the grid's corner, and layers a metre; F: its first
+// direction (x, z), cells a metre; N: how many points; A: where it begins in the block; K: is there any, how much the shade shows, how bright the open sky, how strong the lamps; C: their colour
+const two = (V) => ({ value: [new V(), new V()] });
+export const BAKELIGHT = { on: false, uLkBakeT: { value: null }, uLkBakeS: { value: new THREE.Vector3(1, 1, 1) }, uLkBakeO: two(THREE.Vector4), uLkBakeF: two(THREE.Vector4), uLkBakeN: two(THREE.Vector3), uLkBakeA: two(THREE.Vector3), uLkBakeK: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, uLkBakeC: two(THREE.Vector3) };
 export const LOOKCFG = { low: false, phone: false, big: false };     // phone: grass ends a little nearer, the sky's finest edges stay away; big: a computer with room to spare, shadows twice as fine
 //     // low quality: no painted grain (fine detail a small screen can't show anyway)
 
@@ -145,6 +149,11 @@ uniform sampler2D uLkLampT; uniform vec4 uLkLampO;
 #ifdef LK_WINDOWS
 uniform sampler2D uLkWinT; uniform vec3 uLkWinO; uniform vec2 uLkWinG; uniform float uLkWinH;
 #endif
+#ifdef LK_BAKE
+uniform highp sampler3D uLkBakeT; uniform vec3 uLkBakeS, uLkBakeN[2], uLkBakeA[2], uLkBakeC[2]; uniform vec4 uLkBakeO[2], uLkBakeF[2], uLkBakeK[2];
+// what a surface that looks toward n gets, from the average a.a * a.a and the direction in a.rgb (after Geomerics: never under nothing, and full on the side the light comes from)
+float lkFrom(vec4 a, vec3 n) { vec3 d = a.rgb * 2.0 - 1.0; float l = min(length(d), 0.95), q = 0.5 + 0.5 * dot(d, n) / max(l, 0.02), p = 1.0 + 2.0 * l, s = (1.0 - l) / (1.0 + l); return a.a * a.a * (s + (1.0 - s) * (p + 1.0) * pow(clamp(q, 0.0, 1.0), p)); }
+#endif
 float lkHash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float lkNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -225,6 +234,29 @@ if (uLkShadeK > 0.001) {
   float lkTm = smoothstep(0.02, 0.18, lkDir) * (1.0 - smoothstep(0.22, 0.6, lkDir)) * uLkTerm;
   reflectedLight.directDiffuse += diffuseColor.rgb * (diffuseColor.rgb / lkAlb) * lkTm * lkSunL * 0.05;
 }
+#ifdef LK_BAKE
+{
+  float lkQk = uLkSweep.x, lkQd = uLkFront.z + uLkFront.w * lkQk * lkQk * (3.0 - 2.0 * lkQk) - dot(LK_AT, uLkFront.xy); bool lkQ1 = uLkSweep.z > 0.5 && lkQd > 0.0;
+  vec4 lkBO = lkQ1 ? uLkBakeO[1] : uLkBakeO[0], lkBF = lkQ1 ? uLkBakeF[1] : uLkBakeF[0], lkBK = lkQ1 ? uLkBakeK[1] : uLkBakeK[0]; vec3 lkBN = lkQ1 ? uLkBakeN[1] : uLkBakeN[0], lkBA = lkQ1 ? uLkBakeA[1] : uLkBakeA[0];
+  if (lkBK.x > 0.0) {
+    vec3 lkN = inverseTransformDirection(normal, viewMatrix), lkBp = vLkW + lkN * 0.62; vec2 lkBh = lkBp.xz - lkBO.xz;
+    vec3 lkBu = vec3(dot(lkBh, lkBF.xy), dot(lkBh, vec2(-lkBF.y, lkBF.x)), 0.0) * lkBF.z; lkBu.z = (lkBp.y - lkBO.y) * lkBO.w;
+    vec2 lkBe = min(lkBu.xy, lkBN.xy - 1.0 - lkBu.xy); float lkBin = smoothstep(0.0, 5.0, min(lkBe.x, lkBe.y)) * (1.0 - smoothstep(lkBN.z - 6.5, lkBN.z - 0.9, lkBu.z));       // (over its highest layer there is only the sky)
+    if (lkBin > 0.0) {
+      vec3 lkBt = clamp(lkBu, vec3(0.0), lkBN - 1.0) + lkBA + 0.5;
+      vec4 lkBs = texture(uLkBakeT, lkBt * uLkBakeS), lkBl = texture(uLkBakeT, (lkBt + vec3(0.0, 0.0, lkBN.z)) * uLkBakeS);
+      #ifdef LOOK_PLANT
+        float lkOpen = 1.02 * lkBs.a * lkBs.a / 0.62, lkGlow = 1.6 * lkBl.a * lkBl.a;       // (a leaf has no one side: it takes the average)
+      #else
+        float lkOpen = 1.2 * lkFrom(lkBs, lkN) / mix(0.35, 1.0, 0.5 + 0.5 * lkN.y), lkGlow = lkFrom(lkBl, lkN);
+      #endif
+      lkOpen = min(lkOpen, 1.15) * lkBK.z; lkOpen = mix(1.0, lkOpen, lkBin * lkBK.y);
+      reflectedLight.indirectDiffuse *= pow(vec3(lkOpen), vec3(0.94, 1.0, 1.05));
+      reflectedLight.indirectDiffuse += diffuseColor.rgb * (lkQ1 ? uLkBakeC[1] : uLkBakeC[0]) * (lkGlow * lkBK.w * lkBin);
+    }
+  }
+}
+#endif
 #ifdef LK_LAMPS
 if (uLkLampO.w > 0.0) {
   vec2 lkLu = (vLkW.xz - uLkLampO.xy) / uLkLampO.z + 0.5, lkLe = smoothstep(0.0, 0.04, lkLu) * smoothstep(0.0, 0.04, 1.0 - lkLu);
@@ -292,10 +324,11 @@ function patch(sh, m) {
   for (const k in LOOK) sh.uniforms[k] = LOOK[k];
   if (LAMPLIGHT.on) { sh.uniforms.uLkLampT = LAMPLIGHT.uLkLampT; sh.uniforms.uLkLampO = LAMPLIGHT.uLkLampO; }
   if (WINLIGHT.on) for (const k of ['uLkWinT', 'uLkWinO', 'uLkWinG', 'uLkWinH']) sh.uniforms[k] = WINLIGHT[k];
+  if (BAKELIGHT.on) for (const k in BAKELIGHT) if (k !== 'on') sh.uniforms[k] = BAKELIGHT[k];
   sh.uniforms.uLkWindP = windU(m);
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + COMMON_V)
     .replace('#include <clipping_planes_vertex>', '#include <clipping_planes_vertex>' + WIND_V);
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + (LAMPLIGHT.on ? '\n#define LK_LAMPS' : '') + (WINLIGHT.on ? '\n#define LK_WINDOWS' : '') + (WIPE ? '\n#define LK_WIPE' : '') + COMMON_F)
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + (LAMPLIGHT.on ? '\n#define LK_LAMPS' : '') + (WINLIGHT.on ? '\n#define LK_WINDOWS' : '') + (BAKELIGHT.on ? '\n#define LK_BAKE' : '') + (WIPE ? '\n#define LK_WIPE' : '') + COMMON_F)
     .replace('#include <color_fragment>', '#include <color_fragment>' + GRAIN_F)
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>' + SHADE_F)
     .replace('#include <opaque_fragment>', FINISH_F + '\n#include <opaque_fragment>');
@@ -320,7 +353,7 @@ export function lookify(m) {
   if (own && String(pk.call(m)).startsWith('rock')) (m.defines ||= {}).LOOK_ROCK = '';   // (models/rocks.js rockFinish)
   if (own && PLANT.test(String(pk.call(m)))) (m.defines ||= {}).LOOK_PLANT = '';
   m.onBeforeCompile = function (sh, r) { if (own) prev.call(this, sh, r); patch(sh, this); };
-  m.customProgramCacheKey = function () { return (base ?? pk.call(this)) + '|lk1' + (LAMPLIGHT.on ? 'l' : '') + (WINLIGHT.on ? 'w' : ''); };
+  m.customProgramCacheKey = function () { return (base ?? pk.call(this)) + '|lk1' + (LAMPLIGHT.on ? 'l' : '') + (WINLIGHT.on ? 'w' : '') + (BAKELIGHT.on ? 'b' : ''); };
   m.needsUpdate = true;
 }
 // everything under root (run again now and then: a few things are made later, as they come in)

@@ -2,6 +2,7 @@
 // the order, the hour, and what only this chapter has.
 import * as THREE from 'three';
 import { glow, glowTex, tween, ease, Kit, craft, PAINT, METAL, mesh } from 'models/core.js';
+import { BAKE } from './bake.js';
 import { posAt } from 'engine/path.js';
 import { light } from 'places/lights.js';
 import { town } from 'places/town.js';
@@ -47,33 +48,42 @@ const DOWN = 80, ROAD = 118, IN = 151, CUT = 165.666, STREET = 171, OUT = 206, B
 // after the sun is down the sky is swept clean: only the thin comet and the young moon stand in it
 // one night, and every place has its own blue: the sky is kept free for the comet, only a few clouds low down
 const NIGHT = light.festival;
+// (the rim keeps its own rows of little ones, ROWS) the clouds of the film's night: torn ones overhead, heaps along the hills, blue-grey and lit by the comet
+const CLOUDS = { fleece: 0, high: 0.06, deck: 0.3, cum: 0.6 };
 // (one night, one sky: the same clouds stand over all its places. A place with fewer of them takes some away in a few pictures, in full view.
-// They are the clouds of that evening in chapter 1: a few heaps far off, and rows of little ones high up, lit by the comet; the lake has them too)
-const hour = ([l, k], film, o = {}) => [{ ...l, ...o, film: { ...l.film, high: 0.06, cum: 0.3, fleece: 0.62, fleeceTo: 2.6, fleeceAt: [0.5, 0.5], fleeceC: 0x3a5c84, ...film } }, k];
+const hour = ([l, k], film, o = {}) => [{ ...l, ...o, film: { ...l.film, ...(film.fleeceTo ? {} : CLOUDS), fleeceTo: 2.6, fleeceAt: [0.5, 0.5], fleeceC: 0x3a5c84, ...film } }, k];
 // the last of the evening goes out over the crater: an ember along the edge of the world, then violet, then the first dark
 // (over the rim the sun that has gone still shines on the rows from below, longer than on anything else; they go out, and in the wood, where one hardly sees the sky, those of the night come)
-const ROWS = { high: 0.06, fleeceTo: 0.785, fleeceAt: [0, 0.4] }, EMBER = [{ ...light.ember[0], film: { ...light.ember[0].film, ...ROWS, fleece: 0.66, fleeceC: 0xffbe96 } }, light.ember[1]],
-  VIOLET = hour(light.afterglow, { zen: 0x142848, mid: 0x4a607a, hor: 0xb48074, lit: 0x90808a, sh: 0x3a465c, squeeze: 1.4, cum: 0.12, star: 0.7, ...ROWS, fleece: 0.62, fleeceC: 0xdc9c9c }, { sun: { ...light.afterglow[0].sun, colour: 0xb4aad0, k: 1.7 }, sky: 0x7c8cbc, ground: 0x4a4a5a, air: 0x60667a, top: 0x182c4e }),
-  LINE = hour(light.afterglow, { zen: 0x0c1c3c, mid: 0x29446c, hor: 0xb86c58, lit: 0x7c6480, sh: 0x1e2c4c, squeeze: 2.4, cum: 0, star: 0.9, ...ROWS, fleece: 0.6, fleeceC: 0xa86478 }, { sun: { ...light.afterglow[0].sun, colour: 0xa8b0dc, k: 1.7 }, sky: 0x7488c0, ground: 0x3e4256, air: 0x4a4c66, top: 0x10203e }),      // all that is left of it: a line along the edge of the world, the stars already over it
+const ROWS = { high: 0.06, fleeceTo: 0.785, fleeceAt: [0, 0.4] }, EMBER = [{ ...light.ember[0], con: 1.32, sat: 1.2, sun: { ...light.ember[0].sun, colour: 0xffb07c, k: 6.6 }, sky: 0xa69cc4, air: 0xe0a88c, top: 0x40507e, film: { ...light.ember[0].film, ...ROWS, zen: 0x40507e, mid: 0xb0849c, hor: new THREE.Color(0xffce84).multiplyScalar(1.12), lit: 0xffc27a, sh: 0xa85c62, sunE: 0.26, squeeze: 1.6, cum: 0, star: 0.10, fleece: 0.40, fleeceC: 0xe8b4b4 } }, light.ember[1]],
+  // (the first look at it, as the film has it: the sun a hand above the clouds; the far wall and our own slope stand in gold, over the horizon pale yellow, then lilac, then a deep clear blue; only a few high streaks)
+  GOLDEN = [{ ...light.ember[0], exposure: 1.13, con: 1.30, sat: 1.10, sun: { ...light.ember[0].sun, colour: 0xffc890, k: 6.2 }, sky: 0xc0b4c8, ground: 0x9a7c66, air: 0xe6c8a4, top: 0x2a5684, film: { ...light.ember[0].film, zen: 0x344b65, mid: 0xccaed0, hor: new THREE.Color(0xffe09a).multiplyScalar(1.22), lit: 0xffe0b8, sh: 0xa494b4, squeeze: 3.0, high: 0.05, cum: 0, star: 0.05, ...ROWS, fleece: 0.30, fleeceC: 0xe6dcf0 } }, light.ember[1]],
+  VIOLET = hour(light.afterglow, { zen: 0x4c4e78, mid: 0x966e80, hor: new THREE.Color(0xffd092).multiplyScalar(1.12), lit: 0xffb87c, sh: 0x96486c, sunE: 0.26, squeeze: 1.62, cum: 0, star: 0.25, ...ROWS, fleece: 0.40, fleeceC: 0xd89ca6 }, { con: 1.34, sat: 1.2, sun: { ...light.afterglow[0].sun, colour: 0xffa67c, k: 6.2 }, sky: 0xa696be, ground: 0x64505c, air: 0xd4907c, top: 0x4a4c7a }),
+  LINE = hour(light.afterglow, { zen: 0x26325c, mid: 0x6a5c92, hor: 0xf0a084, lit: 0xe29ab4, sh: 0x563c78, squeeze: 1.7, cum: 0, star: 0.8, ...ROWS, fleece: 0.5, fleeceC: 0xb07c94 }, { con: 1.30, sat: 1.18, sun: { ...light.afterglow[0].sun, colour: 0xf0a08c, k: 4.0 }, sky: 0x8a90c2, ground: 0x4a465a, air: 0x74647e, top: 0x1c2a50 }),      // all that is left of it: a line along the edge of the world, the stars already over it
   FIRST = hour(NIGHT, { zen: 0x0b1a36, mid: 0x203c62, hor: 0x6e5266, lit: 0x5c74a4, sh: 0x182848, squeeze: 2.2, cum: 0, ...ROWS, fleece: 0.36, fleeceC: 0x5a6a9c }, { air: 0x34405e, top: 0x0e1a38, sky: 0x7f92cc, ground: 0x383c50, hemi: 0.66 }),
   BARE = [{ ...FIRST[0], film: { ...FIRST[0].film, fleece: 0 } }, FIRST[1]];
+// (up on the rim the whole sky is open: more of its light comes down on grass and stones, and on the two who stand there)
+const open = ([l, k], h = 1.55) => [{ ...l, hemi: l.hemi * h }, k];
 const BLUE = hour(NIGHT, { zen: 0x0c1830, mid: 0x1c3450, hor: 0x44617e }, { air: 0x24384e, top: 0x141e34, sky: 0x8c9cc8 }),                                       // the way down: deep blue
-  FEAST = hour(NIGHT, { zen: 0x0f1630, mid: 0x22305a, hor: 0x5c5878, lit: 0x8a7a90, sh: 0x2c3050, fleeceC: 0x4a5080 }, { air: 0x34344e, top: 0x141a34, sky: 0xa09cc4, ground: 0x7a5648 }),      // the festival: a cold blue night, so that all the warmth is the lamps
+  FEAST = hour(NIGHT, { zen: 0x0c162c, mid: 0x182d4a, hor: 0x3a5a78, lit: 0x6480a0, sh: 0x243850 }, { air: 0x202e48, top: 0x0e182c, sky: 0x98a0c8, ground: 0x7a5648, hemi: 0.46 }),      // the festival: a dark blue night, so that all the light is the lamps
   OUTAGE = hour(NIGHT, { zen: 0x0c161e, mid: 0x142a34, hor: 0x24444e, lit: 0x48666c, sh: 0x1c323a, fleeceC: 0x2c4c5c }, { air: 0x182c36, top: 0x0c161e, hemi: 0.42 }),              // no light anywhere: black and green
   ROADS = hour(NIGHT, { zen: 0x0c1830, mid: 0x1a3352, hor: 0x3f6880, lit: 0x6d8ea8, sh: 0x22384e }, { air: 0x20384c, top: 0x0e1a32, sky: 0x86a4d0, sat: 0.96 }),       // round the lake on the motorbike: dark, and the lamp in it
   DEEP = hour(NIGHT, { zen: 0x0e1a30, mid: 0x203854, hor: 0x4c6884, lit: 0x6c86a4, sh: 0x24384e }, { air: 0x2a3e56, top: 0x121c34, sky: 0x8c9cc8 }),       // round the bend: the blue gets heavier
-  STILL = hour(light.hush, { zen: 0x0a1a28, mid: 0x183646, hor: 0x466e7c, lit: 0x7a9aa4, sh: 0x243e4a }, { air: 0x203c48, top: 0x0a1a28, sky: 0x88aabc, sat: 0.92, sun: { ...light.hush[0].sun, colour: 0xa6bccc, k: 1.35 } }),    // the lake: cold, green
+  STILL = hour(light.hush, { zen: 0x0e1e3c, mid: 0x1e3e64, hor: 0x5088ae, lit: 0x86aac8, sh: 0x2a4a68 }, { air: 0x223f54, top: 0x0e1c34, sky: 0x88a8cc, sat: 0.98, con: 1.22, sun: { ...light.hush[0].sun, colour: 0xb4cce4, k: 1.8 } }),    // the lake: a clear deep blue, light over the far hills
   FACE = [{ ...STILL[0], sun: { ...light.hush[0].sun, colour: 0xa4e0ff, k: 3.2, x: 6, z: 30, y: 12 } }, STILL[1]],        // beside her: the comet itself is the lamp
   NEAR = [{ ...STILL[0], sun: light.hush[0].sun, sky: 0x9ca6b4, ground: 0x6c7684 }, { ...STILL[1], grade: 0.12, shadeK: 0.2 }],        // her hand before our eyes: the same cold, but one can see that it is skin
-  LILAC = hour(NIGHT, { zen: 0x161a34, mid: 0x34344e, hor: 0x86626c, lit: 0x9c8690, sh: 0x38364e, fleeceC: 0x665a84 }, { air: 0x423c50, top: 0x1a1c34, sky: 0x9c96c0, ground: 0x504450 }),       // up with the others: violet and red
+  UPHILL = hour(NIGHT, { zen: 0x0e192f, mid: 0x1a3250, hor: 0x426f92, lit: 0x6686a4, sh: 0x283e58 }, { air: 0x223a54, top: 0x101c30, sky: 0x86a0cc, ground: 0x3c4658 }),       // up with the others: the same blue night
   CLEARER = hour(NIGHT, { zen: 0x0c1a32, mid: 0x1c3e58, hor: 0x4e7a8c }, { air: 0x284a5c, top: 0x0e1c34 }),                                            // the bridge: clear
-  TWOFOLD = hour(NIGHT, { zen: 0x0a1224, mid: 0x16243c, hor: 0x5a4858, lit: 0x74606c, sh: 0x1e2a40, fleeceC: 0x5c4c68 }, { air: 0x242a40, top: 0x0c1426, sky: 0x6c94d4, ground: 0x3a3040, hemi: 0.62, sun: { ...light.festival[0].sun, colour: 0xf08068, k: 1.6, y: 15 } }),      // the empty town: the comet's own two lights, blue from above, red from the side
+  EMPTY = hour(NIGHT, { zen: 0x0c162b, mid: 0x172c49, hor: 0x3a688c, lit: 0x5e7e9a, sh: 0x243a54 }, { air: 0x1e344c, top: 0x0e182c, sky: 0x7a9cd0, ground: 0x343e50, hemi: 0.62, sun: { ...light.festival[0].sun, colour: 0xa8c8f0, k: 1.6, y: 15 } }),      // the empty town: blue and dark, only the comet over it
+  CLOSER = hour(NIGHT, { zen: 0x0e1a31, mid: 0x1b3552, hor: 0x44769a, lit: 0x6688a6, sh: 0x283f5a }, { air: 0x233c56, top: 0x101c30, sky: 0x80a0d4, ground: 0x384254, hemi: 0.70, sun: { ...light.festival[0].sun, colour: 0xa8ccf4, k: 2.1, y: 13 } }),      // it comes nearer: more of its light on the roofs and the woods
   LAST = hour(NIGHT, { zen: 0x141e3a, mid: 0x34466c, hor: 0x94747c, lit: 0xa8888c, sh: 0x3c4664, fleeceC: 0x747094 }, { air: 0x4a4a60, top: 0x1a2038, sky: 0x949cc8 }),
   BLAZE = hour(NIGHT, { zen: 0x141f54, mid: 0x3460a8, hor: 0x9cc0ec, lit: 0xdcecff, sh: 0x4a68a8, fleeceC: 0xdcecff }, { air: 0x5c80b8, top: 0x202e68, sky: 0x86a8f0, hemi: 0.3, sun: { ...light.festival[0].sun, colour: 0xd8ecff, k: 3.6, x: 9, z: 30, y: 9 } });      // and the light of the fall over all of it
 
-// Up to the town hall: the red piece is the lamp. With every eighth beat it is stronger and lower, the shadows of the trees longer (u: 0 .. 1)
-const mix = (a, b, u) => new THREE.Color(a).lerp(new THREE.Color(b), u).getHex(), redder = (u) => hour(NIGHT, { zen: mix(0x0c1830, 0x1e1230, u), mid: mix(0x1c3450, 0x5c2844, u), hor: mix(0x4a5a78, 0xa8403c, u), lit: mix(0x74809a, 0xc07870, u), sh: mix(0x243450, 0x4a2a44, u), fleeceC: mix(0x4a5c84, 0xb8605a, u) },
-  { air: mix(0x24384e, 0x5a2c3c, u), top: mix(0x141e34, 0x2a1428, u), sky: mix(0x8c9cc8, 0xa07898, u), ground: mix(0x3a3a4c, 0x6a3a38, u), sun: { ...NIGHT[0].sun, colour: 0xff7450, k: 1.1 + 2.4 * u, line: 0.6, x: 30 * Math.cos(1.42), z: 30 * Math.sin(1.42), y: 17 - 10 * u } });
+// Up to the town hall: the film's own night, from which she steps into the red room. A deep blue sky, light blue along the hills; the comet is the
+// lamp, and with every eighth beat it stands lower and shines stronger, the shadows of the trees longer (u: 0 .. 1)
+// (LIT: a light nearly white against shadows of a deeper blue, and a bright edge on whatever stands against it: so stone, leaves and tiles keep their shape in one single colour of night)
+const LIT = ([l, look], o) => [{ ...l, con: 1.24, sky: 0x6a80c0, ...o, sun: { ...l.sun, colour: 0xc0dcff, ...o.sun } }, { ...look, rimK: 1.3, rim: [0.55, 0.80, 1.05] }];
+const nearer = (u) => LIT(hour(NIGHT, { zen: 0x0f1c34, mid: 0x1d3a5a, hor: 0x4c80a6, lit: 0x6c90b2, sh: 0x2a4460 }, { air: 0x223c54, top: 0x101e32, ground: 0x3a4458 }),
+  { hemi: 0.42, sun: { k: 2.3 + 1.1 * u, line: 0.5, x: 30 * Math.cos(1.42), z: 30 * Math.sin(1.42), y: 15 - 7 * u } });
 
 // By the lake the comet itself is the lamp, low behind what one looks at: it draws a cold edge along the rail, the tops of the trees and the side of the road.
 // (az: where it stands there, as in COMET.keys; k: how strong; line: the line takes little of it: seen against so low a light its top would be white)
@@ -164,42 +174,39 @@ const inBeats = (L, b0) => ({ mid: (b) => L.mid((b - b0) / K), bank: (b, r) => L
 // bushes out of the way of whoever walks there
 const mown = (list, free) => { const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), k = new THREE.Vector3(); for (const o of list) o.traverse(i => { if (!i.isInstancedMesh || !/bush/i.test(i.name + o.name)) return; for (let j = 0; j < i.count; j++) { i.getMatrixAt(j, m); m.decompose(p, q, k); if (!free(p.x + o.position.x * (i !== o), p.z + o.position.z * (i !== o), 1.1 * k.x)) i.setMatrixAt(j, m.compose(p, q, k.setScalar(0.0001))); } i.instanceMatrix.needsUpdate = true; }); };
 
-// Up on the crater's edge something else stands between the path and the sky every twenty beats or so: first the grass alone, then cairns, then the split rocks, then the clouds
-// that come over the edge
-const BESIDE = { cairns: [[13, -1, 1.25], [19.2, -1, 1.8], [20.6, -1, 0.95], [24.3, 1, 1.3], [27.6, -1, 1.55], [79.5, -1, 1.7]], rocks: [[34, -1, 0.9, 4, { long: 4.0, high: 1.9, deep: 3.0 }], [46.5, -1, 0.7, 2, { long: 6.4, high: 3.2, deep: 4.4 }], [50, -1, 2.4, 3, { long: 3.4, high: 1.5, deep: 2.7 }], [59.5, -1, 0.5, 1, { long: 5.0, high: 2.3, deep: 3.6 }]] };
-
 export const PLACES = [
-  { id: 'rim', from: -4, keys: [[-4, ...EMBER], [12, ...EMBER], [30, ...VIOLET], [42, ...VIOLET], [54, ...LINE], [62, ...LINE], [69, ...FIRST], [77, ...FIRST]],
-    *build(W) { const { heath, lay, grown, surge } = crest('dusk'), R = yield* rim(W, -4, DOWN + 2, { tree: 33, autumn: true, heath, lay }); yield* grown(W, -4, DOWN + 2, R, BESIDE); surge(W, R); W.each((b) => { const k = 0.15 + 0.85 * smooth((b - 59) / 9); for (const o of R.skyline) if (o.userData.comet !== undefined) o.userData.comet = k; });      // (the comet is small yet: the clouds keep the last of the sun until one looks at it)
+  { id: 'rim', from: -4, keys: [[-4, ...open(GOLDEN, 1.2)], [11, ...open(GOLDEN, 1.2)], [20, ...open(EMBER, 0.95)], [30, ...open(VIOLET, 1.0)], [42, ...open(VIOLET, 1.0)], [54, ...open(LINE, 1.1)], [62, ...open(LINE, 1.1)], [69, ...open(FIRST, 1.2)], [77, ...FIRST]],
+    *build(W) { const { lay, surge } = crest('dusk'), R = yield* rim(W, -4, DOWN + 2, { tree: 33, lay, haze: 1, sea: { high: 7, heads: 0.35 }, meadow: [0x929c80, 0x4a6a5e] }); surge(W, R, { heads: [17, 10, 17, 0], lean: [10, 20] }); W.each((b) => { const k = 0.15 + 0.85 * smooth((b - 59) / 9); for (const o of R.skyline) if (o.userData.comet !== undefined) o.userData.comet = k; });      // (the comet is small yet: the clouds keep the last of the sun until one looks at it)
       alone(W, R); clearView(W, 'stones at the edge', 2, DOWN); further(W, null, DOWN + 6, 0, DOWN + 3, { kind: 'rock', tint: 0xe2d6c4 }); } },
   { id: 'wood', from: DOWN, keys: [[DOWN, ...FIRST], [DOWN + 4, ...BARE], [DOWN + 8, ...BLUE]],
     *build(W) { const n = W.root.children.length, S = yield* forest(W, DOWN + 1, ROAD + 3, { seed: 5, town: true, clear: [111, 117] }); S.L = inBeats(S.L, DOWN + 1); lean(W.root.children.slice(n), S.H); const she = runs(W, S.L, 86, 108, { r: 4.8, back: -1, gain: 4.5, H: S.H }), her = Array.from({ length: 90 }, (_, i) => she?.userData.where(86.05 + i * 0.244)).filter(Boolean), free = (x, z, r) => her.every(p => Math.hypot(p.x - x, p.z - z) > r + 0.8); mown(W.root.children.slice(n), free); fernFloor(W, S, DOWN, ROAD + 2, { n: 24, from: 4.4, to: 15, free }); further(W, DOWN - 2, null, DOWN + 1, 0, { kind: 'earth', glow: 0.2 }); } },
   { id: 'road', from: ROAD, keys: [[ROAD, ...ROADS]],
     *build(W) { const C = yield* lakeroad(W, ROAD, IN, { lake: -1, wall: true, seed: 11, more: [4, 27], at: { round: -45, vale: { wat: { windy: 0.09, stars: 1.7 } } } }); rides(W, C.L, ROAD + 1, IN, { r: -3.2, ahead: 2.4, room: 1.5, H: C.H }); } },
-  { id: 'feast', from: IN, keys: [[IN, ...FEAST], [CUT - 0.3, ...FEAST], [CUT + 0.8, ...OUTAGE]],
+  { id: 'feast', from: IN, glow: { lamp: (b) => (b < CUT ? 1 : 0) }, keys: [[IN, ...FEAST], [CUT - 0.3, ...FEAST], [CUT + 0.8, ...OUTAGE]],
     *build(W) { yield* feast(W, IN, STREET + 1, { cut: CUT }); further(W, IN - 2.5, STREET + 6, IN - 1, STREET + 2, { kind: 'stone', glow: 0.14, tint: 0x8a7f74 }); } },
-  { id: 'lane', from: STREET, keys: [[STREET, ...OUTAGE]],
+  { id: 'lane', from: STREET, glow: { lamp: 0, open: 0.5, lift: 1.3 }, keys: [[STREET, ...OUTAGE]],
     *build(W) { yield* town(W, STREET, OUT + 2, { time: 'festival', out: 'already', up: SEEN }); thin(W); both(W); clearView(W, 'people', STREET, OUT, 0.3, 1.8); gazers(W, 177, 192, { seed: 50, turned: 3, wide: 6.5, does: ['talk', 'film', 'stand', 'film', 'talk', 'turn', 'film'] }); gazers(W, 193, OUT + 1); her(W, null, 192, 205.95, { r: 3.8, road: 4, back: 0.6, gain: 4 }); further(W, STREET - 2.5, OUT + 6, STREET, OUT + 2, { kind: 'asphalt', glow: 0.16 }); } },
   // the first chorus: she runs along the lake, the comet in two over her, and beside the road they still take pictures of it. First
   // right beside her, then from high up, looking back at all of it, then down before her: she comes at us with the comet behind her
   { id: 'shore', from: OUT, early: 1, inward: true, keys: [[OUT, ...byIt(CLEARER, 2.05)], [214, ...byIt(CLEARER, 2.05)], [223, ...byIt(CLEARER, 3.05)], [230, ...byIt(CLEARER, 3.05)], [239, ...byIt(DEEP, 2.85)]],
     *build(W) { const S = aim(OUT, yield* lakeroad(W, OUT, BOATS, { lake: 1, wall: false, town: -1e9, folk: [OUT + 12, BOATS - 8, 3.1], lane: 4.2, more: [28, 7], seed: 11, at: { round: -56 } })); burning(W, S, OUT, BOATS, -9); her(W, S.L, OUT - 0.65, BOATS, { r: 4.2, back: 0.5, gain: 2.5, H: S.H }); } },
   { id: 'boats', from: BOATS, keys: [[BOATS, ...byIt(DEEP, 2.0, 2, 8, 0.45)], [251, ...byIt(DEEP, 1.75, 2, 8, 0.45)], [LAKE, ...byIt(DEEP, 1.75, 2, 8, 0.45)]], *build(W) { const S = aim(BOATS, yield* boats(W, BOATS, LAKE, { at: { round: 90 } })); her(W, S.L, BOATS - 0.65, LAKE, { r: 4, back: 1, gain: 4, H: S.H }); } },
-  { id: 'lakeside', from: LAKE, early: 1, inward: true, keys: [[LAKE, ...STILL]],
+  { id: 'lakeside', from: LAKE, early: 1, inward: true, glow: { open: 0.55, lift: 1.4 }, keys: [[LAKE, ...STILL]],
     *build(W) { const S = aim(LAKE, yield* lakeside(W, LAKE, HAND + 2, { at: { round: 118 } })); cracked(W, FALL + 0.4, 8.5); trips(W, S.L, LAKE - 1, TRIP, { H: S.H }); } },
   // nothing but her hand on the broken road; the line runs into it
   { id: 'palm', from: HAND, keys: [[HAND, ...NEAR]], *build(W) { yield* inhand(W, HAND, AWAY, { signs: SIGNS }); } },
   // up again: back out of the hand to behind her, then beside her face, and the comet lights the half of it that is turned to the lake
-  { id: 'again', from: AWAY, keys: [[AWAY, ...STILL], [289, ...STILL], [296, ...FACE]],
+  { id: 'again', from: AWAY, glow: { open: 0.5, lift: 1.35 }, keys: [[AWAY, ...STILL], [289, ...STILL], [296, ...FACE]],
     *build(W) { const S = aim(AWAY, yield* lakeside(W, AWAY, ON, { at: { round: 138 }, seed: 8, bay: [293, ON + 1] })); her(W, S.L, 282, ON + 1, { r: -3.6, road: 3.4, back: -1, gain: 2.2, H: S.H }); } },
   // no light in any house: with every tap one comes on, and those who live there go up with her. The last piece of it is the steepest
   { id: 'hamlet', from: ON - 1, keys: [[ON - 1, ...byIt(CLEARER, 2.2, 2.2, 9)], [305, ...byIt(CLEARER, 2.2, 2.2, 9)], [313, ...CLEARER]], *build(W) { const S = aim(ON, yield* hamlet(W, ON, STEEP, { seed: 4, at: { round: 160 } })), h = her(W, S.L, ON - 0.92, STEEP, { r: 3.6, road: 2.9, back: 2, gain: 4, H: S.H }); yield* goingUp(W, ON, STEEP, { lit: ON + 9, H: S.H, her: h }); } },
-  { id: 'steep', from: STEEP, keys: [[STEEP, ...LILAC]], *build(W) { const S = aim(STEEP, yield* hamlet(W, STEEP, TOWN, { seed: 9, steep: 9, top: TOWN + 22, at: { round: 172 } })), h = her(W, S.L, STEEP + 0.4, TOWN, { r: 3.6, road: 2.9, back: 1, gain: 4, H: S.H }); yield* goingUp(W, STEEP, TOWN, { at: ON, last: 17, lit: ON + 9, H: S.H, her: h }); } },
-  { id: 'town', from: TOWN, keys: [[TOWN, ...TWOFOLD]],
+  { id: 'steep', from: STEEP, keys: [[STEEP, ...LIT(UPHILL, { hemi: 0.44, sun: { k: 3.2 } })]], *build(W) { const S = aim(STEEP, yield* hamlet(W, STEEP, TOWN, { seed: 9, steep: 9, top: TOWN + 22, at: { round: 172 } })), h = her(W, S.L, STEEP + 0.4, TOWN, { r: 3.6, road: 2.9, back: 1, gain: 4, H: S.H }); yield* goingUp(W, STEEP, TOWN, { at: ON, last: 17, lit: ON + 9, H: S.H, her: h }); } },
+  { id: 'town', from: TOWN, glow: { open: 0.6, lift: 1.25 }, keys: [[TOWN, ...LIT(EMPTY, { hemi: 0.46, sun: { k: 2.8 } })], [372, ...LIT(EMPTY, { hemi: 0.46, sun: { k: 2.8 } })], [398, ...LIT(CLOSER, { hemi: 0.46, sun: { k: 3.2 } })]],
     *build(W) { const T = yield* town(W, TOWN, SQUARE + 2, { time: 'festival', out: 'already', people: false, lake: 385, office: false }); thin(W); unlit(W, /utilityPole|road rail/); both(W); fallen(W, T.L, TOWN, SQUARE); { const her = runs(W, null, 379, 396, { r: 4.2, road: 4, back: -0.5, gain: 7 }); yield* goingUp(W, TOWN, SQUARE, { at: 372, first: 5, last: 15, edge: 4, her }); } further(W, TOWN - 2.5, SQUARE + 6, TOWN, SQUARE + 2, { kind: 'asphalt', glow: 0.16 }); } },
-  { id: 'square', from: SQUARE, keys: [[SQUARE, ...redder(0)], ...[416, 424, 432, 440, 448].flatMap((b, i) => [[b - 1, ...redder(i / 5)], [b + 1.5, ...redder((i + 1) / 5)]]), [FROM - 0.01, ...redder(1)], [STRIKE - 0.3, ...LAST], [STRIKE + 0.3, ...BLAZE]],
+  { id: 'square', from: SQUARE, glow: { open: 0.45, lift: 1.45 }, keys: [[SQUARE, ...nearer(0)], ...[416, 424, 432, 440, 448].flatMap((b, i) => [[b - 1, ...nearer(i / 5)], [b + 1.5, ...nearer((i + 1) / 5)]]), [FROM - 0.01, ...nearer(1)], [STRIKE - 0.3, ...LAST], [STRIKE + 0.3, ...BLAZE]],
     *build(W) { const S = aim(SQUARE, yield* square(W, SQUARE, DOOR, { open: 450, stop: FROM, at: { s: 78, r: -62, up: 14, bear: 102, warm: false } })); { const L = midline(SQUARE, DOOR, { w: 5 }), m = L.mid(FROM + 9.7), door = (S.hall.updateMatrixWorld(), S.hall.localToWorld(new THREE.Vector3(1.1, 0, 2.4))), run = her(W, L, SQUARE + 1.5, THERE, { r: 3.4, back: 2, gain: FROM + 9.7 - THERE, end: { x: door.x, z: door.z, from: FROM + 3.5 } }), q = run?.userData.where(THERE - 0.01) ?? m, o = mitsuha({ look: 'night', pose: 'reach' }); o.scale.setScalar(LIFE); W.add(o, q.x, q.z, { ry: Math.atan2(m.dx, m.dz) }); W.each((b) => { o.visible = b >= THERE; }); }
       strike(W, { at: STRIKE - 0.2, till: OVER + 2, change: BLANK, stay: true, x: S.hit[0], z: S.hit[2], y: S.F.h(S.hit[0], S.hit[2]), R: 250 }); } },
 ];
+PLACES.bake = BAKE;
 // one comet and one moon over all of it, whichever place is built first (?only= builds a few)
 for (const q of PLACES) { const own = q.build; q.build = function* (W) { if (!W.skyIsUp) { W.skyIsUp = true; night(W, COMET); shards(W, SPLIT); moon(W, { come: 50, gone: 80, head: [0.98, 0.17] }); } yield* own(W); }; }

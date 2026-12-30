@@ -49,13 +49,14 @@ const alike = (g, h) => { const a = g.attributes, b = h.attributes, K = Object.k
 //   T.of(g, h)                     shape g has become h: its twins may be made
 //   await T.end(walk)              all are there
 export class Twins {
-  constructor(root) {
-    this.t0 = performance.now(); this.kept = new Map(); this.jobs = 0; this.made = 0; const use = this.use = new Map();
+  // much: only what comes to more triangles than that gets twins (the song's very beginning, which has to stand at once: main.js)
+  constructor(root, much = MUCH) {
+    this.much = much; this.t0 = performance.now(); this.kept = new Map(); this.jobs = 0; this.made = 0; const use = this.use = new Map();
     root.traverse(o => { const g = o.geometry; if (!o.isMesh || o.isSkinnedMesh || !g || !g.attributes.position || g.isInstancedBufferGeometry || Object.keys(g.morphAttributes).length || Array.isArray(o.material) || !o.material.isMeshStandardMaterial && !o.material.isMeshBasicMaterial) return; if (g.attributes.position.isInterleavedBufferAttribute || !(g.attributes.position.array instanceof Float32Array)) return; if (o.material.transparent || o.material.alphaTest > 0 && !g.userData.crown || o.userData.whole || !o.onBeforeRender.crown && o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) return;
       const T = (g.index ? g.index.count : g.attributes.position.count) / 3; if (T < LEAST || g.drawRange.count !== Infinity) return; let u = use.get(g); if (!u) use.set(g, u = { T, n: 0 }); u.n += o.isInstancedMesh ? o.instanceMatrix.count : 1; });
   }
   of(was, g) {
-    const u = this.use.get(was); if (!u) return; this.use.delete(was); if (g.userData.twins) FAMILY.set(g, g.userData.twins); if (u.n * u.T < MUCH || FAMILY.has(g)) return; if (g.boundingSphere === null) g.computeBoundingSphere(); if (!(g.boundingSphere.radius < (u.n < 4 ? 15 : 40))) return;
+    const u = this.use.get(was); if (!u) return; this.use.delete(was); if (g.userData.twins) FAMILY.set(g, g.userData.twins); if (u.n * u.T < this.much || FAMILY.has(g)) return; if (g.boundingSphere === null) g.computeBoundingSphere(); if (!(g.boundingSphere.radius < (u.n < 4 ? 15 : 40))) return;
     const P = g.attributes.position, L = this.kept.get(P) || [], like = g.userData.crown ? null : L.find(q => alike(q.g, g)); if (like) { like.too.push(g); return; }      // (the same numbers as another shape's, pack.js: the same twins)
     const me = { g, too: [] }; if (!g.userData.crown) this.kept.set(P, [...L, me]);
     const b = bare(g); this.jobs++; beside('twins', () => ({ data: light(b) }), () => family(b)).then(F => { if (!F.length) return; const fam = F.map(t => ({ g: shape(g, t), e: t.e, tri: t.tri })); this.made += fam.length; for (const h of [g, ...me.too]) FAMILY.set(h, fam); });

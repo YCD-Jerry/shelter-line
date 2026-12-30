@@ -9,6 +9,7 @@
 //   damp(material, wet, { dry: 1, rim: 0.3, clear: 0.4 })      rim: how broad that rim is (1); clear: how much of the sky the puddles hold for one who looks down on them (0.05, as water does; more
 //                                                  as a painter would have it: blue holes in a pale square)
 //   damp(material, wet, { size: 0.5, where: 'GLSL' })     size: how big the puddles are (1: some twenty metres); where: 0..1 at p (metres, x and z), how much rain fell there: under a roof none
+//   damp(material, wet, { shine: 3 })              what stands in it is that much brighter than it is: for windows far off at night, whose light a camera would have to wait for; { more: 0.03 }: that much more of the ground lies under water
 //   damp(material, wet, { slush: true })           slush or earth lies on the wet in rags: nothing is mirrored where the ground's own paint sets rough over 0.95 (a paint that never
 //                                                  touches rough stays at 1.0: say it only for a ground that sets it)
 //   const st = new Strokes(W, n, y), f = st.next(); f(x, y, z, width, colour, power)      what a lamp draws on such a road by night: a long stroke toward whoever looks. y (of the first): how
@@ -20,19 +21,19 @@ import { MIRROR, MIRROR_GLSL, reflects } from '../engine/mirror.js';
 const smoothstep = (x) => { const t = Math.min(1, Math.max(0, x / 0.4)); return t * t * (3 - 2 * t); };
 export function inTheWet(W, list, b0, b1, { y = 0, wet = null } = {}) { const now = [], away = () => list.some((o) => (o.userData.clip || []).some((p) => p.constant < -1e8)); reflects(W, now, b0, b1, y); W.each(() => { now.length = 0; if ((!wet || wet.value > 0.01) && !away()) now.push(...list); }); }
 
-export function damp(m, wet, { mirror = true, dry = 0, slush = false, rim = 1, clear = 0.05, size = 1, where = '1.0' } = {}) {
+export function damp(m, wet, { mirror = true, dry = 0, slush = false, rim = 1, clear = 0.05, size = 1, where = '1.0', shine = 1, more = 0 } = {}) {
   const runs = typeof dry === 'object', D = runs ? 'dpD' : dry.toFixed(2), LOW = (0.50 - 0.16 * rim).toFixed(3), C = clear.toFixed(3), G = (1 / size).toFixed(3), DEEP = (0.50 - 0.16 * smoothstep(clear - 0.05)).toFixed(3);
   const old = m.onBeforeCompile, key = m.customProgramCacheKey.call(m); m.onBeforeCompile = function (s, r) { old.call(this, s, r); Object.assign(s.uniforms, skyUniforms(), MIRROR, { dpW: wet }, runs ? { dpD: dry } : {});
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float dpW${runs ? ', dpD' : ''};\n` + SKY_GLSL + MIRROR_GLSL).replace('#include <opaque_fragment>', `{ vec2 p = vGp.xz; float fell = dpW * (${where}); if (fell > 0.004) {
-      vec3 v = normalize(vGp - cameraPosition); float n = texture2D(skN, p * ${G} * 0.017).r * 0.6 + texture2D(skN, p * ${G} * 0.061 + 0.3).r * 0.4, film = smoothstep(${LOW}, 0.50, n), pool = smoothstep(0.525, 0.56, n), coarse = mix(1.0, 0.12, pool);
+      vec3 v = normalize(vGp - cameraPosition); float n = texture2D(skN, p * ${G} * 0.017).r * 0.6 + texture2D(skN, p * ${G} * 0.061 + 0.3).r * 0.4, film = smoothstep(${LOW}, 0.50, n), pool = smoothstep(${(0.525 - more).toFixed(3)}, ${(0.56 - more).toFixed(3)}, n), coarse = mix(1.0, 0.12, pool);
       vec2 g = vec2(texture2D(skN, p * 0.83).r, texture2D(skN, p * 0.83 + 0.37).r) - 0.5; vec2 h = (vec2(texture2D(skN, p * 0.09).r, texture2D(skN, p * 0.09 + 0.37).r) - 0.5) * 0.08 + g * 0.015; vec3 N = normalize(vec3(h.x * coarse, 1.0, h.y * coarse)), w = reflect(v, N);      // (the sky moves in it in long soft waves: with the grain of the tar a red cloud lay there in crumbs, like leaves)
       w.y = abs(w.y) + 0.05 * coarse;
       vec4 q = mrM * vec4(vGp, 1.0), s = vec4(0.0); vec2 uv = q.xy / q.w + vec2(g.x * 0.010 * coarse, 0.0); float all_ = 0.0;
       if (${mirror ? 'mrK > 0.5' : 'false'}) { for (int i = -4; i < 5; i++) { float k = float(i) + g.y * 1.6, a = exp(-k * k * 0.09); s += texture2D(mrT, uv + vec2(0.0, k * 0.017 * coarse)) * a; all_ += a; } s /= all_; }
-      vec3 seen = s.rgb; float k = mix(mix(0.05, ${C}, pool), 1.0, pow(clamp(1.0 + dot(v, N), 0.0, 1.0), 3.0)) * mix((0.42 + 0.30 * film) * (1.0 - ${D}), 1.0, pool) * fell${slush ? ' * (1.0 - 0.9 * smoothstep(0.93, 0.97, roughnessFactor))' : ''}; if (s.a < 0.995 && k > 0.003) seen += skyCol(normalize(w), 0.0) * (1.0 - clamp(s.a, 0.0, 1.0));
+      vec3 seen = s.rgb${shine === 1 ? '' : ' * ' + shine.toFixed(2)}; float k = mix(mix(0.05, ${C}, pool), 1.0, pow(clamp(1.0 + dot(v, N), 0.0, 1.0), 3.0)) * mix((0.42 + 0.30 * film) * (1.0 - ${D}), 1.0, pool) * fell${slush ? ' * (1.0 - 0.9 * smoothstep(0.93, 0.97, roughnessFactor))' : ''}; if (s.a < 0.995 && k > 0.003) seen += skyCol(normalize(w), 0.0) * (1.0 - clamp(s.a, 0.0, 1.0));
       outgoingLight = outgoingLight * mix(1.0, mix(mix(0.70, 1.0 - 0.24 * film, ${D}), ${DEEP}, pool), fell) * (1.0 - k) + seen * k; } }
       #include <opaque_fragment>`); };
-  m.customProgramCacheKey = () => key + ' damp' + [mirror, D, slush, LOW, C, G, where]; return m;
+  m.customProgramCacheKey = () => key + ' damp' + [mirror, D, slush, LOW, C, G, where, shine, more]; return m;
 }
 
 export class Strokes {

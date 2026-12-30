@@ -92,23 +92,24 @@ const blow = (on, s) => { if (!card || Q.has('mute')) return; let v = 0.9; try {
 // ten seconds: the picture that is running comes first. The browser keeps them, and finds them itself when the part is built.
 // Where the page's host forbids it to keep anything (no-store), songs are held here and handed over (shared/engine/handed.js),
 // and pictures laid by on the device, where the next part looks for them (shared/bring.js); held here too, if the device keeps nothing
-let list = null, round = 0, left = null, speed = 2.5e5, stores = true, state = { done: true, files: 0, bytes: 0 }; const had = new Set(), held = new Map(), nap = (ms) => new Promise(r => setTimeout(r, ms)), shelf = async () => { try { return await caches.open('your-name'); } catch { return null; } };
+// What a song begins with (shared/two: the game as one file) comes before all the rest, for every song there is, and is kept here: whichever is chosen, it begins at once. Then the songs, then the pictures
+const plays = new Map(); let list = null, round = 0, left = null, speed = 2.5e5, stores = true, state = { done: true, files: 0, bytes: 0 }; const had = new Set(), held = new Map(), nap = (ms) => new Promise(r => setTimeout(r, ms)), shelf = async () => { try { return await caches.open('your-name'); } catch { return null; } };
 async function ahead() {
   const my = ++round, at = now, st = state = { done: false, files: 0, bytes: 0 }, on = () => my === round, full = (f) => new URL(f, document.baseURI).href;
   for (const [u, h] of held) if (h.part === at) { held.delete(u); had.delete(u); }      // (that part is built)
-  await nap(4000); if (!on()) return;
+  await nap(menuOn ? 100 : 4000); if (!on()) return;
   try { list = list || await (await fetch('files.json', { priority: 'low' })).json(); } catch { st.done = true; return; }
   // (a chapter that is played while it is being built, shared/two, needs two files instead of all its scripts)
   const two = (() => { try { return !!$('chapter').contentWindow.__two; } catch { return false; } })(), needs = (p) => { const L = list.parts[p] || [], m = two && (list.made || {})[p]; return m ? [...L.filter(k => !/\.js$/.test(list.files[k]) || /work\.js$/.test(list.files[k])), list.files.indexOf(m.play), list.files.indexOf(m.shell)] : L; };
   const files = (i) => needs(PARTS[i]).map(k => [full(list.files[k]), list.sizes[k], i, (list.marks || [])[k]]), kind = (u) => /\.(?:webp|jpg|png|woff2)$/.test(u) ? 1 : /\.mp3$/.test(u) ? 2 : 0, line = []; if (stores) for (const [u] of files(at)) had.add(u);
-  for (let j = 1; j <= LASTP; j++) { const i = (at + j) % PARTS.length; line.push(...files(i).sort((a, b) => kind(a[0]) - kind(b[0])).map(q => [...q, j])); }
+  for (let j = 1; j <= LASTP; j++) { const i = (at + j) % PARTS.length; line.push(...files(i).map(q => [...q, j + [0, 6, 3][kind(q[0])]])); } line.sort((a, b) => a[4] - b[4]);
   const one = async () => { while (on() && line.length) {
     const [u, size, i, mark, far] = line[0], secs = left ? left() : Infinity; if (secs < 10 + 2 * size / speed) { await nap(1000); continue; }
-    line.shift(); const chart = u.endsWith('/chart.json'); if (had.has(u) || !stores && !kind(u) && !chart) continue; had.add(u); const s = mark && kind(u) === 1 ? await shelf() : null, name = `${u}?${mark}`, t = performance.now();
+    line.shift(); const chart = u.endsWith('/chart.json'); if (u.endsWith('/play.made.js')) { if (!plays.has(u)) { const p = fetch(u, { priority: menuOn ? 'high' : 'low' }).then(r => r.ok ? r.text() : Promise.reject(r.status)); plays.set(u, p); await p.catch(() => plays.delete(u)); } continue; } if (had.has(u) || !stores && !kind(u) && !chart) continue; had.add(u); const s = mark && kind(u) === 1 ? await shelf() : null, name = `${u}?${mark}`, t = performance.now();
     try { if (s && await s.match(name)) continue; const r = await fetch(u, { priority: 'low' }), b = await r.blob(), keeps = !/no-store/.test(r.headers.get('cache-control') || ''); if (!r.ok) continue; st.files++; st.bytes += b.size;
-      if (stores && !keeps) { stores = false; for (const [v] of files(at)) had.delete(v); } if (!stores && kind(u)) { const lies = s && await s.put(name, new Response(b, { headers: { 'content-type': b.type } })).then(() => true, () => false); if (!lies && far === 1) held.set(u, { b, part: i }); } if (kind(u) && size > 5e4) speed += (b.size / Math.max(5, performance.now() - t) * 1000 - speed) * 0.4;
+      if (stores && !keeps) { stores = false; for (const [v] of files(at)) had.delete(v); } if (!stores && kind(u)) { const lies = s && await s.put(name, new Response(b, { headers: { 'content-type': b.type } })).then(() => true, () => false); if (!lies && i === (at + 1) % PARTS.length) held.set(u, { b, part: i }); } if (kind(u) && size > 5e4) speed += (b.size / Math.max(5, performance.now() - t) * 1000 - speed) * 0.4;
       // (the song of a part, and what else it plays, are named in its chart)
-      if (chart && !Q.has('mute')) { const c = JSON.parse(await b.text()); for (const f of [c.audio && c.audio.file, c.score && c.score.file]) if (f) { const at = line.findIndex(q => q[4] > far); line.splice(at < 0 ? line.length : at, 0, [new URL(f, full(PARTS[i] + '/')).href, 5e6, i, undefined, far]); } }
+      if (chart && !Q.has('mute')) { const c = JSON.parse(await b.text()); for (const f of [c.audio && c.audio.file, c.score && c.score.file]) if (f) { const at = line.findIndex(q => q[4] > far + 3); line.splice(at < 0 ? line.length : at, 0, [new URL(f, full(PARTS[i] + '/')).href, 5e6, i, undefined, far + 3]); } }
     } catch { had.delete(u); }      // (fetched when the part is built, as ever)
   } };
   await Promise.all([one(), one()]); if (on()) st.done = true;
@@ -117,29 +118,37 @@ async function ahead() {
 // And when the chapter that is played stands as a whole, the next one is built ahead (after the last, the first), as far as the end of its first stretch, in a frame of its own under
 // the other, unseen: shared/two/shell.js, held. Then a change waits for nothing. Only on a computer: a telephone has no room for two (its files are here all the same). Should the page
 // fall over meanwhile, the note that is laid down says so, and for a week nothing is built ahead.
-let kept = null; const DEAF = new Proxy({}, { get: () => () => undefined }), NOTE = 'your-name.ahead', noted = (v) => { try { if (v) localStorage.setItem(NOTE, Date.now()); else localStorage.removeItem(NOTE); } catch { /* a private window */ } };
+const kept = new Map(), spacious = () => (navigator.deviceMemory || (finger ? 4 : 8)) >= 8 && (navigator.hardwareConcurrency || 4) > 5; const DEAF = new Proxy({}, { get: () => () => undefined }), NOTE = 'your-name.ahead', noted = (v) => { try { if (v) localStorage.setItem(NOTE, Date.now()); else localStorage.removeItem(NOTE); } catch { /* a private window */ } };
 const room = () => { if (Q.has('ahead')) return Q.get('ahead') !== '0'; try { if (Date.now() - localStorage.getItem(NOTE) < 7 * 864e5) return false; } catch { /* a private window */ } return !finger && (navigator.deviceMemory || 8) >= 8 && (navigator.hardwareConcurrency || 4) > 5; };
 const where = (n) => { const rest = new URLSearchParams(Q); rest.delete('ch'); const q = rest.toString(); return new URL(`${PARTS[n]}/index.html${q ? '?' + q : ''}`, document.baseURI).href; };      // (in full: a chapter that calls this would have it looked up from its own place)
 function keep() {
-  if (kept || ONE || checks.length || Q.has('check') || !room()) return; const n = (now + 1) % PARTS.length, f = document.createElement('iframe'), k = kept = { n, f, stands: false }; noted(true);
+  if (kept.size || ONE || checks.length || Q.has('check') || !room()) return; noted(true); build((now + 1) % PARTS.length);
+}
+// While somebody is still choosing, the beginnings of the other songs are built one after the other, each only as far as it takes to start (start): the one that takes longest first. The first song, which
+// most begin with, has the lead: they come after its own beginning stands, and go as soon as something is played
+const ORDER = ['ch3', 'ch2', 'ch4', 'ch1'];
+function stock() { if (!menuOn || ONE || Q.has('check') || !spacious() || [...kept.values()].some(k => !k.stands)) return; const p = ORDER.find(p => PARTS.includes(p) && p !== PARTS[now] && !kept.has(PARTS.indexOf(p))); if (p) build(PARTS.indexOf(p), true); }
+function build(n, start = false) {
+  const f = document.createElement('iframe'), k = { n, f, start, stands: false }; kept.set(n, k);
   f.title = $('chapter').title; f.allow = $('chapter').allow; f.tabIndex = -1; f.style.visibility = 'hidden';
-  f.film = { held: true, next() {}, chapters: window.film.chapters, front: () => { try { return $('chapter').contentWindow.__two.now.st; } catch { return null; } }, ready() { k.stands = true; noted(false); }, gone() { if (kept === k) drop(); }, place: () => null, sheet() {}, title() {}, playing() {}, paused() {}, leap() {}, whole() {} };
+  f.film = { held: true, start, played: window.film.played, handed: window.film.handed, next() {}, chapters: window.film.chapters, front: () => { try { return $('chapter').contentWindow.__two.now.st; } catch { return null; } }, ready() { k.stands = true; noted(false); if (start) stock(); }, gone() { if (kept.get(n) === k) drop(n); }, place: () => null, sheet() {}, title() {}, playing() {}, paused() {}, leap() {}, whole() {} };
   $('chapter').before(f); f.src = where(n);
 }
-function drop() { if (!kept) return; kept.f.film = DEAF; kept.f.remove(); kept = null; noted(false); }
+// (n: only that one)
+function drop(n) { if (!kept.size) return; for (const [i, k] of [...kept]) if (n === undefined || i === n) { k.f.film = DEAF; k.f.remove(); kept.delete(i); } noted(false); }
 // it is its turn: the frames change places, and the old one is taken down once the new one is on the screen
 function turnTo(k, to) {
-  const was = $('chapter'), f = k.f; kept = null; noted(false); was.film = DEAF; was.id = ''; f.id = 'chapter'; f.removeAttribute('tabindex'); f.film = null; f.style.visibility = ''; const come = f.contentWindow.__come; if (come) { place = null; come(to); }
+  const was = $('chapter'), f = k.f; kept.delete(k.n); drop(); was.film = DEAF; was.id = ''; f.id = 'chapter'; f.removeAttribute('tabindex'); f.film = null; f.style.visibility = ''; const come = f.contentWindow.__come; if (come) { place = null; come(to); }
   setTimeout(() => { was.remove(); try { f.contentWindow.focus(); } catch { /* it will come */ } }, 400);
 }
-addEventListener('pagehide', () => { if (kept) noted(false); });
+addEventListener('pagehide', () => { if (kept.size) noted(false); });
 
 // The wait: seen from the first moment, after a leap, and when somebody goes on from the card before the next song is there. W: shared/wait/wait.js, once it has come
 let W = null; speak(); let seen = false, wants = false, last = 0; const waitIn = import('./shared/wait/wait.js').then(m => m.wait($('wait'), {})).then(w => { W = w; W.begin(); W.at(last); W.show(seen); }).catch(() => {});
 const wait = (on, at = false) => { if (on) $('wait').querySelector('h2').textContent = name(now); if (on === seen) return; seen = on; $('wait').classList.toggle('at', at); $('wait').classList.toggle('on', on); if (on) focus(); if (W) { if (on) W.show(true); else setTimeout(() => { if (!seen) W.show(false); }, 1000); } };
 // to: { pct }, where in that part to begin (0: at its beginning)
 function go(n, on = false, to = null) {
-  place = to;   round++; left = null; now = n; goOn = on; act = null; wants = false; last = 0; $('wait').setAttribute('aria-valuenow', 0); $('act').classList.remove('on', 'go'); if (W) W.begin(); const next = kept && kept.n === n && !(to && to.pct > 0) ? kept : null; if (!next) drop(); if (shown) early(); else if (!next || !next.stands) wait(true, !on || !!to); const k = song(n); if (k && !menuOn) { S.at = k; S.reached = Math.max(S.reached, k); if (MODE === 'all') S.on = k; store.set(S); } standing = null; cheer(0); $('end').classList.remove('on', 'grand');
+  place = to;   round++; left = null; now = n; goOn = on; act = null; wants = false; last = 0; $('wait').setAttribute('aria-valuenow', 0); $('act').classList.remove('on', 'go'); if (W) W.begin(); const next = !(to && to.pct > 0) && kept.get(n) || null; if (!next) drop(); if (shown) early(); else if (!next || !next.stands) wait(true, !on || !!to); const k = song(n); if (k && !menuOn) { S.at = k; S.reached = Math.max(S.reached, k); if (MODE === 'all') S.on = k; store.set(S); } standing = null; cheer(0); $('end').classList.remove('on', 'grand');
   // (how far it is, every tenth of a second. Until the new page is there the frame still holds the old one, that is all loaded: that one is not asked)
   old = $('chapter').contentDocument; let told = ''; clearInterval(tick); tick = setInterval(() => { try { const d = $('chapter').contentDocument; if (asked && d !== old && $('chapter').contentWindow.__settings) sheet(); const f = d.getElementById('loadFill'), m = f && f.dataset.k, B = $('chapter').contentWindow.__bring, k = m ? +m : B ? B.k : 0, secs = m ? +f.dataset.secs : -1; if (d === old || k < last || told === k + ' ' + secs) return; told = k + ' ' + secs; last = k; $('wait').setAttribute('aria-valuenow', Math.floor(k * 100)); if (W) W.at(k, secs); } catch { /* the frame is between two pages */ } }, 100);
   if (next) { leaving = false; went++; turnTo(next, to); return; }
@@ -182,10 +191,12 @@ function offer() {
 function menu(n) {
   menuOn = true; RUN = null; act = null; shown = 0; wants = false; cheer(0); offer(); document.body.classList.add('menu'); document.body.classList.remove('pale'); if (W) W.words({}); wait(true); for (const e of ['sum', 'end', 'act']) $(e).classList.remove('on', 'go', 'grand'); if (rest) rest.hide(); blow(false, 0.6); if (n !== null) go(n); setTimeout(() => { if (menuOn && !document.body.classList.contains('sheet')) { focus(); $('mAll').focus({ focusVisible: false }); } }, 60);
 }
+// (the comet of the wait flies on to its end only as long as nobody waits for it)
+const soonest = () => W && seen ? Promise.race([W.meet(), nap(150)]) : Promise.resolve();
 function shut() { if (!menuOn) return; menuOn = false; document.body.classList.remove('menu'); if (W) W.words({}); }
 function pick(n, mode, run = false) {
   if (!menuOn) return; sound().resume().catch(() => {}); MODE = mode; const go1 = standing; shut(); standing = null; S.mode = mode; S.at = song(n); if (mode === 'all') { S.on = song(n); if (run) S.got = {}; } store.set(S); RUN = run ? { n: 0 } : null; if (run) records().then(b => b.start()).catch(() => {});
-  if (n !== now) { go(n); return; } wait(true); if (go1) (W ? W.meet() : Promise.resolve()).then(() => { $('chapter').contentWindow.focus(); go1(); });
+  if (n !== now) { go(n); wants = true; return; } wants = !go1; wait(true); if (go1) soonest().then(() => { $('chapter').contentWindow.focus(); go1(); });
 }
 $('mAll').onclick = () => pick(0, 'all', true); $('mOn').onclick = () => pick(S.on - 1, 'all'); $('mBoard').onclick = () => { records().then(b => showBoard(b, () => $('mBoard').focus())); };
 $('sumAgain').onclick = () => { $('sum').classList.remove('on'); shown = 0; once(); }; $('sumPick').onclick = () => menu((now + 1) % PARTS.length); for (const e of ['menu', 'sumGo', 'endGo']) $(e).addEventListener('pointerdown', (v) => v.stopPropagation());
@@ -208,10 +219,10 @@ function grand() {
 window.film = {
   // a part is built. One that is come to by itself starts at once, and the door opens when it runs; one that was chosen shows its title
   // (between two songs there is an interval, as in a theatre: the last picture stays, the next act's name on it, and a tap goes on when it is built)
-  ready(play, auto, secs) { if (leaving) return 'rest'; const on = goOn; left = secs || null; ahead(); bring(); clearInterval(tick); if (W) W.at(1); const meet = (f) => (W && seen ? W.meet() : Promise.resolve()).then(() => { $('chapter').contentWindow.focus(); f(); }); if (checks.length) { unveil(); return 'check'; } if (menuOn) { standing = play; return 'rest'; }
+  ready(play, auto, secs) { if (leaving) return 'rest'; if (menuOn) setTimeout(stock, 0); const on = goOn; left = secs || null; ahead(); bring(); clearInterval(tick); if (W) W.at(1); const meet = (f) => soonest().then(() => { $('chapter').contentWindow.focus(); f(); }); if (checks.length) { unveil(); return 'check'; } if (menuOn) { standing = play; return 'rest'; }
     if (wants || on && !shown) { meet(play); return 'rest'; } if (shown) { act = () => { $('chapter').contentWindow.focus(); play(); }; early(); return 'rest'; } meet(unveil); return true; },
   sheet(on) { document.body.classList.toggle('sheet', on); if (on) return; speak(); if (seen || shown || $('end').classList.contains('on')) focus(); },
-  whole() { keep(); }, title() { if (!menuOn) unveil(); }, paused() {}, home() { RUN = null; if (!MENU) { unveil(); return; } menu(null); standing = once; }, fest(k) { cheer(k, $('chapter').contentDocument.getElementById('card')); }, playing() { unveil(); },
+  whole() { keep(); }, title() { if (!menuOn) unveil(); }, paused() {}, home() { RUN = null; if (!MENU) { unveil(); return; } menu(null); standing = once; }, fest(k) { cheer(k, $('chapter').contentDocument.getElementById('card')); }, playing() { for (const k of [...kept.values()]) if (k.start) drop(k.n); unveil(); },
   // which way the picture lies: asked, or chosen (engine/ui.js). alone: the paused picture, and nothing on it
   view(v) { if (v) { view = v; try { localStorage.setItem(VIEW, JSON.stringify(v)); } catch { /* not kept */ } stage(); lock(); } return view; }, alone(on) { document.body.classList.toggle('alone', on); },
   // for the jump in the settings: the chapters' names and which one this is; where a part that was jumped to begins
@@ -219,7 +230,8 @@ window.film = {
   leap(which, pct) { RUN = null; if (menuOn) { MODE = which ? 'one' : 'all'; shut(); } if (which && which === song(now)) { cheer(0); return 'here'; } sound().resume().catch(() => {}); leap(which, pct); return 'away'; },
   sound,
   // a file that was fetched beforehand and that the browser may not keep; how far the fetching is (tools/load.cjs)
-  handed: (u) => held.has(u) ? held.get(u).b : null, ahead: () => state, kept: () => kept,
+  played: (u) => plays.get(u) || null,      // (the game as one file, or its promise)
+  handed: (u) => held.has(u) ? held.get(u).b : null, ahead: () => state, kept: () => kept.size ? [...kept.values()][0] : null, stock: () => [...kept.values()],
   // (shared/engine/check.js: a chapter was looked through; the next one goes on with it, the last one shows what was found)
   checked(r) { checks.push(r); if (now === LASTP) return checks; $('door').removeAttribute('src'); $('door').classList.add('on'); go(now + 1); return 'on'; },
   next(canvas, got) {

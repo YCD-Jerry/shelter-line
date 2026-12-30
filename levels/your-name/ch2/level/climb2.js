@@ -28,8 +28,8 @@ const PLAITS = {
   knit: (A, B, C) => (g, w, h) => { g.fillStyle = C; g.fillRect(0, 0, w, h); const n = 14, m = 16; for (let i = 0; i < n; i++) for (let j = -1; j <= m; j++) { const x = (i + 0.5) * w / n, y = (j + (i % 2) * 0.5) * h / m; thread(g, x - w / n * 0.26, y - h / m * 0.26, x + w / n * 0.26, y + h / m * 0.26, h / m * 0.52, (i + j) % 5 === 0 ? B : A, 0.5); } },
   scale: (A, B, C) => (g, w, h) => { g.fillStyle = C; g.fillRect(0, 0, w, h); const n = 5, m = 8; for (let j = -1; j <= m; j++) for (let i = 0; i <= n; i++) { const x = (i + (j % 2) * 0.5) * w / n, y = j * h / m; for (const s of [-1, 1]) thread(g, x, y, x + s * w / n * 0.46, y + h / m * 0.7, h / m * 0.34, (i * 3 + j + 9) % 4 ? A : B); } },
 };
-// deep colours, so that the pale cord one goes on is the lightest thing on the ground. pattern, its three colours, half as wide (metres), how long one repeat
-const KINDS = [['bone', ['#8e2433', '#d89a4a', '#4a1420'], 2.3, 6.4], ['knit', ['#23626b', '#7fb4a4', '#123a42'], 1.7, 4.2], ['rope', ['#b8752c', '#e4c070', '#5c3414'], 1.4, 4.0], ['scale', ['#5a3a78', '#c08a9a', '#2c1a40'], 2.0, 5.4], ['knit', ['#a8402c', '#e0a860', '#5a1c14'], 1.5, 4.0], ['bone', ['#2c4a80', '#9ab0c8', '#16264a'], 1.9, 5.6], ['rope', ['#66702c', '#b8b860', '#303a14'], 1.3, 3.6], ['scale', ['#9a3048', '#e8b890', '#4a1424'], 1.8, 5.0]];
+// (the cords of the film: teal, gold, red and white in waves, salmon and white in herringbone, pale mint, orange over grey; none of them quite as light as the pale one the way goes on). pattern, its three colours, half as wide (metres), how long one repeat
+const KINDS = [['bone', ['#a8604e', '#dcc0a4', '#5c2c22'], 2.3, 6.4], ['knit', ['#1f7f76', '#6fb8a4', '#114a46'], 1.9, 4.2], ['rope', ['#b48a18', '#dcbc48', '#5c4208'], 1.5, 4.0], ['scale', ['#94281e', '#dcc09a', '#521410'], 2.0, 5.4], ['knit', ['#5f9484', '#b8ccae', '#2c5648'], 1.7, 4.0], ['bone', ['#a87a30', '#e0ccb0', '#5c3c14'], 1.9, 5.6], ['rope', ['#1e7468', '#8aa83c', '#0e403a'], 1.3, 3.6], ['scale', ['#c8742c', '#d2c8b2', '#5c6c70'], 1.8, 5.0]];
 
 export function* cords(W, b0, b1) {
   const L = midline(b0, b1, { w: 4 }), A = L.mid(b0), B = L.mid(b1), len = hypot(B.x - A.x, B.z - A.z), E = [(B.x - A.x) / len, (B.z - A.z) / len], RY = Math.atan2(E[0], E[1]), r = rng(31), M = { x: (A.x + B.x) / 2, z: (A.z + B.z) / 2 };
@@ -56,12 +56,11 @@ export function* cords(W, b0, b1) {
   C.forEach((q) => { const p = of(q.x, q.z), h = ring(W, q.x, q.z, { R: 5, colour: 0xffd9a0, power: 0.45 }), a = q.ahead(2.4); W.onTap(q.beat, () => { h.go(); air.burst(a.x, 0.6, a.z, 7); const v = hits[st.n++ % 4]; v.set(p.u, p.s, 0, 0); tween(1.1, (t) => { v.z = t; }); if (st.n % 2) stand.userData.react(); }); });
 }
 
-export const SUMMIT = light.noon, BOWL = light.gold;      // (noon between two golden places: three alike would be one)
+export const SUMMIT = light.noon, BOWL = [{ ...G0, con: 1.36, sat: 1.14, exposure: 1.10, sun: { ...G0.sun, colour: 0xffc684, k: 7.4 }, hemi: 0.50, fog: [240, 1300], film: { ...G0.film, zen: 0x2a5080, mid: 0xc8a8c8, hor: 0xffd692, cum: 0, deck: 0, high: 0.06, fleece: 0.55, fleeceTo: 0.785, fleeceAt: [0, 0.4], fleeceC: 0xe6dcf0, squeeze: 2.6 } }, GF];      // (noon between two golden places: three alike would be one)
 // (the same path as in song 3, by the light of noon: places/crest.js. A cairn, a rock that the frost has split, and over the far edge the clouds come in.
 // The flags are laid 24 metres further than the line runs here: from beat 224 on one sees that far, and a path does not stop on a hilltop)
 export function* summit(W, b0, b1) {
-  const { heath, lay, grown, surge } = crest('noon'), R = yield* rim(W, b0, b1, { tree: (b0 + b1) / 2 + 4, autumn: true, heath, lay: (W, from, to) => lay(W, from, to + 4.5), tilt: 0.25, until: b1 - 1.85 });
-  yield* grown(W, b0, b1, R, { cairns: [[b0 + 5.2, -1, 1.7], [b0 + 6.4, -1, 0.95], [b0 + 11.6, 1, 1.2]], rocks: [[b0 + 9.4, -1, 0.7, 2, { long: 5.6, high: 2.8, deep: 4.0 }], [b0 + 15.5, -1, 0.5, 1, { long: 4.2, high: 1.9, deep: 3.2 }]] });
-  surge(W, R, { rise: [b0 - 3, b0 + 9], brim: [b0 - 3, b0 + 16], round: -150, along: 72, heads: [24, 11, 25, 34], under: 80, scraps: 0.48 }); return R;
+  const { lay, surge } = crest('noon'), R = yield* rim(W, b0, b1, { tree: (b0 + b1) / 2 + 4, lay: (W, from, to) => lay(W, from, to + 4.5), tilt: 0.6, until: b1 - 1.85, meadow: [0x929c80, 0x4a6a5e] });
+  surge(W, R, { rise: [b0 - 3, b0 + 9], brim: [b1 + 90, b1 + 99], round: -150, along: 72, heads: [24, 11, 25, 34], under: 80, scraps: 0.48 }); return R;
 }
-export function* bowl(W, b0, b1) { return yield* crater(W, b0, b1, { time: 'autumn', lush: 0.6, moor: true }); }
+export function* bowl(W, b0, b1) { return yield* crater(W, b0, b1, { time: 'noon', lush: 0.6, moor: true }); }

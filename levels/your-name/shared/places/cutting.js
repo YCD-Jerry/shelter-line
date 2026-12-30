@@ -18,7 +18,7 @@ import { nanohana, shokatsu, bed } from 'models/nanohana.js';
 import { DEPTH } from 'models/leaves.js';
 import { rowCar, rowMat } from 'models/railcar.js';
 import { groundMat } from '../engine/ground.js';
-import { Blocks, HOUSE, FLATS, GALLERY, PUNCH } from './skyline.js';
+import { Blocks, HOUSE, FLATS, GALLERY, PUNCH, RIBBON, GLASS, GRID } from './skyline.js';
 import { PETALS, strewn, flurry } from './petals.js';
 import { BED, beyond } from './yard.js';
 import { corners } from './land.js';
@@ -130,9 +130,9 @@ export function* cutting(W, K, { go, still, far = 0, day = true, end = 0, marks 
   // ---- fence, masts, lines
   { const L = [], Q = []; for (let Z = to - 5; Z > from; Z -= 10) L.push([FOOT + FENCE, HIGH, Z]); for (let Z = to - 30; Z > from; Z -= SEG) Q.push([FOOT - 1.0, BED - 0.1, Z]); many(fence(), L, 'fence going by', { ahead: 200 }); many(mast(), Q, 'mast going by', { cast: true }); many(lines(), Q, 'lines of a mast going by'); } yield;
   // ---- the quarter behind the lane: small houses with tiled roofs, between them blocks of flats
-  for (let Z1 = to; Z1 > from; Z1 -= 80) { const k = new Blocks({ seed: seed * 7 + round(Z1) }), q = rng(round(Z1) + 900); for (const [x0, st, tall] of [[19.4, 11.6, 0.06], [33, 12.6, 0.16], [47, 15, 0.36], [66, 18, 0.56]]) for (let z = Z1 - st * q(); z > Z1 - 80; z -= st * (0.86 + 0.3 * q())) { const s = 1.42, big = q() < tall, w = (big ? 9 + 6 * q() : 6.4 + 2.6 * q()), d = big ? 9 + 3 * q() : 7 + 2 * q(), h = big ? 9 + 7.5 * q() * (0.6 + tall) : 5.8 + (q() < 0.55 ? 2.4 : 0) + 0.6 * q(); k.at(-(x0 + d * s / 2 + 1.6 * q()), z - Z1 + 40, PI / 2 + (q() - 0.5) * 0.06, { y: HIGH - 0.1, s });
-      if (big) k.mid(w, d, h, { sort: q() < 0.6 ? FLATS : q() < 0.5 ? GALLERY : PUNCH, step: false }); else { k.box(0, 0, 0, w, h, d, [0xe9e4d8, 0xd9d2c4, 0xf1eee6, 0xcfc9bf, 0xe2d8c6][floor(q() * 5)], HOUSE); k.gable(0, h, 0, w + 1.1, 1.8 + 0.8 * q(), d + 1.1, [0x66707f, 0x7d6658, 0x55695f, 0x50555f, 0x8f6c58, 0x6d7584][floor(q() * 6)], { turn: q() < 0.5 ? PI / 2 : 0 }); } }
-    one(k.mesh('houses going by', { lit: 0.02, air: 0.5, ground: HIGH }), FOOT, 0, Z1 - 40, 'houses going by'); yield; }
+  for (let Z1 = to; Z1 > from; Z1 -= 80) { const k = new Blocks({ seed: seed * 7 + round(Z1) }), q = rng(round(Z1) + 900); for (const [x0, st, tall] of [[19.4, 11.6, 0.06], [33, 12.6, 0.16], [47, 15, 0.36], [66, 18, 0.56]]) for (let z = Z1 - st * q(); z > Z1 - 80; z -= st * (0.86 + 0.3 * q())) { const s = 1.42, big = q() < tall, w = (big ? 9 + 6 * q() : 6.4 + 2.6 * q()), d = big ? 9 + 3 * q() : 7 + 2 * q(), h = big ? (x0 > 40 ? 17 + 15 * q() : 10 + 6 * q()) : 5.8 + (q() < 0.55 ? 2.4 : 0) + 0.6 * q(); k.at(-(x0 + d * s / 2 + 1.6 * q()), z - Z1 + 40, PI / 2 + (q() - 0.5) * 0.06, { y: HIGH - 0.1, s });
+      if (big) k.mid(w * (x0 > 40 ? 1.25 : 1), d, h, { sort: [FLATS, GALLERY, FLATS, RIBBON, FLATS, PUNCH, GLASS, GRID][floor(q() * 8)], col: [0xf2ece0, 0xc9886a, 0xe4d6c2, 0xd9dfe4, 0xb9775e, 0xefe9df, 0xcfd6d2, 0xe9cfae][floor(q() * 8)], step: q() < 0.35 }); else { k.box(0, 0, 0, w, h, d, [0xe9e4d8, 0xd9d2c4, 0xf1eee6, 0xcfc9bf, 0xe2d8c6][floor(q() * 5)], HOUSE); k.gable(0, h, 0, w + 1.1, 1.8 + 0.8 * q(), d + 1.1, [0x66707f, 0x7d6658, 0x55695f, 0x50555f, 0x8f6c58, 0x6d7584][floor(q() * 6)], { turn: q() < 0.5 ? PI / 2 : 0 }); } }
+    one(k.mesh('houses going by', { lit: 0.02, air: 0.8, ground: HIGH }), FOOT, 0, Z1 - 40, 'houses going by'); yield; }
   // in the gardens between them a tree in its new leaves, here and there
   { const A = [], B = []; for (let Z = to - 11, i = 0; Z > from; Z -= 13 + 17 * r(), i++) { const l = i % 3 === 1 ? B : A; l.push([FOOT + (i % 3 === 1 ? 20.6 : 22 + 9 * r()), HIGH - 0.1, Z, r() * 6.28, i % 3 === 1 ? 1.5 + 0.3 * r() : 1.35 + 0.35 * r()]); } many(broad({ kind: 'keyaki', seed: 4, own: 0, hue: 0.31 }), A, 'trees going by', { light: true }); many(broad({ kind: 'oak', seed: 2, own: 0, hue: 0.13 }), B, 'trees going by', { light: true }); } yield;
   // ---- the trains that wait at the station: one on our left, one before the bank

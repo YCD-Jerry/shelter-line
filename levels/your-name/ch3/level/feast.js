@@ -16,7 +16,7 @@ import { posts } from './vista.js';
 import { goods, lanternGeo } from './stalls.js';
 
 // (the warm ones first: they are taken more often)
-const CLOTH = [0xe8c040, 0xc8662a, 0xe2a030, 0x86c060, 0xb85a2a, 0xe04c9c, 0xd89038, 0xa4bcd8, 0xc84a30, 0x9aa848, 0xe8d8a8, 0x4f9a88];
+const CLOTH = [0xe8c040, 0xc8662a, 0xe04c9c, 0x86c060, 0xe2a030, 0xa4bcd8, 0xb85a2a, 0xe04c9c, 0xd89038, 0x9aa848, 0xc84a30, 0x4f9a88];
 const DEEP = 4.9, HIGH = 4.05, LOW = 3.35;                       // a roof: how deep, how high at the way, how high at the back
 const KEEPS = ['talk', 'hands', 'talk', 'folded', 'akimbo', 'talk', 'back'];                       // how those who sell stand behind their counters: they look over it at whoever comes by
 
@@ -74,7 +74,7 @@ export function* feast(W, b0, b1, { cut = 1e9, seed = 7 } = {}) {
     // nobody has his head in a paper lantern, nor whoever may come to stand at his side (folk.js puts that one 0.9 to 1.2 m to the left or right)
     for (const p of list) for (const [x, , z] of bulbs) for (const side of [0, -1, 1]) { const X = p[0] + side * 1.05 * Math.cos(p[2]) - x, Z = p[1] - side * 1.05 * Math.sin(p[2]) - z, d = Math.hypot(X, Z), k = 0.6 / (d || 1) - 1; if (d < 0.6 && W.gap(p[0] + X * k, p[1] + Z * k) > 2.2) { p[0] += X * k; p[1] += Z * k; } }
     crowd(W, sellers, { seed: 21, wear: 'festival', fine: 30 }); crowd(W, list, { seed: 9, wear: 'festival', fine: 30, do: ['talk', 'sky', 'stand', 'photo', 'talk', 'point', 'turn'] }); posts(W, list); } yield;
-  lamps.push(...yield* shrineWood(W, { L, H, b0, b1, seed, from: (b, s) => front[(s + 1) / 2][clamp(Math.round((b - b0 + 1.5) / st), 0, N)] + DEEP, lit: {} })); yield;
+  lamps.push(...yield* shrineWood(W, { L, H, b0, b1, seed, from: (b, s) => front[(s + 1) / 2][clamp(Math.round((b - b0 + 1.5) / st), 0, N)] + DEEP, lit: {}, top: (b, s) => (s > 0 && b > b0 + 9 ? 13 : 99) })); yield;       // (on the right, ahead, the comet stands over the wood: nothing high there)
   { const h = len / 2 + 26; grass(W, { x0: MID.x - h, z0: MID.z - h, w: h * 2, d: h * 2, S: 2.0, reach: 40, season: 'autumn', kinds: ['turf', 'low'], flowers: null, h: H, tone: (x, z, q) => q.copy(MOSS), keep: (x, z) => { const q = L.loc(x, z); return q.d < 12.4 || q.d > 26 || q.b < b0 - 4 || q.b > b1 + 4 ? 0 : wave(x, z, 0.23, 2) < 0.45 ? 1 : 2; } }); } yield;
 
   // ---- the power goes: a flash over the hill on the left, one flicker, and dark

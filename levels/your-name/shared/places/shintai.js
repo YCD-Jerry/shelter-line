@@ -109,7 +109,7 @@ const tree = (light) => once('shintaitree' + (light ? 'light' : ''), () => {
 // (the leaf's colours are what the sun finds in them: far from white, or the light behind them turns them to neon)
 // (its furrows are all edges: the sky's light in them is kept low, as on stone)
 const BARK = () => once('shintaibark', () => asRock(barkMat(0xb9b2a0).clone()));
-const LEAF = { brink: [0x27401f, 0x213820, 0x334d27, 0x44562c], summer: [0x5e7d55, 0x4e6e50, 0x708c5e, 0x86996c], autumn: [0xa67c30, 0x8a5a2a, 0xc79638, 0xd6b04c], rain: [0x7c9a8c, 0x6b8c84, 0x8ea996, 0xa2b69c] };
+const LEAF = { brink: [0x27401f, 0x213820, 0x334d27, 0x44562c], summer: [0x5e7d55, 0x4e6e50, 0x708c5e, 0x86996c], moor: [0x4b6d45, 0x3f603d, 0x587a4c, 0x6c8a54], autumn: [0xa67c30, 0x8a5a2a, 0xc79638, 0xd6b04c], rain: [0x7c9a8c, 0x6b8c84, 0x8ea996, 0xa2b69c] };
 
 
 // from the edge of the bowl (rim.js) it is a small low clump on its stone, half as high as it is wide, the light on one side of it

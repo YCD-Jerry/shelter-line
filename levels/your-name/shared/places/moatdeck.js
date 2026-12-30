@@ -137,7 +137,7 @@ function strip(W, at, rows, c0, c1, m, name, e = -1, step = 7) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); const o = mesh(g, m, 0, 0, 0, false); o.receiveShadow = false; o.name = name; W.add(o); return o;
 }
 // what is green stands in its own dusk by now
-const DUSK = { sun: 0.34, sky: 0.60, tint: 0xb4c0e0 }, TURF = '{ float g = gN(p * 0.9) * 0.6 + gN(p * 3.7) * 0.4; c *= 0.62 + 0.70 * g; c = mix(c, c * vec3(1.25, 1.12, 0.80), smoothstep(0.55, 0.8, gN(p * 0.33 + 7.0)) * 0.6); rough = 1.0; }';
+const DUSK = { sun: 0.7, sky: 2.1, tint: 0xd4dcf0 }, TURF = '{ float g = gN(p * 0.9) * 0.6 + gN(p * 3.7) * 0.4; c *= 0.62 + 0.70 * g; c = mix(c, c * vec3(1.25, 1.12, 0.80), smoothstep(0.55, 0.8, gN(p * 0.33 + 7.0)) * 0.6); rough = 1.0; }';
 
 // ---------------------------------------------------------------- the other bank, as it follows the water: a foot of stone, grass, the bed of the two tracks, the embankment with its trees
 const TRACKS = [13, 20.5], BED = 1.0;

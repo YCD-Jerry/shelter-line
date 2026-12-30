@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BAKE } from './bake.js';
 import { light } from 'places/lights.js';
 import { templeLane } from 'places/templelane.js';
 import { shintoshin, SNOWNIGHT } from 'places/shintoshin.js';
@@ -22,6 +23,7 @@ import { tie } from './tie.js';
 import { way } from 'places/way.js';
 import { PALE } from './pale.js';
 import { STOP, START } from 'engine/path.js';
+import { LOOK } from 'engine/look.js';
 // before the day has any colour: a high even grey over the city, a cold light in the rooms
 const [N, NF] = light.winter, grey = [{ ...N, con: 1.2, sat: 0.95, exposure: 1.06, sun: { colour: 0xd6e2f2, k: 2.4, x: -18, z: 24, y: 22 }, sky: 0xa8bede, ground: 0x6c7484, hemi: 1.0, air: 0xb4c4d8, top: 0x7690b4, fog: [130, 640], film: { ...N.film, zen: 0x5c7eac, mid: 0x8fabcc, hor: 0xd9dfe6, lit: 0xdfe6ee, sh: 0x8c9cb8, sunC: 0xf2ece0, sunE: 0.12, cum: 0.1, high: 0.5, deck: 0.35, flare: 0 } }, { ...NF, cloud: 0, leak: 0 }];
 // his room, before the day has any colour: the shade is blue, the first sun comes in low by the window (24 degrees up, a little from the right)
@@ -37,33 +39,46 @@ const SUNRISE = [{ ...A0, sat: 1.1, con: 1.18, exposure: 1.04, bloom: 0.9, sun: 
 // the town that is no more, in the last light: gold on the tops of the clouds, their feet already blue
 const [V0, VF] = light.evening, lastLight = [{ ...V0, film: { ...V0.film, zen: 0x183254, mid: 0x58768e, lit: 0xffcca4, litK: 1, sh: 0x34456a, squeeze: 1.7, high: 0.34 } }, VF];
 // the end of that afternoon: the sun low over the city, exactly between the two of them
-const [H, HF] = light.home, last = [{ ...H, con: 1.22, exposure: 1.1, sun: { colour: 0xffe2b4, k: 4.6, line: 3, x: -8, z: -30, y: 27 }, film: { ...H.film, hor: 0xffe6c8, sunC: 0xffe2b0, flare: 0.5 } }, HF];
+const [H, HF] = light.home, last = [{ ...H, con: 1.22, exposure: 1.1, hemi: 0.72, sun: { colour: 0xffe2b4, k: 5.4, line: 3, x: -8, z: -30, y: 27 }, film: { ...H.film, hor: 0xffe6c8, sunC: 0xffe2b0, flare: 0.5 } }, { ...HF, shade: [0.90, 0.92, 1.09] }];
 
 // two places meet in the middle of a street: the way goes on past the seam on both sides of it, so that it never ends in the picture
 const on = (W, b0, b1) => { if (b0 > START) way(W, b0 - 2.5, b0, { kind: 'city', y: 0.03 }); if (b1 < STOP) way(W, b1, b1 + 6, { kind: 'city', y: 0.03 }); };
 
+// ---------------------------------------------------------------- what the film's own stills show (project files, your-name/film)
+// a word put into a shader somebody else wrote: `end`, right before the colour goes out. The key says so, or two materials would share one program
+const reword = (m, key, change) => { if (!m || m.userData.reworded) return; m.userData.reworded = true; const was = m.onBeforeCompile, k = m.customProgramCacheKey(); m.onBeforeCompile = function (s, r) { was.call(this, s, r); s.fragmentShader = change(s.fragmentShader); }; m.customProgramCacheKey = () => k + '|' + key; m.needsUpdate = true; };
+const each = (o) => o.isMesh ? [].concat(o.material) : [];
+// the line through the cutting: no rape in flower beside it, only the yellow green of young leaves
+const leafy = (W) => W.scene.traverse((o) => { if (o.name === 'rape blossom' || o.name === 'flowers going by') for (const m of each(o)) reword(m, 'leafy', (f) => f.replace('#include <opaque_fragment>', '{ float y = smoothstep(0.0, 0.35, min(outgoingLight.r, outgoingLight.g) - outgoingLight.b); outgoingLight = mix(outgoingLight, outgoingLight * vec3(0.46, 0.70, 0.9), y); }\n#include <opaque_fragment>')); });
+// the shade of a house that no picture shows: it lies over the stairs from below on the left to above on the right, stepped like roofs. Drawn on the stairs ([to the left, up the hill]),
+// then carried toward the sun wherever that stands, so that it falls just there
+const up1 = (i) => Math.max(0, i * 0.645), LYING = [[6, 0], [4.3, 1.2], [2.7, 3], [2.7, 4.2], [1.0, 6.2], [1.0, 7.8], [-1.1, 10.2], [-1.1, 11.8], [-3.0, 14.6], [-4.6, 15.8], [-4.6, 0]].map(([l, i]) => [l, i, up1(i)]);
+const houseShade = (W, hill) => { const T = THREE.ShapeUtils.triangulateShape(LYING.map(([l, i]) => new THREE.Vector2(l, i)), []), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(LYING.flatMap(([l, i, y]) => { const q = hill.up(i, l); return [q.x, y, q.z]; }), 3)); g.setIndex(T.flat()); g.computeVertexNormals();
+  const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide })); o.castShadow = true; o.name = 'the shade of a house'; W.add(o, 0, 0); W.before(() => { const d = LOOK.uLkSunD.value; o.position.set(d.x * 5, 5, d.y * 5); }); return o; };
+
 export const PLACES = [
   // years later. A morning in his room, and the train he takes to be asked again why he wants the job
   { id: 'flat', from: START, keys: [[START, ...PALE], [START + 2.5, ...early]], *build(W) { TWO.flat(W, { ...yield* flat(W, START, ENTRY.open), gone: ENTRY.stop }); } },      // (he is there until the train has come in before him)
-  { id: 'packed', from: ENTRY.open, early: 0.24, seam: 0, frontColour: 0, keys: [[ENTRY.open, ...CROWD]], *build(W) { yield* packed(W, ENTRY.open, -1); } },      // (no light at this front: it goes through the whole side of the train at one stroke, and that was a white flash)
+  { id: 'packed', from: ENTRY.open, early: 0.24, glow: { open: 0.5, lift: 1.3 }, seam: 0, frontColour: 0, keys: [[ENTRY.open, ...CROWD]], *build(W) { yield* packed(W, ENTRY.open, -1); } },      // (no light at this front: it goes through the whole side of the train at one stroke, and that was a white flash)
   // snow: two umbrellas pass each other on the long footbridge, both slow down, neither turns round in time
   { id: 'bridge', from: -1, early: true, keys: [[-1, ...grey], [0.7, ...SNOWNIGHT]], *build(W) { TWO.bridge(W, yield* shintoshin(W, -1, 28), 13); } },
   { id: 'offices', from: 28, early: true, keys: [[28, ...BLUEHOUR], [29, ...SUNRISE], [29.3, ...SUNRISE], [31.5, ...AVENUELIGHT]], *build(W) { yield* offices(W, 28, 48); } },
-  { id: 'shibuya', from: 48, early: true, keys: [[48, ...light.crossing]], *build(W) { TWO.shibuya(W, yield* shibuya(W, 48, 72, { time: 'day', cross: 0.5 })); way(W, 72, 75, { kind: 'city', y: 0.03 }); } },      // (the way goes on past the end: the books come from the far end of the street, and until they are here one still sees the next corners)
+  { id: 'shibuya', from: 48, early: true, glow: { open: 0.55, lift: 1.2 }, keys: [[48, ...light.crossing]], *build(W) { TWO.shibuya(W, yield* shibuya(W, 48, 72, { time: 'day', cross: 0.5 })); way(W, 72, 75, { kind: 'city', y: 0.03 }); } },      // (the way goes on past the end: the books come from the far end of the street, and until they are here one still sees the next corners)
   { id: 'papers', from: 72, early: true, inward: true, soil: 0x74665c, keys: [[72, ...READING], [87, ...READING]], *build(W) { TWO.album(W, yield* album(W, 72, 90)); } },
   // he goes into the pictures: the town as it was, and at every tap another light in it
-  { id: 'town', from: 90, early: true, inward: true, soil: 0x6a5c34, keys: [[90, ...lastLight]], *build(W) { yield* town(W, 90, 112, { time: 'dusk', lake: 103, torii: false }); } },      // (without the great gate: it would stand just where the camera comes in, and hide the line)
-  { id: 'blossom', from: 112, early: true, keys: [[112, clear[0], { ...clear[1], shade: [1.12, 0.92, 0.95], shadeK: 0.8, lift: 0.28 }]], *build(W) { TWO.blossom(W, yield* blossom(W, 112, 130)); } },
-  { id: 'concourse', from: 130, early: true, keys: [[130, ...MORNING], [141, ...MORNING], [143, ...SUNWARD], [147, ...SUNWARD]], *build(W) { TWO.hall(W, yield* concourse(W, 130, 148)); } },
+  { id: 'town', from: 90, early: true, inward: true, glow: { open: 0.6, lift: 1.2 }, soil: 0x6a5c34, keys: [[90, ...lastLight]], *build(W) { yield* town(W, 90, 112, { time: 'dusk', lake: 103, torii: false }); } },      // (without the great gate: it would stand just where the camera comes in, and hide the line)
+  { id: 'blossom', from: 112, early: true, glow: { open: 0.45, lift: 1.35 }, keys: [[112, clear[0], { ...clear[1], shade: [1.12, 0.92, 0.95], shadeK: 0.8, lift: 0.28 }]], *build(W) { TWO.blossom(W, yield* blossom(W, 112, 130)); } },
+  { id: 'concourse', from: 130, early: true, glow: { lamp: 0.3, open: 0.75, lift: 1.08 }, keys: [[130, ...MORNING], [141, ...MORNING], [143, ...SUNWARD], [147, ...SUNWARD]], *build(W) { TWO.hall(W, yield* concourse(W, 130, 148)); } },
   { id: 'trains', from: 148, early: true, inward: true, keys: [[148, ...aboard(APRIL)], [157, ...aboard(APRIL)], [160, ...RIDE], [167.2, ...RIDE], [168.2, ...ARRIVE], [175, ...ARRIVE]], *build(W) {
     // (once we are out of it nothing of the train is drawn any more: first the trees along the track, then the cars)
-    const was = new Set(), late = []; W.scene.traverse(o => { was.add(o); }); const T = yield* carriage(W, trains(W, 148, 176, { see: 164, open: 172.6, come: 157.5, part: 166.2, aside: 167.5, swap: 164, next: 0, next2: 1, stop: '千駄ヶ谷', dazzle: 0.02, bright: 0.4, outside: { place: cutting } }), { look: [159.5, 167.5], swap: 164 }); W.scene.traverse(o => { if (!was.has(o) && o.visible) late.push([o, /going by/.test(o.name) ? 176.5 : 181]); }); W.each((b) => { for (const [o, t] of late) o.visible = b < t && !o.userData.off && !(t < 180 && /mast/.test(o.name) && b > 159.5 && b < 167); });            // (no mast flies through the picture while the two look at each other)
+    const was = new Set(), late = []; W.scene.traverse(o => { was.add(o); }); const T = yield* carriage(W, trains(W, 148, 176, { see: 164, open: 172.6, come: 157.5, part: 166.2, aside: 167.5, swap: 164, next: 0, next2: 1, stop: '千駄ヶ谷', dazzle: 0.02, bright: 0.4, outside: { place: cutting } }), { look: [159.5, 167.5], swap: 164 }); leafy(W); W.scene.traverse(o => { if (!was.has(o) && o.visible) late.push([o, /going by/.test(o.name) ? 176.5 : 181]); }); W.each((b) => { for (const [o, t] of late) o.visible = b < t && !o.userData.off && !(t < 180 && /mast/.test(o.name) && b > 159.5 && b < 167); });            // (no mast flies through the picture while the two look at each other)
     TWO.trains(W, T); } },
   // she out of her station, he out of his, in the same minute
-  { id: 'hers', from: 176, early: true, keys: [[176, ...STATIONSPRING]], *build(W) { TWO.hers(W, yield* exit(W, 176, 188, { place: 'sendagaya', spring: true }), 176, 188); } },
+  { id: 'hers', from: 176, early: true, glow: { lamp: 0.22, open: 0.8, lift: 1.12 }, keys: [[176, ...STATIONSPRING]], *build(W) { TWO.hers(W, yield* exit(W, 176, 188, { place: 'sendagaya', spring: true }), 176, 188); } },
   { id: 'his', from: 188, early: true, keys: [[188, ...light.exit]], *build(W) { TWO.his(W, yield* exit(W, 188, 200, { place: 'south' }), 188, 200); } },
-  { id: 'stairs', from: 200, early: true, keys: [[200, ...light.home], [222, ...light.home], [228, ...last]], *build(W) {
-    let hill; yield* lens(W, (function* () { hill = yield* templeLane(W, 200, STOP); })(), 200, STOP); on(W, 200, STOP);
+  { id: 'stairs', from: 200, early: true, glow: { lamp: 0.08, open: 0.9, lift: 1.04 }, keys: [[200, ...light.home], [222, ...light.home], [228, ...last]], *build(W) {
+    let hill; yield* lens(W, (function* () { hill = yield* templeLane(W, 200, STOP); })(), 200, STOP); on(W, 200, STOP); houseShade(W, hill);
 const t = TWO.stairs(W, 200, STOP, hill); tie(W, t.hers, t.his, STOP + 11, { across: t.across });
   } },
 ];
+PLACES.bake = BAKE;

@@ -14,30 +14,42 @@ function firstSound(buf) { const d = buf.getChannelData(0), n = Math.round(buf.s
 let OUTER = null, AHEAD = 0; try { if (parent !== window && parent.film && parent.film.sound) { OUTER = parent.film; AHEAD = performance.timeOrigin - parent.performance.timeOrigin; } } catch { /* somebody else's page */ }
 
 // a file, and while it comes how much of it is there: heard(0..0.9); the last tenth is for reading it as sound
-async function bytes(url, heard) {
-  if (window.__bring) await window.__bring.early;
-  const r = await fetch(url), all = +r.headers.get('content-length') || 5e6; if (!r.body || !r.body.getReader) return r.arrayBuffer(); const from = r.body.getReader(), L = []; let n = 0;
-  for (;;) { const { done, value } = await from.read(); if (done) break; L.push(value); n += value.length; heard(Math.min(0.9, 0.9 * n / all)); } const out = new Uint8Array(n); n = 0; for (const p of L) { out.set(p, n); n += p.length; } heard(0.9); return out.buffer;
+// part: given what is there so far, as soon as that is some twenty seconds of music, and again whenever it is twice as much
+const SOME = 6e5, join = (L, n) => { const out = new Uint8Array(n); n = 0; for (const p of L) { out.set(p, n); n += p.length; } return out.buffer; };
+async function bytes(url, heard, part) {
+  if (window.__bring && !window.__bring.light) await window.__bring.early;
+  const r = await fetch(url), all = +r.headers.get('content-length') || 5e6; if (!r.body || !r.body.getReader) return r.arrayBuffer(); const from = r.body.getReader(), L = []; let n = 0, next = SOME;
+  for (;;) { const { done, value } = await from.read(); if (done) break; L.push(value); n += value.length; heard(Math.min(0.9, 0.9 * n / all)); if (n >= next && n < all * 0.8) { next = n * 2; part(join(L, n)); } } const out = join(L, n); heard(0.9); if (next === SOME && n > 2 * SOME) await part(out.slice(0, SOME)); return out;
 }
 export class Music {
   constructor({ mute = false } = {}) {
-    this.mute = mute; this.ctx = null; this.buffer = null; this.src = null; this.gain = null; this.off = null; this.synced = null;
-    this.clock = { mode: 'perf', t0: 0, p0: 0, beat: 0 }; this.shift = 0; this.own = false; this.latency = load('lat', 0) / 1000; this.vol = load('vol', 0.9); this.rate = 1;      // (rate: how fast the song and its clock run; only when the level plays itself, see setRate)
+    this.mute = mute; this.ctx = null; this.buffer = null; this.got = 0; this.src = null; this.gain = null; this.off = null; this.synced = null;
+    this.clock = { mode: 'perf', t0: 0, p0: 0, beat: 0 }; this.shift = 0; this.own = false; this.latency = load('lat', 0) / 1000; this.vol = load('vol', 0.9); this.rate = 1; this.soon = new Promise(r => { this.some = r; });      // (soon: so much of the song is there that it can begin; what comes later is joined on, more(). rate: how fast the song and its clock run; only when the level plays itself, see setRate)
   }
   // chart.json audio.file: a song of yours beside index.html (keep it out of a public repository unless it is yours to
   // give away). Without one, the tune is made on the spot: level/music.js
-  async prepare(heard = () => {}) {
+  async prepare(heard = () => {}) { try { await this.bring(heard); } finally { this.some(); } }
+  async bring(heard) {
     if (this.mute) return heard(1);
     const mine = CHART.audio.ask && !CHART.audio.file ? await loadFile() : null; if (mine && await this.use(mine.slice(0))) return heard(1);       // (the song this player chose last time)
     try { const f = CHART.audio.file, C = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 44100, 44100);
-      if (f) this.buffer = await C.decodeAudioData(await bytes(f, heard)); else { const m = await import('level/music.js'); if (m.ambient) this.place = new Ambient(m.ambient); this.buffer = await m.render(OFFSET); } } catch (e) { console.warn('no music, the clock runs without it', e); }
+      if (f) { const read = async (b) => { const n = b.byteLength; this.more(await C.decodeAudioData(b), n); }; await read(await bytes(f, heard, async (b) => { try { await read(b); this.some(); } catch { /* then all of it is waited for */ } })); } else { const m = await import('level/music.js'); if (m.ambient) this.place = new Ambient(m.ambient); this.buffer = await m.render(OFFSET); } } catch (e) { console.warn('no music, the clock runs without it', e); }
     heard(1);
+  }
+  // More of the song is there than was. Is it being played, the longer piece takes over at the very same place, a moment from now, with no gap: both are the same sounds
+  // (n: out of how many bytes it was read. Its length in seconds says nothing: a browser may take that from the head of the file, and what is not there yet is silence)
+  more(buf, n) {
+    if (n <= this.got) return; this.got = n; this.buffer = buf; if (!this.src || this.clock.mode !== 'ctx') return;
+    const c = this.ctx, k = this.clock, { src, gain } = this, T = c.currentTime + 0.12, file = secAt(k.beat) + this.shift + (T - k.t0) * this.rate, s = c.createBufferSource(), g = c.createGain();
+    s.buffer = buf; s.playbackRate.value = this.rate; s.connect(g).connect(c.destination); this.src = s; this.gain = g;
+    if (file < 0.02) { src.stop(); g.gain.value = this.vol; s.start(k.t0 - (secAt(k.beat) + this.shift) / this.rate, 0); return; }
+    const J = 0.012; gain.gain.cancelScheduledValues(T); gain.gain.setValueAtTime(this.vol, T); gain.gain.linearRampToValueAtTime(0, T + J); g.gain.setValueAtTime(0, 0); g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(this.vol, T + J); s.start(T, file); src.stop(T + J + 0.01);
   }
   // the player's own file, as bytes. Answers false if it is no music this browser can read, or by its length another recording
   async use(bytes) {
     const C = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 44100, 44100); let b; try { b = await C.decodeAudioData(bytes); } catch { return false; }
     if (CHART.audio.length_s && Math.abs(b.duration - CHART.audio.length_s) > 6) return false;
-    this.buffer = b; this.own = true; this.shift = firstSound(b) - (CHART.audio.first_sound_s || 0); return true;
+    this.buffer = b; this.got = Infinity; this.own = true; this.shift = firstSound(b) - (CHART.audio.first_sound_s || 0); return true;
   }
   setVolume(v) { this.vol = v; save('vol', v); if (this.gain) this.gain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
   // (changed in another chapter while this one was waiting)
