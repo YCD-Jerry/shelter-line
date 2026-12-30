@@ -48,7 +48,7 @@ class Runner {
       case 'here': { const c = this.canvas.transferControlToOffscreen(); this.w.postMessage({ k: 'begin', page: given.page, search: location.search, canvas: c, ...size(), coarse, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, kept: kept(), set: { ...ui.SET }, lat: music.latency, n: performance.now(), code: given.code, film: !!film('chapters'), follows: follows(), place: this.o.place || null, until: this.o.until, since: !!this.o.since, short: !!this.o.short, spare: this.o.short && given.spare || null, exact: !!this.o.exact, behind: this.o.behind }, [c]); this.say('heard', { v: heard }); break; }
       case 'answer': { const f = this.asked.get(d.id); this.asked.delete(d.id); if (f) f(d.v); break; }
       case 'at': if (mine && next) kind(d, this.st); this.st = d; for (const f of this.bells.splice(0)) f(); break;
-      case 'ui': if (d.f === 'loading') { [this.k, this.secs, this.guess] = d.a; if (mine && !waiting || waiting && this === next) ui.loading(this.k, this.secs); { const p = this === next ? now : this === after ? next : null; if (p && !p.ready && performance.now() - this.told > 200) { this.told = performance.now(); p.say('behind', { secs: this.guess }); } } } else if (mine && ui[d.f] && !(waiting && d.f === 'show')) ui[d.f](...d.a); break;
+      case 'ui': if (d.f === 'loading') { [this.k, this.secs, this.guess] = d.a; if (mine && !waiting && !holds() || waiting && this === next) ui.loading(this.k, this.secs); { const p = this === next ? now : this === after ? next : null; if (p && !p.ready && performance.now() - this.told > 200) { this.told = performance.now(); p.say('behind', { secs: this.guess }); } } } else if (mine && ui[d.f] && !(waiting && d.f === 'show')) ui[d.f](...d.a); break;
       case 'music': if (mine) music[d.f](...d.a); break;
       case 'start': if (mine) await music.start(d.beat); answer(clock()); break;
       case 'tune': await music.soon; await reel.ready; answer(); break;
@@ -62,7 +62,7 @@ class Runner {
       case 'next': if (mine) { d.got.word = ui.verdict(d.got); film('next', { toBlob: (f) => f(d.b) }, d.got); } break;
       case 'until': d.b = Math.min(d.b, END + 20); this.o.until = d.b; if (mine) { given.until = d.b; if (this.o.short && plan.length && d.b < given.start - 1) plan.unshift(given.start); } if (next && next.o.until && next.o.until < now.o.until + 12) skip(); break;      // (the second would reach hardly further than the first does)
       case 'fed': this.fed = true; turns(); break;
-      case 'ready': this.ready = this.fed = true; turns(); if (mine) begin(); else hand(); break;
+      case 'ready': this.ready = this.fed = true; turns(); if (mine) begin(); else { second = true; more(); hand(); } break;
       case 'wait': if (mine) wait(); break;
       // (what was asked for lies before the stretch that this one has: the whole does it)
       case 'back': if (mine) { goal = { f: d.f, a: d.a }; if (stands() === 'play') now.say('do', { f: 'pause', a: [false] }); if (!next) behind(); wait(); } break;
@@ -80,7 +80,7 @@ export async function run(o) {
   document.documentElement.classList.add('loading'); if (film('chapters')) document.documentElement.classList.add('film'); window.__settings = ui.settings; window.__again = to('again'); ui.show('title');
   tune = music.prepare((v) => { heard = v; for (const r of [now, next, after]) if (r) r.say('heard', { v }); });
   bar = ui.bar(OPEN, END, secAt, (b, done) => { flush(); now.say('scrub', { b: next ? Math.min(b, given.until - 8) : b, done }); }, (on) => film(on ? 'title' : stands() === 'play' ? 'playing' : 'paused'));
-  const start = held && !!outside().start, whole = !o.until && !o.start, chain = CHAIN && !!o.start && !pct && (!held || start); if (chain) { plan = o.plan.slice(1); given.until = o.start; } now = new Runner({ w: o.first, canvas: $('cv'), until: chain ? o.start : whole ? 0 : far ? END + 20 : o.until, since: far, short: chain, behind: held, place: at || null }); if (far) given.until = END + 20; pair = !whole; if (held) { now.turn = true; now.say('feed'); watch(); } else if (pair && MANY && !chain) behind(); hands(); requestAnimationFrame(turn);
+  const start = held && !!outside().start, whole = !o.until && !o.start, chain = CHAIN && !!o.start && !pct && (!held || start); if (chain) { plan = o.plan.slice(1); given.until = o.start; } now = new Runner({ w: o.first, canvas: $('cv'), until: chain ? o.start : whole ? 0 : far ? END + 20 : o.until, since: far, short: chain, behind: held, place: at || null }); if (far) given.until = END + 20; pair = !whole; if (held) { now.turn = true; now.say('feed'); watch(); } else if (pair && MANY && !chain) behind(); if (chain && !held) hold(); hands(); requestAnimationFrame(turn);
   window.__come = come;
 }
 // (a processor with few cores: the first stretch is built first, and only what comes after that goes on side by side)
@@ -88,8 +88,8 @@ const MANY = (navigator.hardwareConcurrency || 4) > 5; let pair = false, plan = 
 // (not on a phone: three at once take more memory there, and one stop in the middle of the song costs more than the three seconds won before it)
 const CHAIN = Q.get('two') !== '2';
 function behind(until = 0) { const exact = plan.length > 1; const c = document.createElement('canvas'); c.style.cssText = 'transition:none;opacity:1;visibility:hidden'; (next ? next.canvas : $('cv')).before(c); const r = new Runner({ canvas: c, until, exact, behind: true }); if (next) after = r; else next = r; turns(); }
-// (the chain: as soon as the scenes of the last one stand, and there are not three already, the next of the plan is begun)
-function more() { if (held || after || !plan.length || !(next || now).packed) return; const o = plan.shift(); behind(o); }
+// (the chain: the second is begun as soon as the scenes of the first stand, the third when the second is ready: never two that build at once beside the one that is played)
+function more() { if (held || after || !plan.length || !(next || now).packed || next && !next.ready) return; const o = plan.shift(); behind(o); }
 // the second one is not needed any more, or cannot go on: the third moves up
 function skip() { const r = next; next = after; after = null; r.gone(); r.canvas.remove(); if (!next) behind(plan.length ? plan.shift() : 0); else more(); turns(); }
 // one card serves them all. The programs of the first one are made first, then those of the next (engine/early.js); while the song plays the one behind
@@ -101,13 +101,19 @@ let looks = 0; function watch() { let was = { state: '', late: 0 }; looks = setI
   if (on && st.late > was.late && t > until + hush) { hush = t - until < 3000 ? Math.min(600, hush * 2) : 100; until = t + hush; now.say('quiet', { ms: hush }); } was = { state: st.state, late: st.late }; }, 50); }
 // it is this chapter's turn. What was chosen meanwhile in another chapter's settings is taken over. to: { pct }, where to begin
 let first = 0; function come(to) {
-  if (!held || over) return; held = false; clearInterval(looks); note(!document.hidden); ui.reread(); music.reread(); now.say('kept', { all: kept() }); now.say('played', { v: false }); now.say('alone', { v: true }); first = to && to.pct > 0 ? to.pct : 0; if (pair) { if (now.o.short) more(); else behind(0); } if (stood) begin();
+  if (!held || over) return; held = false; clearInterval(looks); note(!document.hidden); ui.reread(); music.reread(); now.say('kept', { all: kept() }); now.say('played', { v: false }); now.say('alone', { v: true }); first = to && to.pct > 0 ? to.pct : 0; if (pair) { if (now.o.short) { since = performance.now(); if (!first) hold(); more(); } else behind(0); } if (stood) begin();
 }
 function kind(d, was) { const on = d.state === 'play'; const rest = after ? [next, after] : [next]; if (on !== (was.state === 'play')) for (const r of rest) r.say('played', { v: on }); const t = performance.now(); if (!on || d.late <= was.late || t < until + hush) return;
   if ((secAt(given.until) - secAt(d.b)) / music.rate < next.guess * 1.25 + 4) return; hush = t - until < 3000 ? Math.min(600, hush * 2) : 100; until = t + hush; for (const r of rest) r.say('quiet', { ms: hush }); }
 // the first one stands: as main.js does it at the end of its load()
-function begin() {
-  if (held) { stood = true; film('ready'); return; } if (now.o.behind) now.say('wake');
+// (Jerry, 12-30, after playing on his phone: rather a longer wait than a beginning that stutters. So the song does not begin as soon as its beginning stands, but when the next piece stands too, or HOLD ms after the
+// tap; and all its files are to be there, the song itself as well, for which a slow net gets until FILES ms. Meanwhile the bar goes on: half for what is done, half for the time)
+const HOLD = 11000, FILES = 20000; let second = false, since = 0, filed = false, bar1 = 0, tells = 0; const holds = () => tells !== 0, waitedFor = () => performance.now() - since;
+function tell() { if (over || held) return; const e = Math.min(1, waitedFor() / HOLD), part = since ? 0 : 0.45; bar1 = Math.max(bar1, Math.min(0.99, second && filed ? 0.99 : part * (now.ready ? 1 : now.k) + (1 - part) * e)); ui.loading(bar1, Math.max(0.5, (HOLD - waitedFor()) / 1000), Math.max(0.5, (HOLD - waitedFor()) / 1000)); }
+function hold() { if (tells) return; const B = window.__bring; Promise.all([tune, B && B.all].map(p => Promise.resolve(p).catch(() => {}))).then(() => { filed = true; }); tells = setInterval(tell, 100); }
+const enough = async () => { while (!over && !((second || waitedFor() > HOLD) && (filed || waitedFor() > FILES))) await nap(50); clearInterval(tells); tells = 0; };
+async function begin() {
+  if (held) { stood = true; film('ready'); return; } if (tells) await enough(); if (over) return; if (now.o.behind) now.say('wake');
   const B = window.__bring; if (!pair) setTimeout(safe, 5000); if (B) { B.end(); if (Q.has('times')) B.show(); }
   open(); if (first) { const p = first; first = 0; leap(p, null); }
 }
@@ -176,7 +182,7 @@ function sheet(on) { film('sheet', on); Promise.resolve().then(() => { now.say('
 
 // ---------------------------------------------------------------- the hand (main.js: the same rules)
 function hands() {
-  const wake = () => { if (!music.mute) { const c = music.open(); if (c && c.state !== 'running') c.resume().catch(() => {}); } }, busy = () => held || waiting || stands() === 'load', all = (d) => { now.tap(d); if (next && handing) next.tap(d); };
+  const wake = () => { if (!music.mute) { const c = music.open(); if (c && c.state !== 'running') c.resume().catch(() => {}); } }, busy = () => held || waiting || holds() || stands() === 'load', all = (d) => { now.tap(d); if (next && handing) next.tap(d); };
   addEventListener('pointerdown', (e) => { wake(); if (e.target.closest && e.target.closest('button, input, a, #sheet, #bar')) return; if (bar.edge(e)) return; if (e.pointerType === 'mouse' && e.button || busy() || ui.at() === 'settings') return; all({ t: e.timeStamp > 0 && Math.abs(e.timeStamp - performance.now()) < 500 ? e.timeStamp : performance.now(), key: false }); });
   addEventListener('keydown', (e) => {
     if (e.repeat) return; wake(); const k = e.code, body = document.activeElement === document.body, state = stands(), back = k === 'Escape' || k === 'KeyP'; if (ui.at() === 'settings') { if (back) $('sBack').click(); return; } if (busy()) return;
