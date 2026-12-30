@@ -60,7 +60,7 @@ class Runner {
       case 'film': if (mine) film(d.f, d.v); break;
       case 'canvas': if (mine) this.canvas.classList.add(d.n); break;
       case 'next': if (mine) { d.got.word = ui.verdict(d.got); film('next', { toBlob: (f) => f(d.b) }, d.got); } break;
-      case 'until': d.b = Math.min(d.b, END + 20); this.o.until = d.b; if (mine) { given.until = d.b; if (this.o.short && plan.length && d.b < given.start - 1) plan.unshift(given.start); } if (next && next.o.until && next.o.until < now.o.until + 12) skip(); break;      // (the second would reach hardly further than the first does)
+      case 'until': d.b = Math.min(d.b, END + 20); this.o.until = d.b; if (mine) { given.until = d.b; if (this.o.short && plan.length && d.b < given.start - 1 && secAt(d.b) - secAt(OPEN) < 40) plan.unshift(given.start); } if (next && next.o.until && next.o.until < now.o.until + 12) skip(); break;      // (the second would reach hardly further than the first does)
       case 'fed': this.fed = true; turns(); break;
       case 'ready': this.ready = this.fed = true; turns(); if (mine) begin(); else { if (!this.o.until) all = true; more(); hand(); } break;
       case 'wait': if (mine) wait(); break;

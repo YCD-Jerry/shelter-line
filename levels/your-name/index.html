@@ -134,14 +134,13 @@ const where = (n) => { const rest = new URLSearchParams(Q); rest.delete('ch'); r
 function keep() {
   if (kept.size || ONE || checks.length || Q.has('check') || !room()) return; noted(true); build((now + 1) % PARTS.length);
 }
-// While somebody is still choosing, the beginnings of the other songs are built one after the other, each only as far as it takes to start (start): the one that takes longest first. The first song, which
-// most begin with, has the lead: they come after all of it stands, and go as soon as something is chosen. Not on a telephone, for the memory they take: there only the song somebody looks at is built (slide)
-const ORDER = ['ch3', 'ch2', 'ch4', 'ch1'];
-function stock() { if (!menuOn || ONE || finger || Q.has('check') || !spacious() || [...kept.values()].some(k => !k.stands)) return; const p = ORDER.find(p => PARTS.includes(p) && p !== PARTS[now] && !kept.has(PARTS.indexOf(p))); if (p) build(PARTS.indexOf(p), true); }
+// While somebody is still choosing: the card works for one song at a time (Jerry, 12-30). The first song, which most begin with, is built whole; then the beginning of the second, as far as it takes to start (start).
+// The others only when somebody stops at them (slide); that one goes before all the rest, and once a song is chosen nothing is built for any other
+function stock() { if (menuOn && now === 0 && PARTS.length > 1 && !kept.size && !ONE && !Q.has('check') && spacious()) build(1, true); }
 function build(n, start = false) {
   const f = document.createElement('iframe'), k = { n, f, start, stands: false }; kept.set(n, k);
   f.title = $('chapter').title; f.allow = $('chapter').allow; f.tabIndex = -1; f.style.visibility = 'hidden';
-  f.film = { held: true, start, played: window.film.played, handed: window.film.handed, next() {}, chapters: window.film.chapters, front: () => { try { return $('chapter').contentWindow.__two.now.st; } catch { return null; } }, ready() { k.stands = true; noted(false); if (start) stock(); }, gone() { if (kept.get(n) === k) drop(n); }, place: () => null, sheet() {}, title() {}, playing() {}, paused() {}, leap() {}, whole() {} };
+  f.film = { held: true, start, played: window.film.played, handed: window.film.handed, next() {}, chapters: window.film.chapters, front: () => { try { return $('chapter').contentWindow.__two.now.st; } catch { return null; } }, ready() { k.stands = true; noted(false); }, gone() { if (kept.get(n) === k) drop(n); }, place: () => null, sheet() {}, title() {}, playing() {}, paused() {}, leap() {}, whole() {} };
   $('chapter').before(f); f.src = where(n);
 }
 // (n: only that one)
