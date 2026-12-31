@@ -119,7 +119,7 @@ let since = 0; const waitedFor = () => { let t; try { t = parent === window ? un
 // (the bar: how much is done, or how much of the time is over, whichever is more)
 const WAIT = 9500; let tries = 0, lifted = false, lifting = false, going = false; function guard() {
   if (over || held) return; for (const r of [next, after]) if (r && !r.ready) { if (document.hidden) r.last = performance.now(); else if (performance.now() - r.last > 25000) lost(r, 'silent'); }      // (the ones that go on building: each says once a second that it is alive)
-  if (now.ready) return; const w = waitedFor(), t = performance.now(), e = Math.min(1, now.waits() / WAIT); if (!lifted) ui.loading(Math.min(0.99, Math.max(now.k, e)), Math.max(0.3, Math.min(now.secs > 0 ? now.secs : 99, w ? (WAIT - now.waits()) / 1000 : 99)));
+  if (now.ready) return; if (next && (now.waits() > 20000 || going && performance.now() - went > 2500 || waitedFor() && !document.hidden && performance.now() - now.last > 5500)) { for (const q of [next, after]) if (q) { q.gone(); q.canvas.remove(); } next = after = null; plan = now.o.short ? given.plan.slice(1) : []; if (now.o.short && now.o.until < given.start - 1 && secAt(now.o.until) - secAt(OPEN) < 40) plan.unshift(given.start); } const w = waitedFor(), t = performance.now(), e = Math.min(1, now.waits() / WAIT); if (!lifted) ui.loading(Math.min(0.99, Math.max(now.k, e)), Math.max(0.3, Math.min(now.secs > 0 ? now.secs : 99, w ? (WAIT - now.waits()) / 1000 : 99)));
   if (!w) return; if (!now.knows) { now.knows = true; now.say('tapped', { ms: now.waits() }); }
   if (document.hidden) { now.last = t; return; } if (w > 8000 && t - now.last > 8000) lost(now, 'silent'); else if (now.waits() > 30000) lost(now, 'too long');
 }
@@ -139,7 +139,9 @@ function follow() { setTimeout(() => { if (over || held || next || !pair) return
 // and its programs wait until the first has all of its own (turns). It took a real computer fifty seconds to build the whole of song 2, and the song had stood still for half a minute where the first stretch ends.
 // Not on a slow line (what the opening needs comes first), nor on a phone (both at once want their memory). Where there is a third, it begins when the scenes of the second stand
 const ROOMY = !coarse && (navigator.hardwareConcurrency || 2) >= 8 && (navigator.deviceMemory || 8) >= 8;
-function ahead() { const B = window.__bring; if (!ROOMY || over || held || next || now.ready || !pair || B && B.slow) return; if (plan.length) behind(plan.shift()); else if (now.o.until) behind(); }
+// Nor where the first took long over its own scenes, or was sent away before (a computer that is busy with something else): there the two only hindered each other, and neither was ever done. And if the first is
+// still not there after twenty seconds, or two and a half after the player's tap, or says nothing for a while, the other one goes, and is begun again when it is (guard, follow)
+function ahead() { const B = window.__bring; if (!ROOMY || tries || performance.now() - now.from > 8500 || over || held || next || now.ready || !pair || B && B.slow) return; if (plan.length) behind(plan.shift()); else if (now.o.until) behind(); }
 async function begin() {
   if (held) { stood = true; film('ready'); return; } if (lifting) return; lifting = true;
   // (a tap must bring the sound at once: so the song's first part is waited for)
@@ -148,7 +150,7 @@ async function begin() {
   open(); if (first) { const p = first; first = 0; leap(p, null); }
 }
 // the player's tap on the opening picture: the song begins, whatever is still being got ready behind it (main.js, gone)
-function go() { if (going) return; going = !now.ready; ui.show('play'); now.say('go'); }
+let went = 0; function go() { if (going) return; going = !now.ready; went = performance.now(); ui.show('play'); now.say('go'); }
 function open() {
   document.documentElement.classList.remove('loading'); const on = film('ready', go, !!ui.SET.auto, () => stands() === 'play' ? (secAt(END) - secAt(beat())) / music.rate : Infinity); if (on) document.body.classList.add('film');
 }
