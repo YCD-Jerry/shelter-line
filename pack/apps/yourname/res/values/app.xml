@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- laid over pack/android/res -->
+<resources>
+    <string name="app_name">你的名字</string>
+    <string name="start" translatable="false">index.html</string>
+    <color name="page">#FF0B1024</color>
+</resources>

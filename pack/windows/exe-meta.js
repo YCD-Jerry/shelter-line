@@ -1,11 +1,12 @@
 // Give Shelter.exe (Electron's exe, renamed) the game's icon and name, so Windows shows "Shelter" and the icon in the
 // taskbar, the Start menu, Explorer and Task Manager instead of Electron's. Pure JavaScript (resedit): no Wine needed.
-//   node pack/windows/exe-meta.js path/to/Shelter.exe pack/icon/shelter.ico 1.0.0
+//   node pack/windows/exe-meta.js path/to/Shelter.exe pack/icon/shelter.ico 1.0.0 [name shown]
 import fs from 'node:fs';
+import path from 'node:path';
 import * as PE from 'pe-library';
 import * as ResEdit from 'resedit';
 
-const [exePath, icoPath, version] = process.argv.slice(2);
+const [exePath, icoPath, version, shown = 'Shelter'] = process.argv.slice(2);
 if (!exePath || !icoPath || !/^\d+\.\d+\.\d+$/.test(version || '')) {
   console.error('usage: node exe-meta.js Shelter.exe shelter.ico 1.0.0');
   process.exit(2);
@@ -22,8 +23,8 @@ ResEdit.Resource.IconGroupEntry.replaceIconsForResource(res.entries, groups[0].i
 // the names in the version information
 const info = ResEdit.Resource.VersionInfo.fromEntries(res.entries)[0];
 const names = {
-  CompanyName: 'ycdjry', FileDescription: 'Shelter', ProductName: 'Shelter', InternalName: 'Shelter',
-  OriginalFilename: 'Shelter.exe', LegalCopyright: '© 2026 ycdjry', FileVersion: version, ProductVersion: version,
+  CompanyName: 'ycdjry', FileDescription: shown, ProductName: shown, InternalName: path.basename(exePath, '.exe'),
+  OriginalFilename: path.basename(exePath), LegalCopyright: '© 2026 ycdjry', FileVersion: version, ProductVersion: version,
 };
 for (const lang of info.getAllLanguagesForStringValues()) {
   info.setStringValues(lang, names);

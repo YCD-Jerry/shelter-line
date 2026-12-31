@@ -34,7 +34,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Shelter for Android: the game (game/v3, the same page as on the web) in a full-screen WebView.
+ * Shelter for Android: the game (game/v3, the same page as on the web) in a full-screen WebView. Other games of ours use
+ * the same shell (pack/apps): their first page (R.string.start) and its colour (R.color.page) are resources.
  *
  * The game's files are in the APK under assets/www (pack/stage.py) and are served to the page at
  * https://appassets.androidplatform.net/ (an address kept for apps, never on the internet), so the page's modules,
@@ -44,9 +45,7 @@ import java.util.Map;
  */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
-    private static final String START = "https://" + HOST + "/game/v3/index.html";
     private static final int PICK_MUSIC = 7;
-    private static final int PAGE_COLOUR = 0xFFEED9CF;     // the page's background (game/v3/index.html)
 
     private FrameLayout root;
     private WebView web;
@@ -69,7 +68,7 @@ public class MainActivity extends Activity {
         setVolumeControlStream(AudioManager.STREAM_MUSIC);  // the volume keys set the game's volume
 
         root = new FrameLayout(this);
-        root.setBackgroundColor(PAGE_COLOUR);
+        root.setBackgroundColor(getColor(R.color.page));
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             readSafe(insets);
             return insets;
@@ -116,7 +115,7 @@ public class MainActivity extends Activity {
     @SuppressLint("SetJavaScriptEnabled")
     private void makeWeb() {
         web = new WebView(this);
-        web.setBackgroundColor(PAGE_COLOUR);
+        web.setBackgroundColor(getColor(R.color.page));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);
@@ -191,13 +190,13 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        web.loadUrl(START);
+        web.loadUrl("https://" + HOST + "/" + getString(R.string.start));
     }
 
     /** A file of the game from assets/www, with the type the page needs (modules must be served as JavaScript). */
     private WebResourceResponse asset(String path) {
         String p = path == null ? "" : path.replaceFirst("^/+", "");
-        if (p.isEmpty()) p = "game/v3/index.html";
+        if (p.isEmpty()) p = getString(R.string.start);
         Map<String, String> headers = new HashMap<>();
         headers.put("Cache-Control", "no-cache");
         if (p.contains("..")) return missing(headers);
@@ -230,6 +229,9 @@ public class MainActivity extends Activity {
             case "m4a": return "audio/mp4";
             case "ogg": return "audio/ogg";
             case "wav": return "audio/wav";
+            case "mp4": return "video/mp4";
+            case "woff2": return "font/woff2";
+            case "webmanifest": return "application/manifest+json";
             case "glb": return "model/gltf-binary";
             case "wasm": return "application/wasm";
             default: return "application/octet-stream";
@@ -315,7 +317,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         if (web != null) {
-            web.evaluateJavascript("dispatchEvent(new Event('blur'))", null);   // the game pauses when it is left
+            web.evaluateJavascript("window.__appLeave ? __appLeave() : dispatchEvent(new Event('blur'))", null);   // the game pauses when it is left
             web.onPause();
         }
         super.onPause();

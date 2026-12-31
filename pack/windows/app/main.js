@@ -8,12 +8,17 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, 'www');
-const START = 'app://shelter/game/v3/index.html';
+// What differs between the games is in app.json, if there is one (pack/apps): folder: where the records are kept in %APPDATA%
+let CFG = { title: 'Shelter', start: 'game/v3/index.html', colour: '#eed9cf' };
+try { CFG = { ...CFG, ...require('./app.json') }; } catch { /* Shelter itself */ }
+if (CFG.folder) app.setPath('userData', path.join(app.getPath('appData'), CFG.folder));
+const START = 'app://shelter/' + CFG.start;
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
   '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.wav': 'audio/wav',
+  '.mp4': 'video/mp4', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json',
   '.glb': 'model/gltf-binary', '.wasm': 'application/wasm',
 };
 
@@ -32,7 +37,11 @@ async function serve(req) {
   if (url.host !== 'shelter' || !file.startsWith(ROOT + path.sep)) return new Response('', { status: 404 });
   try {
     const body = await fs.readFile(file);
-    return new Response(body, { headers: { 'content-type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-cache' } });
+    const headers = { 'content-type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'cache-control': CFG.cache || 'no-cache', 'accept-ranges': 'bytes' };
+    // a part of a file: a film is asked for like this, and only then can one go to and fro in it
+    const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.get('range') || ''), from = m ? +m[1] : 0, to = m && m[2] ? Math.min(+m[2], body.length - 1) : body.length - 1;
+    if (!m || from > to) return new Response(body, { headers: { ...headers, 'content-length': String(body.length) } });
+    return new Response(body.subarray(from, to + 1), { status: 206, headers: { ...headers, 'content-length': String(to - from + 1), 'content-range': `bytes ${from}-${to}/${body.length}` } });
   } catch {
     return new Response('', { status: 404 });
   }
@@ -59,8 +68,8 @@ app.on('child-process-gone', (e, d) => {
 
 function open() {
   win = new BrowserWindow({
-    ...windowSize(), minWidth: 480, minHeight: 300, show: false, title: 'Shelter',
-    backgroundColor: '#eed9cf', icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true,
+    ...windowSize(), minWidth: 480, minHeight: 300, show: false, title: CFG.title,
+    backgroundColor: CFG.colour, icon: path.join(__dirname, 'icon.png'), autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });
   win.once('ready-to-show', () => win.show());
