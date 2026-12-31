@@ -47,7 +47,7 @@ class Runner {
   async hear(d) {
     if (this.dead) return; this.last = performance.now(); const answer = (v) => { if (!this.dead) this.w.postMessage({ k: 'answer', id: d.id, v }); }, mine = this === now;
     switch (d.k) {
-      case 'here': { const c = this.canvas.transferControlToOffscreen(); this.w.postMessage({ k: 'begin', page: given.page, search: location.search, canvas: c, ...size(), coarse, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, kept: kept(), set: { ...ui.SET }, lat: music.latency, n: performance.now(), waits: this.o.behind && !this.o.since ? null : this.waits() || null, chosen: waitedFor(), code: given.code, film: !!film('chapters'), follows: follows(), place: this.o.place || null, until: this.o.until, since: !!this.o.since, short: !!this.o.short, spare: this.o.short && given.spare || null, exact: !!this.o.exact, behind: this.o.behind, gentle: !!this.o.behind && gentle(this) }, [c]); this.say('heard', { v: heard }); break; }
+      case 'here': { const c = this.canvas.transferControlToOffscreen(); this.w.postMessage({ k: 'begin', page: given.page, search: location.search, canvas: c, ...size(), coarse, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, kept: kept(), set: { ...ui.SET }, lat: music.latency, n: performance.now(), waits: this.o.behind && !this.o.since ? null : this.waits() || null, chosen: waitedFor(), code: given.code, film: !!film('chapters'), follows: follows(), place: this.o.place || null, until: this.o.until, since: !!this.o.since, short: !!this.o.short, spare: this.o.short && given.spare || null, exact: !!this.o.exact, behind: this.o.behind, joint: this.o.behind && !this.o.since && now ? (this === after && next ? next : now).o.until || 0 : 0, gentle: this.o.behind && (gentle(this) ? 1 : ROOMY && !now.ready && 3) || 0 }, [c]); this.say('heard', { v: heard }); break; }
       case 'answer': { const f = this.asked.get(d.id); this.asked.delete(d.id); if (f) f(d.v); break; }
       case 'at': if (mine && next) kind(d, this.st); this.st = d; for (const f of this.bells.splice(0)) f(); break;
       case 'ui': if (d.f === 'loading') { [this.k, this.secs, this.guess] = d.a; if (waiting && this === next) ui.loading(this.k, this.secs); { const p = this === next ? now : this === after ? next : null; if (p && !p.ready && performance.now() - this.told > 200) { this.told = performance.now(); p.say('behind', { secs: this.guess }); } } } else if (mine && ui[d.f] && !((waiting || going && !this.ready) && d.f === 'show')) ui[d.f](...d.a); break;
@@ -58,7 +58,7 @@ class Runner {
       case 'closed': if (mine) await ui.closed(); answer(); break;
       case 'want': answer(await picture(this, d.u)); break;
       case 'keep': if (mine) { try { localStorage.setItem(d.n, d.v); } catch { /* not kept */ } for (const r of [next, after]) if (r) r.say('kept', { all: { ...kept(), [d.n]: d.v } }); } break;
-      case 'mark': if (mine && !this.ready) performance.mark(d.n, { startTime: Math.max(0, d.at - performance.timeOrigin) }); break;
+      case 'mark': if (mine && !this.ready) performance.mark(d.n, { startTime: Math.max(0, d.at - performance.timeOrigin) }); if (mine && d.n === 'load pack') ahead(); else if (this === next && d.n === 'load programs' && ROOMY && this.o.until && !after && !held && !over && plan.length) behind(plan.shift()); break;
       case 'film': if (mine) film(d.f, d.v); break;
       case 'canvas': if (mine) this.canvas.classList.add(d.n); break;
       case 'next': if (mine) { d.got.word = ui.verdict(d.got); film('next', { toBlob: (f) => f(d.b) }, d.got); } break;
@@ -135,6 +135,11 @@ const large = (r, u) => { if (r !== now) { const p = fetch(u).then(q => q.ok ? q
   const p = fetch(u).then(q => q.ok ? q.blob() : null).catch(() => null); if (r !== now || r.ready) return p; let t = 0; const late = new Promise(ok => { t = setInterval(() => { if (!held && r.waits() > 5500) ok(null); }, 200); }); return Promise.race([p, late]).finally(() => clearInterval(t)); };
 // the first one stands: the next is begun, a moment later, so that the first second of the song is nobody else's
 function follow() { setTimeout(() => { if (over || held || next || !pair) return; if (plan.length) more(); else if (now.o.until) behind(); }, waitedFor() ? 800 : 0); }
+// A computer with room begins the next one sooner: as soon as the scenes of the first stand and only its card is still at work. Building is nothing but arithmetic, for a part of the processor that lies idle by then,
+// and its programs wait until the first has all of its own (turns). It took a real computer fifty seconds to build the whole of song 2, and the song had stood still for half a minute where the first stretch ends.
+// Not on a slow line (what the opening needs comes first), nor on a phone (both at once want their memory). Where there is a third, it begins when the scenes of the second stand
+const ROOMY = !coarse && (navigator.hardwareConcurrency || 2) >= 8 && (navigator.deviceMemory || 8) >= 8;
+function ahead() { const B = window.__bring; if (!ROOMY || over || held || next || now.ready || !pair || B && B.slow) return; if (plan.length) behind(plan.shift()); else if (now.o.until) behind(); }
 async function begin() {
   if (held) { stood = true; film('ready'); return; } if (lifting) return; lifting = true;
   // (a tap must bring the sound at once: so the song's first part is waited for)
@@ -165,7 +170,7 @@ async function hand() {
     }
     if (state === 'play' && old.st.alive && old.st.b > START && old.st.b < (old.o.until || END) - 1) {
       B.kept = []; const S = await old.ask('carry'); if (S.state !== 'play') { B.kept = null; continue; } B.ask('adopt', { S }); B.flush();
-      const from = performance.now(); while (stands() === 'play' && old.st.alive && B.st.drawn < SHOWN && performance.now() - from < 4000) await Promise.race([B.news(), nap(100)]);
+      const from = performance.now(); while (stands() === 'play' && old.st.alive && B.st.drawn < SHOWN && performance.now() - from < (B.st.drawn ? 4000 : 10000)) await Promise.race([B.news(), nap(100)]);
       const good = () => stands() === 'play' && old.st.alive && B.st.state === 'play' && B.st.alive && B.st.drawn >= SHOWN; if (!good()) { B.say('sleep'); await nap(400); continue; }
       B.kept = []; const n = old.said, S2 = await old.ask('carry'); if (S2.state !== 'play' || !S2.R.alive) { B.flush(); B.say('sleep'); continue; }
       B.ask('take', { S: S2 }); B.flush(); now = B; up(); const seen = B.st.drawn + 2; while (B.st.drawn < seen) await B.news(); show(old, B, false); return;
@@ -213,7 +218,7 @@ let bar, was = {}, wore = skin; const watched = ['quality', 'guide', 'calm', 'au
 function flush() { for (const n of watched) if (was[n] !== ui.SET[n]) { was[n] = ui.SET[n]; for (const r of [now, next, after]) if (r) r.say('set', { n, v: was[n] }); } if (wore !== skin) { wore = skin; for (const r of [now, next, after]) if (r) r.say('kept', { all: kept() }); } }
 function turn(t) { if (over) return; requestAnimationFrame(turn); music.sync(t); flush(); soon(); const c = { ...clock(), k: 'clock' }; for (const r of [now, next, after]) if (r && r.st.state !== 'load') r.post(c); bar.at(beat()); reel(beat(), stands(), music.rate); }
 // the end of what stands is near and the next one is not there: it is to come with what is needed first (main.js, hurried)
-function soon() { if (!next || next.ready || next.hurried || !now.o.until || !(waiting || stands() === 'play' && (secAt(given.until) - secAt(beat())) / music.rate < 10)) return; next.hurried = true; next.say('hurry', { b: Math.max(OPEN, given.until - 4), leap: goal !== null }); }
+function soon() { if (!next || next.ready || next.hurried || !now.o.until || !(waiting || stands() === 'play' && (secAt(given.until) - secAt(beat())) / music.rate < 14)) return; next.hurried = true; next.say('hurry', { b: Math.max(OPEN, given.until - 4), leap: goal !== null }); }
 // (the settings lie over the game: it must know, or a key would go to both)
 function sheet(on) { film('sheet', on); Promise.resolve().then(() => { now.say('at', { at: ui.at() }); }); }
 

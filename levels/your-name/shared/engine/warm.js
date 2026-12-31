@@ -99,5 +99,8 @@ export class Warmer {
   // the small pictures beside it, once each: one of each thing, with no size
   side() { const i = this.aside.findIndex(a => { let all = true; a.scene.traverse(o => { if (o.material && !this.ripe(o)) all = false; }); return all; }); if (i < 0) return false; const a = this.aside.splice(i, 1)[0], r = this.renderer, was = r.getRenderTarget(), n = []; a.scene.traverse(o => { if (o.isInstancedMesh && !o.count) { n.push(o); o.count = 1; } }); r.setRenderTarget(a.rt); r.render(a.scene, a.cam); r.setRenderTarget(was); for (const o of n) o.count = 0; return true; }
   one() { if (this.side()) return true; const i = this.left.findIndex(o => this.ripe(o)); if (i < 0) return false; this.draw(this.left.splice(i, 1)); return true; }
+  order(rank) { const of = this.of = new Map(); for (const o of this.left) of.set(o, rank(o)); this.left.sort((a, b) => of.get(a) - of.get(b)); }
+  // those that are needed before `upto` and are ready, per() at a time
+  async near(upto, per, pause, stop) { while (!stop() && this.side()); while (!stop()) { const part = [], most = per(); for (const o of this.left) { if (!(this.of.get(o) < upto)) break; if (this.ripe(o) && part.push(o) >= most) break; } if (!part.length) break; const now = new Set(part); this.left = this.left.filter(o => !now.has(o)); this.draw(part); await pause(); } }
   end() { this.left = []; if (!this.T) this.rt.dispose(); }
 }
