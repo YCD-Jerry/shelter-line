@@ -25,7 +25,7 @@ export class Lamps {
   // picture, and from then on every place with a lamp in it was one white glare
   make() {
     const spot = canvasTex(64, 64, (g) => { const q = g.createRadialGradient(32, 32, 0, 32, 32, 32); for (let i = 0; i <= 8; i++) { const t = i / 8; q.addColorStop(t, `rgba(255,255,255,${((1 - t * t) ** 2 / (1 + 3 * t * t)).toFixed(3)})`); } g.fillStyle = q; g.fillRect(0, 0, 64, 64); });
-    this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: spot, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }), this.L.length); this.mesh.count = 0; this.mesh.frustumCulled = false; this.scene.add(this.mesh);
+    this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: spot, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, toneMapped: false }), this.L.length); this.mesh.setColorAt(0, this.c); this.mesh.count = 0; this.mesh.frustumCulled = false; this.scene.add(this.mesh);
   }
   // before each picture: the lamps near the line, each a soft round spot (its fall-off is a lamp's, not a ball's)
   draw(r, head, beat) {

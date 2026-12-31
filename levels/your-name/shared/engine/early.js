@@ -68,7 +68,7 @@ export function early(gl, url, kind, how = {}) {
     // the start: what nobody asked for is thrown away. What was asked for and is not ready goes on
     end() { queue = []; COUNT.left = ready.size; for (const p of ready.values()) own.deleteProgram.call(gl, p); ready.clear(); },
     // all is there: what is asked for from now on is wanted at once
-    settle() { lazy = false; } };
+    settle(v = true) { lazy = !v; } };
   if (how.turn) { let on = false; const { kind } = how; how.turn().then(() => { on = true; if (wake) wake(); }); how.kind = async (n) => { while (!on && !asked.length && !over) await new Promise(r => { wake = r; }); wake = null; return kind ? kind(n) : n; }; }      // (what three.js has asked for already need not wait for its turn)
   if (!url) COUNT.texts = []; else fetch(url).then(r => r.ok ? r.json() : null).then(D => { if (!D) return; me.news = (D.news || {})[kind() === 'pc' ? 'pc' : 'phone'] || null; code = D.code; feed(D); }).catch(e => console.warn('programs.json', e));
   pump(); return me;

@@ -108,6 +108,8 @@ export class World {
   window(x, z, ry, o) { this.lit().add(x, z, ry, o); }
   // or only under a roof that stands in the open, a carriage say: over what floor it lies (windows.js)
   roof(x, z, ry, o) { this.lit().roof(x, z, ry, o); }
+  // small pictures drawn beside the large one, each with a scene of its own: { scene, cam, rt }
+  aside() { return [this.lamps, this.windows].filter(Boolean); }
   lit() { if (!this.windows) { this.windows = new Windows(this); this.before((r) => this.windows.draw(r, this.seat, this.st.beat)); } return this.windows; }
   // a picture the place needs before the real one is drawn (a mirror for wet ground, say): fn(renderer, camera, scene). Draw it
   // into a target of your own, at half size, put the renderer back as it was, and draw nothing that is not near

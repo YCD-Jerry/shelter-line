@@ -175,6 +175,7 @@ export class Stream {
   // the line starts again at b, in the same level (rewind.js). What is on the card stays there, but for what lies far
   // ahead of the new place: on a long way back that would be held twice over.
   back(b) {
+    if (!this.part) return;      // (nothing has been learned yet)
     if (this.whole) { this.start = b; return; }
     for (const [t, B] of this.part) { B.end(); const p = this.renderer.properties; if (p.has(t) && p.get(t).__version !== t.version) t.dispose(); } this.part.clear(); this.run++;
     this.hot = []; this.queue = []; this.at = 0; this.look = 0; for (const it of this.items) it.done = false;
