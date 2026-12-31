@@ -92,7 +92,7 @@ export class Warmer {
   }
   async run(per = 260, { upto = Infinity, onStep = null, stop = null } = {}) {
     while (!(stop && stop()) && this.side());
-    while (this.left.length && !(stop && stop())) { let n = 0; while (n < per && n < this.left.length && (upto === Infinity || this.of.get(this.left[n]) < upto)) n++; if (!n) break; this.draw(this.left.splice(0, n)); if (onStep) onStep(1 - this.left.length / Math.max(1, this.all)); await rest(); }
+    while (this.left.length && !(stop && stop())) { const most = typeof per === 'function' ? per() : per; let n = 0; while (n < most && n < this.left.length && (upto === Infinity || this.of.get(this.left[n]) < upto)) n++; if (!n) break; this.draw(this.left.splice(0, n)); if (onStep) onStep(1 - this.left.length / Math.max(1, this.all)); await rest(); }
   }
   ripe(o) { const P = this.renderer.properties; for (const m of [].concat(o.material, o.customDepthMaterial || [])) { const L = P.has(m) && P.get(m).programs; if (L) for (const p of L.values()) if (this.late && this.late(p)) return false; } return true; }
   next() { return this.left.length && this.of ? this.of.get(this.left[0]) : -Infinity; }

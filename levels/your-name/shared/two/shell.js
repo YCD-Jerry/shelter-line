@@ -118,7 +118,7 @@ let since = 0; const waitedFor = () => { let t; try { t = parent === window ? un
 // And a clock of the page's own, that goes on whatever becomes of a helper: one that has fallen silent, or is not done after half a minute, is sent away, and another begins (anew)
 // (the bar: how much is done, or how much of the time is over, whichever is more)
 const WAIT = 9500; let tries = 0, lifted = false, lifting = false, going = false; function guard() {
-  if (over || held) return; for (const r of [next, after]) if (r && !r.ready) { if (document.hidden) r.last = performance.now(); else if (performance.now() - r.last > 15000) lost(r, 'silent'); }      // (the ones that go on building: each says once a second that it is alive)
+  if (over || held) return; for (const r of [next, after]) if (r && !r.ready) { if (document.hidden) r.last = performance.now(); else if (performance.now() - r.last > 25000) lost(r, 'silent'); }      // (the ones that go on building: each says once a second that it is alive)
   if (now.ready) return; const w = waitedFor(), t = performance.now(), e = Math.min(1, now.waits() / WAIT); if (!lifted) ui.loading(Math.min(0.99, Math.max(now.k, e)), Math.max(0.3, Math.min(now.secs > 0 ? now.secs : 99, w ? (WAIT - now.waits()) / 1000 : 99)));
   if (!w) return; if (!now.knows) { now.knows = true; now.say('tapped', { ms: now.waits() }); }
   if (document.hidden) { now.last = t; return; } if (w > 8000 && t - now.last > 8000) lost(now, 'silent'); else if (now.waits() > 30000) lost(now, 'too long');

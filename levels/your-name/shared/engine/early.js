@@ -41,7 +41,8 @@ export function early(gl, url, kind, how = {}) {
       // (calm: a song is being played already. What it needs only later goes singly, with a pause: the card is busy with the picture)
       const calm = me.calm !== null && !!asked.length && (first().rank ?? 1e9) > me.calm(), n = calm ? 1 : how.kind ? await how.kind(most) : most; if (over) break; if (calm && !flight.size) await new Promise(r => setTimeout(r, 80));
       for (const p of flight) if (p.gone || ripe(p)) { flight.delete(p); COUNT.ready++; }
-      while (flight.size < n) { const p = next(); if (p) { const [v, f, b] = p.todo; p.todo = null; make(v, f, b, p); flag(p); flight.add(p); gl.flush(); } else if (!list()) break; }
+      // (each: at most so many handed over in one round)
+      for (let k = me.each; flight.size < n && k > 0; k--) { const p = next(); if (p) { const [v, f, b] = p.todo; p.todo = null; make(v, f, b, p); flag(p); flight.add(p); gl.flush(); } else if (!list()) break; }
       if (!flight.size && !queue.length) { if (how.done) how.done(); if (!asked.length) await new Promise(r => { wake = r; }); wake = null; continue; }
       await new Promise(r => setTimeout(r, 4));
     }
@@ -55,7 +56,7 @@ export function early(gl, url, kind, how = {}) {
   gl.canvas.addEventListener('webglcontextlost', () => { over = true; if (wake) wake(); ready.clear(); });
   // news: the strides of the rehearsal that bring something new (engine/rehearse.js); heard: they are written down
   // sure: nothing at all has been changed since (files.json says what the part is made of now), so the list is complete
-  let code = null; me = { soft: false, calm: null, news: null, heard(L) { if (!url) COUNT.news = L; }, sure: () => !!code && !!window.__bring && window.__bring.code === code,
+  let code = null; me = { soft: false, calm: null, each: Infinity, news: null, heard(L) { if (!url) COUNT.news = L; }, sure: () => !!code && !!window.__bring && window.__bring.code === code,
     // which of them is needed first: rank(program), the smallest first (main.js: the beat)
     order(rank) { if (COUNT.texts) for (const t of COUNT.texts) t.rank = rank(t.p); for (const p of asked) p.rank = Math.min(p.rank ?? 1e9, rank(p)); sorted = false; },
     pending() { for (const p of waits) if (!p.todo && ripe(p.early || p)) waits.delete(p); return waits; },
