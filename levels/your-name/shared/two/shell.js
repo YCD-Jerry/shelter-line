@@ -155,8 +155,9 @@ async function hand() {
   if (!handing && after && after.ready) skip(); if (handing || !next || !next.ready || !now.ready) return; handing = true; const old = now, B = next;
   while (now === old && !over) {
     const state = stands();
-    if (rests(state)) {
-      const n = old.said, S = await old.ask('carry'); if (old.said !== n || !rests(S.state) || !S.R.alive) {      // (fallen: the place to go on from is put together a moment after the card)
+    // (over, and once more from the beginning, which this one does not have: it waits for the whole at its end)
+    const still = (s) => rests(s) || waiting && s === 'end'; if (still(state)) {
+      const n = old.said, S = await old.ask('carry'); if (old.said !== n || !still(S.state) || !S.R.alive) {      // (fallen: the place to go on from is put together a moment after the card)
         await nap(30); continue; }
       now = B; up(); const first = B.ask('adopt', { S }); if (waiting) { waiting = false; $('title').classList.add('ready'); if (goal !== null) { B.say('do', goal); goal = null; } else B.say('do', { f: 'resume' }); }
       await first; if (S.state === 'card' && !B.o.until) setTimeout(() => { if (!over) film('whole'); }, 5000);      // (whoever lingers at the card: the next chapter need not wait for that)
