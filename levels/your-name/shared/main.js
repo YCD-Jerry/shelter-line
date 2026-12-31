@@ -363,7 +363,7 @@ async function rehearse(T, onStep) {
 // Whoever taps before all is done is not kept waiting: what is missing is done while the song plays. Programs that are not translated leave their things out of the picture until they are (unready.js), shapes
 // and pictures go over as the line comes near them (stream.js), and what the rehearsal has not come to is met for the first time in play.
 // waited: since the song was chosen, in ms (0: the menu is still open; null: nobody waits for this one). gone: the player has tapped. hurried: this one is built behind another whose end is near. cut(): time to go on with what there is
-const STANDS = 9000; let tapped = far && far.given.waits !== null ? performance.now() - far.given.waits : null, hurried = 0, hurryAt = OPEN, gone = false, leapt = false, stood = 0; const waited = () => far ? tapped === null ? 0 : performance.now() - tapped : inPage(), 
+const STANDS = 9000, given0 = far && far.given.waits !== null ? Math.max(0, far.given.chosen - far.given.waits) : 0; let tapped = far && far.given.waits !== null ? performance.now() - far.given.waits : null, hurried = 0, hurryAt = OPEN, gone = false, leapt = false, stood = 0; const waited = () => far ? tapped === null ? 0 : performance.now() - tapped : inPage(), 
   // (hurried: what is needed first comes first, but all of it is done: what is left out is met for the first time in play, one stutter at every scene, and one longer stop is better than many. The song that stands still
   // waits for it, fifteen seconds at the most. Who has leapt to a place waits already, and goes on as soon as it can be shown)
   pressed = () => hurried > 0 && (leapt || stood > 0 && performance.now() - stood > 15000), cut = () => gone || pressed() || !PICTURE && waited() > (far ? STANDS : 25000) && !PATIENT;
@@ -396,10 +396,12 @@ async function load() {
     unready.on = !!ahead; for (const c of scene.children) if (c !== world.root) c.traverse(o => { for (const m of [].concat(o.material || [])) unready.need(m); }); } strip(renderer, (f) => culler.shapes(f), null, unripe); if ((LOOKCFG.phone || low()) && !Q.has('whole')) smaller(renderer, scene); stream.learn();
   // the first picture: what is seen in it goes over first, and it stays on the screen while the rest is done
   const gl = renderer.getContext(); if (PICTURE) { at('send'); await stream.prime(R.cp.b, null, () => true); world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); draw(R.cp.b, 0); await caughtUp(gl, () => waited() > STANDS); post.away = true; mark('picture');
-    const t = setInterval(() => { if (waited() > STANDS || state !== 'load') { clearInterval(t); far.say('stands'); } }, 50);
+    { const t = setInterval(() => { if (waited() > STANDS || state !== 'load') { clearInterval(t); far.say('stands'); } }, 50); }
     if (GOV.on && SET.quality === 'auto') { const n = performance.now(), stop = () => gone || performance.now() - n > 4000; await caughtUp(gl, stop); await glance(stop); } }
   // (what was left out of it for want of its program: once more when they are there, or when it is to be shown)
-  { const again = () => { if (!unready.left || !PICTURE) return; unready.left = 0; post.away = false; draw(R.cp.b, 0); post.away = true; }; let told = false; while (missing() && !cut()) { await new Promise(r => setTimeout(r, 20)); if (!told && waited() > STANDS - 60) { told = true; again(); } } if (!gone) again(); }
+  { const again = () => { if (!unready.left || !PICTURE) return; unready.left = 0; post.away = false; draw(R.cp.b, 0); post.away = true; }; let told = false; while (missing() && !cut()) { await new Promise(r => setTimeout(r, 20)); if (!told && waited() > STANDS - 60) { told = true; again(); } } if (!gone) again();
+    // (a slow line: the files alone took so long that the ten seconds are over. The picture is whole: it is shown at once, and the rest is done behind it)
+    if (PICTURE && waited() > 0 && waited() + given0 > STANDS) { far.say('stands'); await rest(); } }
   if (!missing()) { if (unready.on) strip(renderer, (f) => culler.shapes(f), onCard, unripe); unready.on = false; if (ahead) ahead.settle(); } else if (ahead) { ahead.pace(coarse ? 2 : 4); ahead.calm = () => state === 'play' ? R.beat + 14 : 1e9; }
   at('send'); if (stream.whole) await (PICTURE ? stream.flush(step('send'), cut) : stream.prime(R.cp.b, step('send'), cut)); else { if (PICTURE) stream.back(R.cp.b); stream.hollow(scene, R.cp.b); }
   const T = REHEARSE ? new Rehearsal(renderer, post) : null; at('warm'); await warmUp(renderer, scene, culler, BEHIND ? 8 : 12, step('warm'), T, cut);

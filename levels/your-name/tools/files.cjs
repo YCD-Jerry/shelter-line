@@ -51,7 +51,9 @@ if (require.main !== module) { module.exports = { code }; return; }
 const made = JSON.parse(require('child_process').execFileSync(process.execPath, [path.join(__dirname, 'made.cjs')], { stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1e8 }));
 // spare: the pictures among the early ones that the very beginning can do without, as written down with the list of programs, if that is of these scripts (places/pictures.js)
 for (const p in made) { try { const D = JSON.parse(fs.readFileSync(path.join(root, p, 'programs.json'), 'utf8')); if (D.spare && D.code === code[p]) made[p].spare = D.spare; } catch { /* no list yet: it waits for all of them */ } }
-for (const p in made) for (const f of [made[p].play, made[p].shell]) { if (!no.has(f)) { no.set(f, files.length); files.push(f); sizes.push(fs.statSync(path.join(root, f)).size); marks.push(mark(path.join(root, f))); } }
+// tiny: the pictures of the beginning in one small file, for a slow line (tools/tiny.py)
+for (const p in made) if (is(path.join(root, p, 'tiny.bin'))) made[p].tiny = `${p}/tiny.bin`;
+for (const p in made) for (const f of [made[p].play, made[p].shell, made[p].tiny, made[p].common, made[p].rest].filter(Boolean)) { if (!no.has(f)) { no.set(f, files.length); files.push(f); sizes.push(fs.statSync(path.join(root, f)).size); marks.push(mark(path.join(root, f))); } }
 // small: the pictures a telephone fetches instead, half as wide and half as high (places/tex/half, made by tex/src/half.py): number of the large one -> [bytes, mark]. They bear the large one's name everywhere else
 const HALF = 'shared/places/tex/half/', small = {}; files.forEach((f, i) => { const h = HALF + path.basename(f), at = path.join(root, h); if (path.dirname(f) === 'shared/places/tex' && is(at)) small[i] = [fs.statSync(at).size, mark(at)]; });
 const out = JSON.stringify({ note: 'made by tools/files.cjs; do not edit', secs, code, early, made, parts, sizes, marks, small, files }).replace('"parts":{', '"parts":{\n').replace(/\],"/g, '],\n"').replace(/("files":\[)/, '$1\n').replace(/","/g, '",\n"').replace(/\]\}$/, '\n]}\n'), to = path.join(root, 'files.json');

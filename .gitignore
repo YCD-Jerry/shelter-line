@@ -36,3 +36,4 @@ pack/windows/node_modules/
 
 # 《你的名字》：边玩边备用的成品，tools/files.cjs 每次重新做
 levels/your-name/**/*.made.js
+levels/your-name/**/*.made.json

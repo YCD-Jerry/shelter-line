@@ -20,7 +20,7 @@ if (SONGS.length !== PARTS.length) { console.error('one song for every part'); p
 
 // the files of these songs, each of them once
 const list = JSON.parse(read('files.json')), made = Object.fromEntries(PARTS.filter(p => (list.made || {})[p]).map(p => [p, list.made[p]])), only = (o) => Object.fromEntries(PARTS.map(p => [p, o[p]]));
-const keep = [...new Set([...PARTS.flatMap(p => list.parts[p]), ...Object.values(made).flatMap(m => [m.play, m.shell]).map(f => list.files.indexOf(f))])], own = {}; keep.forEach((k, i) => own[k] = i); keep.forEach(k => copy(list.files[k]));
+const keep = [...new Set([...PARTS.flatMap(p => list.parts[p]), ...Object.values(made).flatMap(m => [m.play, m.shell, ...[m.tiny, m.common, m.rest].filter(Boolean)]).map(f => list.files.indexOf(f))])], own = {}; keep.forEach((k, i) => own[k] = i); keep.forEach(k => copy(list.files[k]));
 const small = {}; for (const k of keep) if ((list.small || {})[k]) { small[own[k]] = list.small[k]; copy(list.files[k].replace('/tex/', '/tex/half/')); }      // (a telephone's pictures)
 // what the page itself brings, and what is asked for only when it is needed (the tune instead of the song, if that cannot be fetched; the room behind the first card, if another song follows)
 for (const f of ['shared/wait/wait.js', 'shared/wait/comet.js', 'shared/fest.js', ...(PARTS.length > 1 ? ['shared/board.js'] : []), ...PARTS.map(p => `${p}/level/music.js`)]) copy(f);

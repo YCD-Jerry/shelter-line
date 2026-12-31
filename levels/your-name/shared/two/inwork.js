@@ -33,6 +33,8 @@ set({ parent: { film } });
 // pictures: the page fetches them (../bring.js: once for all, from the device if they lie there)
 const own = here.fetch.bind(here), PICTURE = /\.(?:webp|jpe?g|png)$/, full = (u) => new URL(u, G.page).href;
 set({ fetch: async (u, how) => { const a = full(u); if (!PICTURE.test(a)) return own(a, how); const b = await far.ask('want', { u: a }); return b ? new Response(b) : new Response(null, { status: 404 }); } });
+// (a picture that came very small, ../bring.js: at the size of the one it stands for)
+{ const open = here.createImageBitmap.bind(here); set({ createImageBitmap: (b, ...a) => { const m = b instanceof Blob && /;\s*w=(\d+);\s*h=(\d+)/.exec(b.type); return m ? open(b, { ...a[0], resizeWidth: +m[1], resizeHeight: +m[2], resizeQuality: 'high' }) : open(b, ...a); } }); }
 // an <img>: a canvas that has the picture on it, so it can be drawn from and sent to the card like one
 class Img extends OffscreenCanvas {
   constructor() { super(1, 1); this.complete = false; }

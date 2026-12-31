@@ -3,6 +3,8 @@ import { family } from './twinmath.js';
 import { copies, dotsOf, fromFile, upright } from '../places/picturemath.js';
 import { blades } from '../places/swardmath.js';
 
+// (a picture that came very small: at the size of the one it stands for, two/inwork.js)
+{ const open = self.createImageBitmap.bind(self); self.createImageBitmap = (b, ...a) => { const m = b instanceof Blob && /;\s*w=(\d+);\s*h=(\d+)/.exec(b.type); return m ? open(b, { ...a[0], resizeWidth: +m[1], resizeHeight: +m[2], resizeQuality: 'high' }) : open(b, ...a); }; }
 const bytes = (L) => L.map(q => q.data.buffer);
 const WORK = {
   twins: (g) => { const F = family(g); return [F, F.flatMap(t => [t.P.buffer, t.I.buffer, ...Object.values(t.at).map(a => a.buffer)])]; },
