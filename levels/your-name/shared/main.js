@@ -187,9 +187,10 @@ async function play() { film('playing'); set('starting'); holdB = null; acts.bac
 async function glance(stop) {
   const gl = renderer.getContext(); for (let k = 0; k < 3 && !stop(); k++) { const n = performance.now(); draw(R.cp.b, 0); const js = performance.now() - n; await caughtUp(gl, stop); if (stop()) return; const ms = performance.now() - n; if (!gauge.first || ms < gauge.first.ms) gauge.first = { ms, js }; if (ms < 12 || k && ms > 200) return; }
 }
+// (drew: where the opening picture alone took longer than a second and a half, weighing after the tap would keep the player waiting for seconds: there govern() finds the sharpness in play)
 async function shown() {
   let t = performance.now(); await caughtUp(renderer.getContext(), () => performance.now() - t > 10000); if (!GOV.on || SET.quality !== 'auto' || gauge.ms) return;
-  t = performance.now(); if (!gauge.first) await glance(() => performance.now() - t > 1000); if (gauge.first) { gauge.ms = gauge.first.ms; gauge.js = gauge.first.js; suit(); }
+  t = performance.now(); if (!gauge.first && !(gauge.drew > 1500)) await glance(() => performance.now() - t > 1000); if (gauge.first) { gauge.ms = gauge.first.ms; gauge.js = gauge.first.js; suit(); }
 }
 function pause(card = true) { if (state !== 'play') return; ui.stopped(Math.round(pctAt(R.beat))); film('paused'); holdB = R.beat; music.stop(0.12); set('pause'); if (!card) return; ui.pauseAt(Math.round(pctAt(R.beat))); ui.show('pause'); }
 async function resume() { if (state !== 'pause') return; if (R.moved) { R.moved = false; freshRun(); return play(); } const b = holdB; set('starting'); ui.show('play'); acts.back(b); await music.start(b - 2); holdB = b; set('play'); }     // (the music comes in two beats early, the line waits for its place)
@@ -413,14 +414,15 @@ async function load() {
   stream = new Stream(renderer, culler, OPEN, END, ROOM); newRun(origin()); if (R.cp.b > START) world.skipTo(R.cp.b); scene.updateMatrixWorld();
   if (PICTURE && REHEARSE && BASE === OPEN && ahead) foresee();
   at('programs'); if (BEHIND) { stream.gentle = true; gated(async () => { if (alone || hurried) return breather(); await caughtUp(renderer.getContext()); if (played) await calm(); }); }      // (another part is being played: the card is given little at a time)
-  { const from = () => hurried ? hurryAt : R.cp.b; await compileAll(renderer, scene, cam, culler, step('programs'), BEHIND ? { few: 10, rest } : null, () => { if (ahead) ahead.order(needed(from())); }, () => { const near = !ahead || nearly(from() + 8); return BEHIND && tapped === null && !PICTURE ? pressed() && (near || performance.now() - hurried > 4000) : PATIENT && !far ? false : ahead ? near || waited() > STANDS - 1500 : waited() > 5000; }, unripe, world.aside()); translated = true;
+  { const from = () => hurried ? hurryAt : R.cp.b; await compileAll(renderer, scene, cam, culler, step('programs'), BEHIND ? { few: 10, rest } : null, () => { if (ahead) ahead.order(needed(from())); }, () => { const near = !ahead || nearly(from() + (SEEN.upto > -1e9 ? 0.5 : 8)); return BEHIND && tapped === null && !PICTURE ? pressed() && (near || performance.now() - hurried > 4000) : PATIENT && !far ? false : ahead ? near || waited() > STANDS - 1500 : waited() > 5000; }, unripe, world.aside()); translated = true;
     unready.on = !!ahead; for (const c of scene.children) if (c !== world.root) c.traverse(o => { for (const m of [].concat(o.material || [])) unready.need(m); }); } strip(renderer, (f) => culler.shapes(f), null, unripe); if ((LOOKCFG.phone || low()) && !Q.has('whole')) smaller(renderer, scene); stream.learn();
   // the first picture: what is seen in it goes over first, and it stays on the screen while the rest is done
-  const gl = renderer.getContext(); if (PICTURE) { at('send'); await stream.prime(R.cp.b, null, () => true); world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); draw(R.cp.b, 0); await caughtUp(gl, () => waited() > STANDS); post.away = true; mark('picture');
+  const gl = renderer.getContext(); if (PICTURE) { at('send'); await stream.prime(R.cp.b, null, () => true); world.update(R.cp.b, 0, R.head); aim(R.cp.b, 1); const n0 = performance.now(); draw(R.cp.b, 0); await caughtUp(gl, () => waited() > STANDS); gauge.drew = performance.now() - n0; post.away = true; mark('picture');
     { const t = setInterval(() => { if (waited() > STANDS || state !== 'load') { clearInterval(t); far.say('stands'); } }, 50); }
-    if (GOV.on && SET.quality === 'auto') { const n = performance.now(), stop = () => gone || performance.now() - n > 4000; await caughtUp(gl, stop); await glance(stop); } }
+    // (weighing the card takes a few pictures, seconds on a slow one: not while the ten seconds are nearly over, for nothing gets out meanwhile. Then it is done after the tap: shown)
+    if (waited() + given0 > STANDS) { far.say('stands'); await rest(); } else if (GOV.on && SET.quality === 'auto' && waited() < STANDS - 2000) { const n = performance.now(), stop = () => gone || performance.now() - n > 4000; await caughtUp(gl, stop); await glance(stop); } }
   // (what was left out of it for want of its program: once more when they are there, or when it is to be shown)
-  { const again = () => { if (!unready.left || !PICTURE) return; unready.left = 0; post.away = false; draw(R.cp.b, 0); post.away = true; }; let told = false; while (missing() && !cut()) { await new Promise(r => setTimeout(r, 20)); if (!told && waited() > STANDS - 60) { told = true; again(); } } if (!gone) again();
+  { const again = () => { if (!unready.left || !PICTURE) return; unready.left = 0; post.away = false; draw(R.cp.b, 0); post.away = true; }; let told = waited() + given0 > STANDS - 60; while (missing() && !cut()) { await new Promise(r => setTimeout(r, 20)); if (!told && waited() > STANDS - 60) { told = true; again(); } } if (!gone) again();
     // (a slow line: the files alone took so long that the ten seconds are over. The picture is whole: it is shown at once, and the rest is done behind it)
     if (PICTURE && waited() > 0 && waited() + given0 > STANDS) { far.say('stands'); await rest(); } }
   if (!missing()) { if (unready.on) strip(renderer, (f) => culler.shapes(f), onCard, unripe); unready.on = false; if (ahead) ahead.settle(); } else if (ahead) { ahead.pace(coarse ? 2 : 4); ahead.calm = () => state === 'play' ? R.beat + 14 : 1e9; }
